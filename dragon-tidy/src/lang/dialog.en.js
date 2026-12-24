@@ -36,17 +36,72 @@ L.loading('en');
       title: 'The Case of the Egg Blanket',
       hint: 'Put 25 relics in their places: the blanket is somewhere at the bottom of the pile.',
       done: c => c.relics >= 25
+    },
+    // the glass garden
+    locsol: {
+      part: 2, title: 'Twelve Thirsty Flowers',
+      hint: 'Fill the can at the fountain and water twelve flowers.',
+      done: c => c.part === 2 && c.chores >= 12
+    },
+    kanna: {
+      part: 2, title: 'The Dozing Teapot to its shelf',
+      hint: 'Find the Dozing Teapot and put it on the Teapots shelf.',
+      done: c => c.placedHere('alvo_kanna')
+    },
+    disz: {
+      part: 2, title: 'Something Pretty for the Garden',
+      hint: 'Buy a garden decoration from Berry and leave it out.',
+      done: c => c.part === 2 && c.decor > 0
+    },
+    szarka: {
+      part: 2, title: 'Shoo the magpie away twice',
+      hint: 'When the magpie lands, go over and catch it before it carries off its loot.',
+      done: c => c.birds >= 2
+    },
+    flotta: {
+      part: 2, title: 'Captain Duck and His Ship',
+      hint: 'Captain Duck belongs on the Toys shelf, the paper boat on the Ships shelf.',
+      done: c => c.placedHere('kacsa_kapitany') && c.placedHere('papirhajo')
+    },
+    tojasok: {
+      part: 2, title: 'A Full Egg Shelf',
+      hint: 'Put all six eggs on the Eggs shelf.',
+      done: c => c.part === 2 && c.shelfHere(4)
+    },
+    // the star tower
+    csillagok: {
+      part: 3, title: 'Wake Twelve Stars',
+      hint: 'Gather stardust at the big telescope and light twelve stars.',
+      done: c => c.part === 3 && c.chores >= 12
+    },
+    parna: {
+      part: 3, title: 'Grumble’s Favourite Pillow',
+      hint: 'Find Grumble’s pillow and put it on the Pillows shelf.',
+      done: c => c.placedHere('sarkany_parna')
+    },
+    torta: {
+      part: 3, title: 'The Forgotten Birthday',
+      hint: 'Find the birthday cake and put it on the Cakes shelf.',
+      done: c => c.placedHere('szuletesnapi_torta')
+    },
+    level: {
+      part: 3, title: 'The Three-Hundred-Year-Old Letter',
+      hint: 'Find the mailbox that still has a letter in it and put it on the Mailboxes shelf.',
+      done: c => c.placedHere('elveszett_level')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
-  const OFFERS = ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'];
-  const REWARD = { csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80 };
+  const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level']];
+  const REWARD = {
+    csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
+    locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150
+  };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
   const isNew = (c, id) => !c.active(id) && !c.finished(id);
   const isReady = (c, id) => isActive(c, id) && quests[id].done(c);
-  const activeIds = c => Object.keys(quests).filter(id => isActive(c, id));
-  const offered = c => (OFFERS.filter(id => isActive(c, id)).length >= 3 ? [] : OFFERS.filter(id => isNew(c, id)).slice(0, 2));
+  const activeIds = c => Object.keys(quests).filter(id => isActive(c, id) && ((quests[id].part || 1) === c.part || isReady(c, id))); // those of another hall wait there
+  const offered = c => { const here = OFFERS[c.part]; return here.filter(id => isActive(c, id)).length >= 3 ? [] : here.filter(id => isNew(c, id)).slice(0, 2); };
 
   const offer = id => c => offered(c).includes(id);
   const ready = id => c => isReady(c, id);
@@ -158,7 +213,12 @@ L.loading('en');
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.part === 2 ? (c.tidy ? 'Look at this garden! For three hundred years I thought the fountain was just a very nervous puddle.'
+        const say = c.part === 3 ? (c.tidy ? 'Every star is in its place, every cake is on its shelf. If I sneezed now, I might blow them all the way to the Moon. But I won’t.'
+          : c.herePct >= 75 ? 'Last night I counted the stars. I woke up at eleven. That’s a personal best.'
+          : c.herePct >= 50 ? 'The big planet machine is turning again! I thought it was broken. It turns out one of my socks was in the way.'
+          : c.herePct >= 25 ? 'It’s so quiet up here, you can hear the clouds saying hello to each other.'
+          : 'Shh! The stars are asleep. I’m trying too, but somebody keeps clattering. Oh, it’s you? Then clatter away.')
+          : c.part === 2 ? (c.tidy ? 'Look at this garden! For three hundred years I thought the fountain was just a very nervous puddle.'
           : c.herePct >= 75 ? 'Yesterday a butterfly landed on my nose. I did not sneeze. It was my greatest achievement in three hundred years.'
           : c.herePct >= 50 ? 'You can hear the fountain again! It used to splash like someone counting money.'
           : c.herePct >= 25 ? 'Another palm tree turned up underneath one of the palm trees. They were both very surprised.'
@@ -172,6 +232,7 @@ L.loading('en');
           : 'Hrrr… is that you, treasurer? Something clinked. I do hope it was you, and not my left knee again.';
         const tail = c.mood >= 8 ? ' Come closer, you may even have my warm side.'
           : c.mood <= 2 ? ' Well, what do you want? Keep it short, and preferably kind.'
+          : c.part === 3 ? ' What can I do for you? Whispering is fine.'
           : c.part === 2 ? ' What can I do for you? I’m not getting up from the sunny spot.'
           : c.won ? ' What can I do for you? I could even do it standing up.'
           : ' What can I do for you, lying down?';
@@ -183,7 +244,8 @@ L.loading('en');
         { t: 'Let’s talk about your treasures!', to: 'kincsek' },
         { t: 'I’d like a riddle, or some good advice.', to: 'talanyok' },
         { t: 'I’m off. Sweet dreams!', to: null },
-        { t: 'What’s behind the door?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won }
+        { t: 'What’s behind the door?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
+        { t: 'What’s a hot-air balloon doing in the garden?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy }
       ]
     },
 
@@ -204,7 +266,17 @@ L.loading('en');
         { t: 'What happened to your books?', to: 'aj_konyvek', if: offer('konyvek') },
         { t: 'I’ve finished something!', to: 'beadas', if: c => activeIds(c).some(id => isReady(c, id)) },
         { t: 'Let’s talk about something else.', to: 'hub' },
-        { t: 'I’d better go, work awaits.', to: null }
+        { t: 'I’d better go, work awaits.', to: null },
+        { t: 'Why are the flowers hanging their heads?', to: 'aj_locsol', if: offer('locsol') },
+        { t: 'Who is this Dozing Teapot?', to: 'aj_kanna', if: offer('kanna') },
+        { t: 'Isn’t the garden pretty enough yet?', to: 'aj_disz', if: offer('disz') },
+        { t: 'Why is there a feather stuck to the list?', to: 'aj_szarka', if: offer('szarka') },
+        { t: 'What’s this about a fleet?', to: 'aj_flotta', if: offer('flotta') },
+        { t: 'What’s wrong with the eggs?', to: 'aj_tojasok', if: offer('tojasok') },
+        { t: 'Why aren’t the stars shining?', to: 'aj_csillagok', if: offer('csillagok') },
+        { t: 'What’s missing from under your head?', to: 'aj_parna', if: offer('parna') },
+        { t: 'What’s this date, underlined three times?', to: 'aj_torta', if: offer('torta') },
+        { t: 'Are you expecting a letter?', to: 'aj_level', if: offer('level') }
       ]
     },
     beadas: {
@@ -217,7 +289,17 @@ L.loading('en');
         { t: 'I bought something from Berry.', to: 'kesz_bolt', if: ready('bolt'), do: handIn('bolt') },
         { t: 'All six books are where they belong.', to: 'kesz_konyvek', if: ready('konyvek'), do: handIn('konyvek') },
         { t: 'I found your blanket.', to: 'takaro_meg1', if: ready('takaro') },
-        { t: 'I’ll tell you later.', to: 'hub' }
+        { t: 'I’ll tell you later.', to: 'hub' },
+        { t: 'Twelve flowers are in bloom.', to: 'kesz_locsol', if: ready('locsol'), do: handIn('locsol') },
+        { t: 'Your teapot is dozing on the shelf.', to: 'kesz_kanna', if: ready('kanna'), do: handIn('kanna') },
+        { t: 'The garden has a new decoration.', to: 'kesz_disz', if: ready('disz'), do: handIn('disz') },
+        { t: 'The magpie left empty-beaked, twice.', to: 'kesz_szarka', if: ready('szarka'), do: handIn('szarka') },
+        { t: 'The captain and his ship are in port.', to: 'kesz_flotta', if: ready('flotta'), do: handIn('flotta') },
+        { t: 'All six eggs are sitting on the shelf.', to: 'kesz_tojasok', if: ready('tojasok'), do: handIn('tojasok') },
+        { t: 'Twelve stars have woken up.', to: 'kesz_csillagok', if: ready('csillagok'), do: handIn('csillagok') },
+        { t: 'I found your pillow.', to: 'kesz_parna', if: ready('parna'), do: handIn('parna') },
+        { t: 'I found the cake.', to: 'kesz_torta', if: ready('torta'), do: handIn('torta') },
+        { t: 'You’ve got mail.', to: 'kesz_level', if: ready('level'), do: handIn('level') }
       ]
     },
     elfogadva: {
@@ -637,7 +719,8 @@ L.loading('en');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.part === 2 ? 'I brought the whole shop over! The beam too, or what would I hang from? Sunlight costs more here, but it’s included in the prices. What can I get you?'
+      text: c => (c.part === 3 ? 'I’ve moved up in the world! The height doesn’t bother me, I hang upside down: to me this is the cellar. My prices are astronomical, but they all fit in your pocket. What can I get you?'
+        : c.part === 2 ? 'I brought the whole shop over! The beam too, or what would I hang from? Sunlight costs more here, but it’s included in the prices. What can I get you?'
         : c.won ? 'The dragon’s awake! Did you see? Strolled right across the hall and bought a cabbage from me. For a gold coin. I didn’t have the heart to haggle.'
         : c.pct >= 50 ? 'Since you started tidying, I can see the front door from here! I always thought I was trading in a cellar. What can I get you, dear customer?'
         : c.mice > 0 ? 'One of your mice came by this morning. Said a polite hello, looked at everything, bought nothing. Impeccable manners! What can I get you?'
@@ -814,6 +897,128 @@ L.loading('en');
     }
   });
 
+  // ===== errands in the garden and in the tower =====
+  Object.assign(nodes, {
+    aj_locsol: offerNode('locsol',
+      'I have twenty-four flowers, and I forgot to water them for three hundred years. They’re not angry, just disappointed. Bring water from the fountain! Twelve will do to start with, the rest will get jealous.',
+      'I’ll fetch the can right away.', 'Three hundred years? You should have bought a cactus.', 'Twelve are already in bloom!'),
+    kesz_locsol: thanksNode(
+      'They’re blooming! One of them smiled at me. Or it was about to sneeze, it’s hard to tell with flowers. You’ve earned your reward, and one deep sniff. Gently, or you’ll blow them over.',
+      'They’re lovely when they’re not disappointed.'),
+    aj_kanna: offerNode('kanna',
+      'I have a teapot that always falls asleep while making tea. A kindred spirit. Since it went missing, I’ve had nobody to nap with. Put it with the other teapots, but quietly!',
+      'I’ll carry it on tiptoe.', 'Two sleepers in one garden? It’ll get crowded.', 'It’s already dozing on the shelf!'),
+    kesz_kanna: thanksNode(
+      'Hear it breathing? It smells of camomile. We’ve agreed to take turns waking each other. So far, neither of us has had a turn. Here’s your reward.',
+      'Rest well, both of you!'),
+    aj_disz: offerNode('disz',
+      'It’s a lovely garden, but it’s so… well-behaved. It needs something my friends would laugh at, if they ever come again. Berry has some new things. Pick one, I trust your taste!',
+      'I’ll look for something cheerful.', 'What if my taste is a garden gnome?', 'It’s already out in the garden!'),
+    kesz_disz: thanksNode(
+      'Well, that is… exactly odd enough! The garden was just like this before I became a serious dragon. Which, by the way, never happened. Here’s your reward!',
+      'Don’t ever become one.'),
+    aj_szarka: offerNode('szarka',
+      'There’s a magpie around here. It says it’s the garden inspector. Its badge is a sweet wrapper. While I sleep, it takes anything shiny. Shoo it off twice, and maybe it’ll look for a proper job!',
+      'I’ll tell it we’re closed.', 'Is the sweet wrapper at least valid?', 'I’ve already chased it off twice!'),
+    kesz_szarka: thanksNode(
+      'It was here to complain! It says you’re fast, and it takes that personally. Consider that praise. It promised to steal only on Saturdays from now on. Here’s your reward, with every scale still in it.',
+      'I’ll be here on Saturday too.'),
+    aj_flotta: offerNode('flotta',
+      'I once had a fleet. It was one captain and one ship. The captain is a rubber duck and the ship is made of paper, so they could never meet at sea. Let’s at least have them both in place on the shelves!',
+      'I’ll round up the crew.', 'A paper boat and a duck. A fearsome fleet.', 'They’re both in port already!'),
+    kesz_flotta: thanksNode(
+      'The captain is saluting! On the inside, since his wings don’t bend. I hereby make you an admiral. There’s no salary, but there is a reward. If I ever own a sea, you’ll be the first to tidy it.',
+      'At ease, captain!'),
+    aj_tojasok: offerNode('tojasok',
+      'Six of my eggs have rolled away. One peeks out, one has a night growing in it, and one is offended because people think it’s soft-boiled. They should be together, or they spend all day looking for each other.',
+      'I’ll roll them back together.', 'I hope none of them hatches on the way.', 'All six are sitting on the shelf!'),
+    kesz_tojasok: thanksNode(
+      'All six! I counted them, twice, and stayed awake the whole time. The shelf looks like a very patient family. Thank you, treasurer. Here’s your reward!',
+      'Tell me if one of them hatches!'),
+    aj_csillagok: offerNode('csillagok',
+      'I brought twenty-four stars up here so they wouldn’t get bored outside. I promised them a story, but I fell asleep at the first sentence. So did they. There’s stardust at the big telescope, that wakes them. Twelve are enough to draw something.',
+      'I’ll wake them up.', 'So you put twenty-four stars to sleep.', 'Twelve are already shining!'),
+    kesz_csillagok: thanksNode(
+      'Look, they’re holding hands! This one’s a dragon. Or a watering can. The nice thing about constellations is that you’re always right. Here’s your reward, and I promise to finish the story tonight.',
+      'I say it’s a dragon too.'),
+    aj_parna: offerNode('parna',
+      'I used to have a pillow. Not just any pillow: it knew all my dreams and never told a soul. If you find it, put it with the pillows! Over there, because if it’s here, I’ll never get up again.',
+      'I’ll find the pillow that keeps secrets.', 'Finally, a reason for you to stay awake.', 'It’s already resting on the shelf!'),
+    kesz_parna: thanksNode(
+      'It knew me! Did you see? It sagged a little with joy. I can see it from here, and I’m sitting up. Sitting, treasurer! Write that down somewhere! Here, this is yours.',
+      'Noted: Grumble sat up.'),
+    aj_torta: offerNode('torta',
+      'That’s my birthday. The thousandth. I invited everyone, baked the cake, then lay down for five minutes until they arrived. The cake was baked in dragon fire, so time can’t hurt it. It just needs finding.',
+      'I’ll find your cake, Grumble.', 'A three-hundred-year-old cake. How brave.', 'It’s there among the cakes!'),
+    kesz_torta: thanksNode(
+      'The candles are still burning! I had two wishes. The first was for somebody to wake me. I won’t tell you the second, but if you’re still here in twelve minutes, that one has come true as well.',
+      'Happy birthday, Grumble!'),
+    aj_level: offerNode('level',
+      'One of my mailboxes still has its flag up. That means something came. For three hundred years I haven’t dared to look. What if my friends are angry because I slept through my own birthday? Put that mailbox where it belongs… and let’s look together!',
+      'We’ll look together.', 'A dragon who’s afraid of a letter?', 'The box is on the shelf, the letter’s inside.'),
+    kesz_level: thanksNode(
+      'I’m reading it. “Dear Grumble! We were all there, but you were sleeping so nicely that we didn’t have the heart to wake you. We had some cake. Write when you’re up!” …Treasurer, have you got a pen? This will be a long letter.',
+      'I’ll bring paper too. Lots of it.'),
+
+    // ===== the star tower =====
+    t_ballon: {
+      who: 'morgo',
+      text: 'That’s my airbus. Up there, above the clouds, is the Star Tower. It’s where I give names to the stars. I’ve managed one so far. Geoffrey. Climb in, the balloon knows the way, and I know a shorter one!',
+      opts: [
+        { t: 'Let’s fly!', to: null, mood: 1 },
+        { t: 'I suppose it’s tidy up there too.', to: 't_ballon2' }
+      ]
+    },
+    t_ballon2: {
+      who: 'morgo',
+      text: 'There’s no mess up there. Only star systems. Those are chaos too, but people look at them through telescopes.',
+      opts: [
+        { t: 'I can’t argue with that.', to: 'hub' },
+        { t: 'I’ll bring my bag.', to: null }
+      ]
+    },
+    t_elso: {
+      who: 'morgo',
+      text: 'Shh! Quietly, the stars are asleep. Welcome to the top of everything, treasurer! You can see the end of the world from here. They light it up in the evenings.',
+      opts: [
+        { t: 'This is the most beautiful place I’ve ever been.', to: 't_elso2', mood: 1 },
+        { t: 'How did you get this much gold up here?', to: 't_elso3' }
+      ]
+    },
+    t_elso2: {
+      who: 'morgo',
+      text: 'Mine too. I used to come here to think, back when I still did. Then every evening I brought something up, so I wouldn’t be alone. That’s how I ended up with seventy-two somethings and a little loose change.',
+      opts: [
+        { t: 'You’re not alone any more.', to: null, do: once('torony_ismer', 100) },
+        { t: 'One more question.', to: 'hub', do: once('torony_ismer', 100) }
+      ]
+    },
+    t_elso3: {
+      who: 'morgo',
+      text: 'In my pockets. Dragons have big pockets, we just don’t talk about it, because everyone would want to borrow something. Here’s a small advance. See how deep that was?',
+      opts: [
+        { t: 'I’ll ask no more. Off I go.', to: null, do: once('torony_ismer', 100) },
+        { t: 'Just one more question.', to: 'hub', do: once('torony_ismer', 100) }
+      ]
+    },
+    t_vege: {
+      who: 'morgo',
+      text: 'Three halls. Three hundred years. And you put all of it where it belongs. Do you know what I can see in the telescope right now? Someone is coming up the road. A lot of someones. They’re waving.',
+      opts: [
+        { t: 'Those are your friends, Grumble.', to: 't_vege2', mood: 1 },
+        { t: 'Will six teapots be enough?', to: 't_vege2' }
+      ]
+    },
+    t_vege2: {
+      who: 'morgo',
+      text: 'I have to put the kettle on! I have to plump the pillows! Treasurer, I… I’m awake. All of me. Here, three hundred scales, one for every year I slept through. And I named one of the stars after you. Geoffrey is its neighbour.',
+      opts: [
+        { t: 'I’ve never been paid more beautifully.', to: null, do: once('torony_unnep', 300, 2) },
+        { t: 'Good night, Grumble. I mean: good morning!', to: 'hub', do: once('torony_unnep', 300, 2) }
+      ]
+    }
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -828,6 +1033,7 @@ L.loading('en');
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (c.part === 3) return !c.flag('torony_ismer') ? 't_elso' : c.tidy && !c.flag('torony_unnep') ? 't_vege' : 'hub';
       if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
       if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';
       if (!c.flag('morgo_ismer')) return 'elso';

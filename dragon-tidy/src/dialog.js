@@ -35,17 +35,72 @@
       title: 'A tojástakaró nyomában',
       hint: 'Tegyél a helyére 25 ereklyét: a takaró valahol a kupac alján lapul.',
       done: c => c.relics >= 25
+    },
+    // the glass garden
+    locsol: {
+      part: 2, title: 'Tizenkét szomjas virág',
+      hint: 'Merítsd meg a kannát a szökőkútnál, és locsolj meg tizenkét virágot.',
+      done: c => c.part === 2 && c.chores >= 12
+    },
+    kanna: {
+      part: 2, title: 'A Szunyókáló Kanna a polcra',
+      hint: 'Keresd meg a Szunyókáló Kannát, és tedd a Teáskannák polcára.',
+      done: c => c.placedHere('alvo_kanna')
+    },
+    disz: {
+      part: 2, title: 'Valami szép a kertbe',
+      hint: 'Vegyél egy kerti díszt Bogyónál, és hagyd kint.',
+      done: c => c.part === 2 && c.decor > 0
+    },
+    szarka: {
+      part: 2, title: 'Ijeszd el a szarkát kétszer',
+      hint: 'Ha leszáll a szarka, menj oda hozzá, és kapd el, mielőtt elviszi a zsákmányt.',
+      done: c => c.birds >= 2
+    },
+    flotta: {
+      part: 2, title: 'Kacsa kapitány és a hajója',
+      hint: 'Kacsa kapitány a Játékok polcára, a papírhajó a Hajók polcára való.',
+      done: c => c.placedHere('kacsa_kapitany') && c.placedHere('papirhajo')
+    },
+    tojasok: {
+      part: 2, title: 'Teljes tojáspolc',
+      hint: 'Tedd mind a hat tojást a Tojások polcára.',
+      done: c => c.part === 2 && c.shelfHere(4)
+    },
+    // the star tower
+    csillagok: {
+      part: 3, title: 'Ébressz fel tizenkét csillagot',
+      hint: 'Gyűjts csillagport a nagy távcsőnél, és gyújts meg tizenkét csillagot.',
+      done: c => c.part === 3 && c.chores >= 12
+    },
+    parna: {
+      part: 3, title: 'Morgó kedvenc párnája',
+      hint: 'Keresd meg Morgó párnáját, és tedd a Párnák polcára.',
+      done: c => c.placedHere('sarkany_parna')
+    },
+    torta: {
+      part: 3, title: 'Az elfelejtett születésnap',
+      hint: 'Keresd meg a születésnapi tortát, és tedd a Sütemények polcára.',
+      done: c => c.placedHere('szuletesnapi_torta')
+    },
+    level: {
+      part: 3, title: 'A háromszáz éves levél',
+      hint: 'Keresd meg azt a postaládát, amelyikben még van egy levél, és tedd a Postaládák polcára.',
+      done: c => c.placedHere('elveszett_level')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
-  const OFFERS = ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'];
-  const REWARD = { csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80 };
+  const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level']];
+  const REWARD = {
+    csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
+    locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150
+  };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
   const isNew = (c, id) => !c.active(id) && !c.finished(id);
   const isReady = (c, id) => isActive(c, id) && quests[id].done(c);
-  const activeIds = c => Object.keys(quests).filter(id => isActive(c, id));
-  const offered = c => (OFFERS.filter(id => isActive(c, id)).length >= 3 ? [] : OFFERS.filter(id => isNew(c, id)).slice(0, 2));
+  const activeIds = c => Object.keys(quests).filter(id => isActive(c, id) && ((quests[id].part || 1) === c.part || isReady(c, id))); // those of another hall wait there
+  const offered = c => { const here = OFFERS[c.part]; return here.filter(id => isActive(c, id)).length >= 3 ? [] : here.filter(id => isNew(c, id)).slice(0, 2); };
 
   const offer = id => c => offered(c).includes(id);
   const ready = id => c => isReady(c, id);
@@ -157,7 +212,12 @@
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.part === 2 ? (c.tidy ? 'Nézd ezt a kertet! Háromszáz éve azt hittem, a szökőkút csak egy nagyon ideges pocsolya.'
+        const say = c.part === 3 ? (c.tidy ? 'Minden csillag a helyén, minden sütemény a polcon. Ha most tüsszentenék, talán a Holdig szállna. De nem fogok.'
+          : c.herePct >= 75 ? 'Tegnap éjjel végigszámoltam a csillagokat. Tizenegynél ébredtem fel. Ez egyéni csúcs.'
+          : c.herePct >= 50 ? 'Megint forog a nagy bolygójáték! Azt hittem, elromlott. Kiderült, hogy egy zoknim állta útját.'
+          : c.herePct >= 25 ? 'Idefent olyan csend van, hogy hallani, amint a felhők egymásnak köszönnek.'
+          : 'Pszt! A csillagok alszanak. Én is próbálok, de valaki csörömpöl. Ja, te vagy az? Akkor csak nyugodtan.')
+          : c.part === 2 ? (c.tidy ? 'Nézd ezt a kertet! Háromszáz éve azt hittem, a szökőkút csak egy nagyon ideges pocsolya.'
           : c.herePct >= 75 ? 'Tegnap leszállt az orromra egy lepke. Nem tüsszentettem. Háromszáz év alatt ez volt a legnagyobb teljesítményem.'
           : c.herePct >= 50 ? 'Megint hallani a szökőkutat! Eddig úgy csobogott, mint aki pénzt számol.'
           : c.herePct >= 25 ? 'Az egyik pálma alól előkerült egy másik pálma. Mindketten nagyon meglepődtek.'
@@ -171,6 +231,7 @@
           : 'Hrrr… te vagy az, kincstáros? Valami megcsörrent. Remélem, te voltál, és nem megint a bal térdem.';
         const tail = c.mood >= 8 ? ' Gyere közelebb, neked még a meleg oldalamat is átengedem.'
           : c.mood <= 2 ? ' No, mit akarsz? Röviden, és lehetőleg kedvesen.'
+          : c.part === 3 ? ' Miben segíthetek? Suttogva is értem.'
           : c.part === 2 ? ' Miben segíthetek? A napról nem kelek fel.'
           : c.won ? ' Miben segíthetek? Akár állva is.'
           : ' Miben segíthetek így, fektemben?';
@@ -182,7 +243,8 @@
         { t: 'Beszéljünk a kincseidről!', to: 'kincsek' },
         { t: 'Fejtörőt kérnék, vagy egy jó tanácsot.', to: 'talanyok' },
         { t: 'Most megyek. Szép álmokat!', to: null },
-        { t: 'Mi van az ajtó mögött?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won }
+        { t: 'Mi van az ajtó mögött?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
+        { t: 'Mit keres egy hőlégballon a kertben?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy }
       ]
     },
 
@@ -203,7 +265,17 @@
         { t: 'Mi történt a könyveiddel?', to: 'aj_konyvek', if: offer('konyvek') },
         { t: 'Elkészültem valamivel!', to: 'beadas', if: c => activeIds(c).some(id => isReady(c, id)) },
         { t: 'Beszéljünk másról.', to: 'hub' },
-        { t: 'Megyek, dolgom van.', to: null }
+        { t: 'Megyek, dolgom van.', to: null },
+        { t: 'Miért lógatják a fejüket a virágok?', to: 'aj_locsol', if: offer('locsol') },
+        { t: 'Ki az a Szunyókáló Kanna?', to: 'aj_kanna', if: offer('kanna') },
+        { t: 'Nem elég szép még a kert?', to: 'aj_disz', if: offer('disz') },
+        { t: 'Miért van a listán egy madártoll?', to: 'aj_szarka', if: offer('szarka') },
+        { t: 'Milyen flottáról írsz?', to: 'aj_flotta', if: offer('flotta') },
+        { t: 'Mi a baj a tojásokkal?', to: 'aj_tojasok', if: offer('tojasok') },
+        { t: 'Miért nem világítanak a csillagok?', to: 'aj_csillagok', if: offer('csillagok') },
+        { t: 'Mi hiányzik a fejed alól?', to: 'aj_parna', if: offer('parna') },
+        { t: 'Mi ez a dátum, háromszor aláhúzva?', to: 'aj_torta', if: offer('torta') },
+        { t: 'Vársz valamilyen levelet?', to: 'aj_level', if: offer('level') }
       ]
     },
     beadas: {
@@ -216,7 +288,17 @@
         { t: 'Vásároltam Bogyónál.', to: 'kesz_bolt', if: ready('bolt'), do: handIn('bolt') },
         { t: 'Mind a hat könyv a helyén van.', to: 'kesz_konyvek', if: ready('konyvek'), do: handIn('konyvek') },
         { t: 'Megtaláltam a takaródat.', to: 'takaro_meg1', if: ready('takaro') },
-        { t: 'Majd később elmondom.', to: 'hub' }
+        { t: 'Majd később elmondom.', to: 'hub' },
+        { t: 'Tizenkét virág kivirágzott.', to: 'kesz_locsol', if: ready('locsol'), do: handIn('locsol') },
+        { t: 'A kannád a polcon szunyókál.', to: 'kesz_kanna', if: ready('kanna'), do: handIn('kanna') },
+        { t: 'Új dísze van a kertnek.', to: 'kesz_disz', if: ready('disz'), do: handIn('disz') },
+        { t: 'A szarka kétszer is üres csőrrel távozott.', to: 'kesz_szarka', if: ready('szarka'), do: handIn('szarka') },
+        { t: 'A kapitány és a hajója kikötött.', to: 'kesz_flotta', if: ready('flotta'), do: handIn('flotta') },
+        { t: 'Mind a hat tojás a polcon ül.', to: 'kesz_tojasok', if: ready('tojasok'), do: handIn('tojasok') },
+        { t: 'Tizenkét csillag felébredt.', to: 'kesz_csillagok', if: ready('csillagok'), do: handIn('csillagok') },
+        { t: 'Meglett a párnád.', to: 'kesz_parna', if: ready('parna'), do: handIn('parna') },
+        { t: 'Megtaláltam a tortát.', to: 'kesz_torta', if: ready('torta'), do: handIn('torta') },
+        { t: 'Van egy leveled.', to: 'kesz_level', if: ready('level'), do: handIn('level') }
       ]
     },
     elfogadva: {
@@ -636,7 +718,8 @@
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.part === 2 ? 'Áthoztam a boltot! A gerendát is, különben mire lógnék fel. Itt drágább a napfény, de az árakba belevettem. Mivel szolgálhatok?'
+      text: c => (c.part === 3 ? 'Felköltöztem! A magasság nem zavar, úgyis fejjel lefelé lógok: nekem ez a pince. Csillagos áraim vannak, de mind a zsebedbe illik. Mit adhatok?'
+        : c.part === 2 ? 'Áthoztam a boltot! A gerendát is, különben mire lógnék fel. Itt drágább a napfény, de az árakba belevettem. Mivel szolgálhatok?'
         : c.won ? 'Ébren van! Láttad? Átsétált a termen, és vett tőlem egy fej káposztát. Egy aranyért. Nem volt szívem alkudni vele.'
         : c.pct >= 50 ? 'Mióta rendet raksz, idelátszik a bejárat! Eddig azt hittem, pincében árulok. Mivel szolgálhatok, kedves vevő?'
         : c.mice > 0 ? 'Erre járt reggel az egyik egérkéd. Illedelmesen köszönt, mindent megnézett, és nem vett semmit. Remek a modora! Mivel szolgálhatok?'
@@ -813,6 +896,128 @@
     }
   });
 
+  // ===== errands in the garden and in the tower =====
+  Object.assign(nodes, {
+    aj_locsol: offerNode('locsol',
+      'Huszonnégy virágom van, és háromszáz éve elfelejtettem meglocsolni őket. Nem haragszanak, csak csalódottak. Hozz vizet a szökőkútból! Kezdetnek tizenkettő is elég, a többi majd irigykedik.',
+      'Máris hozom a kannát.', 'Háromszáz év? Kaktuszt kellett volna venned.', 'Tizenkettő már virágzik!'),
+    kesz_locsol: thanksNode(
+      'Virágzanak! Az egyik rám mosolygott. Vagy tüsszenteni készült, virágnál nehéz megmondani. Megérdemled a jutalmad, és egy mély szippantást is. Csak óvatosan, elfújod őket.',
+      'Szépek, amikor nem csalódottak.'),
+    aj_kanna: offerNode('kanna',
+      'Van egy kannám, amelyik mindig elalszik teafőzés közben. Rokon lélek. Amióta elkeveredett, senkivel sem tudok együtt szunyókálni. Tedd a többi kanna közé, de halkan!',
+      'Lábujjhegyen viszem.', 'Két alvó egy kertben? Zsúfolt lesz.', 'Már a polcon szunyókál!'),
+    kesz_kanna: thanksNode(
+      'Hallod, hogy szuszog? Kamillaillatú. Megbeszéltük, hogy felváltva ébresztjük egymást. Eddig egyikünk sem került sorra. Tessék, a jutalmad.',
+      'Jó pihenést mindkettőtöknek!'),
+    aj_disz: offerNode('disz',
+      'Szép ez a kert, de olyan… illedelmes. Kellene bele valami, amin a barátaim nevetnének, ha egyszer megint eljönnek. Bogyónak új holmijai vannak. Válassz egyet, a te ízlésedben megbízom!',
+      'Keresek valami vidámat.', 'És ha az én ízlésem egy kerti törpe?', 'Már ott is áll a kertben!'),
+    kesz_disz: thanksNode(
+      'Hát ez… ez éppen elég furcsa! Pont ilyen volt a kert régen, mielőtt komoly sárkány lettem. Egyébként az sem voltam soha. Fogd a jutalmad!',
+      'Ne is legyél az.'),
+    aj_szarka: offerNode('szarka',
+      'Van itt egy szarka. Azt mondja, ő a kertfelügyelő. Az igazolványa egy cukorkapapír. Amíg alszom, viszi, ami fényes. Ijeszd el kétszer, aztán talán keres rendes állást!',
+      'Szólok neki, hogy zárva vagyunk.', 'A cukorkapapír legalább érvényes?', 'Kétszer már elijesztettem!'),
+    kesz_szarka: thanksNode(
+      'Itt járt panaszt tenni! Azt mondta, gyors vagy, és rossz néven veszi. Ezt vedd dicséretnek. Megígérte, hogy ezentúl csak szombaton lop. Itt a jutalmad, még megvan belőle minden pikkely.',
+      'Szombaton is itt leszek.'),
+    aj_flotta: offerNode('flotta',
+      'Egyszer volt egy flottám. Egy kapitányból és egy hajóból állt. A kapitány gumikacsa, a hajó papír, tehát sohasem találkozhattak a vízen. Legalább a polcokon legyenek mindketten a helyükön!',
+      'Összeszedem a legénységet.', 'Egy papírhajó meg egy kacsa. Rettegett flotta.', 'Már mindketten kikötöttek!'),
+    kesz_flotta: thanksNode(
+      'A kapitány tiszteleg! Szárny híján belül. Kinevezlek tengernagynak. Fizetés nincs, jutalom van. Ha valaha lesz tengerem, te leszel az első, aki rendet rak benne.',
+      'Kapitány, pihenj!'),
+    aj_tojasok: offerNode('tojasok',
+      'Hat tojásom szétgurult. Az egyik kinéz, a másikban éjszaka nő, a harmadik meg van sértődve, mert lágynak hiszik. Együtt kellene lenniük, különben egész nap egymást keresik.',
+      'Összegurítom őket.', 'Remélem, egyik sem kel ki útközben.', 'Mind a hat a polcon ül!'),
+    kesz_tojasok: thanksNode(
+      'Mind a hat! Megszámoltam, kétszer is, és ébren maradtam közben. Olyan a polc, mint egy nagyon türelmes család. Köszönöm, kincstáros. Tessék a jutalom!',
+      'Ha valamelyik kikel, szólj!'),
+    aj_csillagok: offerNode('csillagok',
+      'Huszonnégy csillagot hoztam fel ide, hogy ne unatkozzanak odakint. Mesét ígértem nekik, de elaludtam az első mondatnál. Ők is. A nagy távcsőnél van csillagpor, attól felébrednek. Tizenkettő már rajzol valamit.',
+      'Felébresztem őket.', 'Szóval elaltattál huszonnégy csillagot.', 'Tizenkettő már ragyog!'),
+    kesz_csillagok: thanksNode(
+      'Nézd, összekapaszkodtak! Ez itt egy sárkány. Vagy egy vizeskanna. A csillagképeknél az a szép, hogy neked van igazad. Itt a jutalmad, és ígérem, ma befejezem a mesét.',
+      'Szerintem is sárkány.'),
+    aj_parna: offerNode('parna',
+      'Volt egy párnám. Nem akármilyen: ismerte az összes álmomat, és egyet sem mondott el senkinek. Tedd a párnák közé, ha megtalálod! Azért oda, mert ha itt van, soha többé nem kelek fel.',
+      'Megkeresem a titoktartó párnát.', 'Végre egy ok, hogy ébren maradj.', 'Már a polcon pihen!'),
+    kesz_parna: thanksNode(
+      'Megismert! Láttad? Egy kicsit besüppedt örömében. Innen is látom, és közben ülök. Ülök, kincstáros! Jegyezd fel valahová! Tessék, ez a tiéd.',
+      'Felírtam: Morgó ült.'),
+    aj_torta: offerNode('torta',
+      'Az a születésnapom. Az ezredik. Mindenkit meghívtam, megsütöttem a tortát, aztán ledőltem öt percre, amíg megérkeznek. A torta sárkánytűzben sült, annak nem árt az idő. Csak meg kellene találni.',
+      'Megkeresem a tortádat, Morgó.', 'Háromszáz éves torta. Bátor vagy.', 'Ott van a sütemények között!'),
+    kesz_torta: thanksNode(
+      'Még égnek rajta a gyertyák! Kettő kívánságom volt. Az első, hogy valaki ébresszen fel. A másodikat nem árulom el, de ha tizenkét perc múlva is itt vagy, akkor az is teljesült.',
+      'Boldog születésnapot, Morgó!'),
+    aj_level: offerNode('level',
+      'Az egyik postaládám nyelve még fel van hajtva. Az azt jelenti, hogy jött valami. Háromszáz éve nem mertem megnézni. Mi van, ha a barátaim haragszanak, amiért átaludtam a születésnapomat? Hozd rendbe azt a ládát… és nézzük meg együtt!',
+      'Együtt megnézzük.', 'Egy sárkány, aki fél egy levéltől?', 'A láda a polcon van, a levél benne.'),
+    kesz_level: thanksNode(
+      'Olvasom. „Kedves Morgó! Ott voltunk mind, de olyan szépen aludtál, hogy nem volt szívünk felébreszteni. Ettünk a tortából. Írj, ha felkeltél!” …Kincstáros, van nálad toll? Hosszú levél lesz.',
+      'Hozok papírt is. Sokat.'),
+
+    // ===== the star tower =====
+    t_ballon: {
+      who: 'morgo',
+      text: 'Az a légibuszom. Fent, a felhők fölött van a Csillagtorony. Onnan szoktam a csillagoknak nevet adni. Egynek sikerült is. Géza. Szállj be, a ballon ismeri az utat, én meg a rövidebbet!',
+      opts: [
+        { t: 'Repüljünk!', to: null, mood: 1 },
+        { t: 'Gondolom, ott is rend van.', to: 't_ballon2' }
+      ]
+    },
+    t_ballon2: {
+      who: 'morgo',
+      text: 'Odafent nincs rendetlenség. Csak csillagrendszer. Abban is van káosz, mégis mindenki távcsővel nézi.',
+      opts: [
+        { t: 'Ezzel nem lehet vitatkozni.', to: 'hub' },
+        { t: 'Viszem a zsákomat.', to: null }
+      ]
+    },
+    t_elso: {
+      who: 'morgo',
+      text: 'Pszt! Halkan, alszanak a csillagok. Isten hozott a tetején mindennek, kincstáros! Innen látni a világ végét. Este kivilágítják.',
+      opts: [
+        { t: 'Ez a legszebb hely, ahol valaha jártam.', to: 't_elso2', mood: 1 },
+        { t: 'Hogy hoztál fel ide ennyi aranyat?', to: 't_elso3' }
+      ]
+    },
+    t_elso2: {
+      who: 'morgo',
+      text: 'Nekem is. Ide jártam gondolkodni, amikor még gondolkodtam. Aztán minden este felhoztam valamit, hogy ne legyek egyedül. Így lett belőle hetvenkét valami, meg egy kevés apró.',
+      opts: [
+        { t: 'Most már nem vagy egyedül.', to: null, do: once('torony_ismer', 100) },
+        { t: 'Kérdeznék még valamit.', to: 'hub', do: once('torony_ismer', 100) }
+      ]
+    },
+    t_elso3: {
+      who: 'morgo',
+      text: 'Zsebben. A sárkányoknak nagy zsebük van, csak nem beszélünk róla, mert mindenki kölcsönkér. Itt egy kis előleg. Ugye, milyen mély volt?',
+      opts: [
+        { t: 'Nem kérdezek többet. Nekilátok.', to: null, do: once('torony_ismer', 100) },
+        { t: 'Csak még egy kérdés.', to: 'hub', do: once('torony_ismer', 100) }
+      ]
+    },
+    t_vege: {
+      who: 'morgo',
+      text: 'Három terem. Háromszáz év. És te mindet a helyére tetted. Tudod, mit látok most a távcsőben? Lent, az úton jön valaki. Sokan jönnek. Integetnek.',
+      opts: [
+        { t: 'A barátaid azok, Morgó.', to: 't_vege2', mood: 1 },
+        { t: 'Elég lesz hat teáskanna?', to: 't_vege2' }
+      ]
+    },
+    t_vege2: {
+      who: 'morgo',
+      text: 'Fel kell tennem a teát! Meg kell igazítanom a párnákat! Kincstáros, én… ébren vagyok. Egészen. Tessék, háromszáz pikkely, minden átaludt évért egy. És a csillagok közül egyet rólad neveztem el. Géza a szomszédja.',
+      opts: [
+        { t: 'Ennél szebb fizetséget sosem kaptam.', to: null, do: once('torony_unnep', 300, 2) },
+        { t: 'Jó éjt, Morgó. Vagyis: jó reggelt!', to: 'hub', do: once('torony_unnep', 300, 2) }
+      ]
+    }
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -827,6 +1032,7 @@
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (c.part === 3) return !c.flag('torony_ismer') ? 't_elso' : c.tidy && !c.flag('torony_unnep') ? 't_vege' : 'hub';
       if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
       if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';
       if (!c.flag('morgo_ismer')) return 'elso';

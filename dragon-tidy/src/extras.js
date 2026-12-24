@@ -7,10 +7,14 @@ const mesh = (g, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(g, new TH
 // Each one is given by the corner it is spun out of: its place, the direction it faces, the side it spreads to (1 = to the right), its size,
 // and how much it bends round a pillar. The order must stay: what has been wiped away is saved by number.
 const spots = [], web = (x, y, z, face, side, size = 1, bend = 0) => { const h = .475 * size; spots.push([x + Math.cos(face) * side * h, y - h, z - Math.sin(face) * side * h, face, side, size, bend]); };
-const P2 = !!(window.PART && PART.n === 2), HX = P2 ? 24 : 16, W = -Math.PI / 2;
+const P3 = PART.n === 3, P2 = PART.n === 2 || P3, HX = HALL.hx, W = -Math.PI / 2;
 // two in every shelf, high in the outer corners of the upper compartments, where no relic reaches
-for (const s of [-1, 1]) for (const z of P2 ? [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5] : [-9, -4.5, 0, 4.5, 9]) for (const e of [-1, 1]) web(s * (HX - .65), 2.86, z + e * 1.585, s * W, -e * s, (e > 0) === (z > 0) ? .62 : .5);
-if (P2) {
+for (const s of [-1, 1]) for (const z of HALL.shelfZ) for (const e of [-1, 1]) web(s * (HX - .65), 2.86, z + e * 1.585, s * W, -e * s, (e > 0) === (z > 0) ? .62 : .5);
+if (P3) {
+  for (const s of [-1, 1]) for (const [k, z] of [-10, -5, 0, 5, 10].entries()) { const e = k % 2 ? 1 : -1; web(s * 21.62, 2.85, z + e * .8, s * W, -e * s, .62); if (s < 0 && !z) web(-21.62, 2.85, z - e * .8, -W, -e, .62); } // from the side of a shelf to the column beside it
+  for (const [x, e] of [[-13.43, 1], [-12.07, -1], [-8.93, 1], [-7.57, -1], [-4.43, 1]]) web(x, 2.6, 17.78, Math.PI, -e, .54); // from the arches behind the chests to the columns
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const e of [-1, 1]) { const f = Math.atan2(-sx, -sz), mx = sx * 20.115, mz = sz * 16.175, c = Math.cos(f), n = Math.sin(f); web(mx + e * c * 2.1, 3.27, mz - e * n * 2.1, f, -e, .9); } // under the rails across the corners
+} else if (P2) {
   for (const s of [-1, 1]) for (const [k, z] of [-10, -5, 0, 5, 10].entries()) { const e = k % 2 ? 1 : -1; web(s * 23.96, 2.85, z + e * .8, s * W, -e * s); } // between shelf and wall
   for (const [x, e] of [[-9, 1], [-13.4, -1], [9, -1], [13.4, 1], [-22, 1], [-17.8, -1], [22, -1], [17.8, 1]]) web(x - e * .475, 3.94, -15.95, 0, e); // under the moulding of the north wall, between the windows
   for (const [x, e] of [[10.25, 1], [14.75, -1], [-15.3, 1], [-6, -1], [5.75, 1], [20.6, -1]]) web(x - e * .475, 3.94, 15.95, Math.PI, -e); // and of the south wall

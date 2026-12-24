@@ -5,7 +5,7 @@
 const cam = { value: new THREE.Vector3() }, flickOne = { value: Math.PI }, twins = new Map(), glowing = [];
 let on = false, sun = null, scene = null;
 
-const P2 = !!(window.PART && PART.n === 2), W = P2 ? 48 : 32, D = P2 ? 32 : 24; // the garden is lit by the afternoon sun
+const P3 = PART.n === 3, P2 = PART.n === 2 || P3, W = HALL.hx * 2, D = HALL.hz * 2; // the garden is lit by the afternoon sun, the tower by a bright moon and golden lamps
 const HEAD = `
 uniform vec3 uCam; uniform float uFlick; uniform float uMetal;
 varying vec3 vLit; varying vec3 vGlow;
@@ -27,16 +27,18 @@ lp = (instanceMatrix * vec4(lp, 1.)).xyz; ln = mat3(instanceMatrix) * ln;
 #endif
 lp = (modelMatrix * vec4(lp, 1.)).xyz; ln = normalize(mat3(modelMatrix) * ln);
 vec3 lv = normalize(uCam - lp); if (LITE_TWO && dot(ln, lv) < 0.) ln = -ln;
-${P2 ? `vec3 lit = mix(vec3(.50, .47, .34), vec3(.66, .80, .96), ln.y * .5 + .5) * 1.35;
+${P3 ? `vec3 lit = mix(vec3(.46, .38, .54), vec3(.68, .68, .98), ln.y * .5 + .5) * 1.4;
+lit += vec3(.96, .95, 1.14) * 1.7 * max(dot(ln, vec3(.42, .87, .24)), 0.);
+` : P2 ? `vec3 lit = mix(vec3(.50, .47, .34), vec3(.66, .80, .96), ln.y * .5 + .5) * 1.35;
 lit += vec3(1., .82, .56) * 2.0 * max(dot(ln, vec3(-.28, .81, .51)), 0.);
 ` : `vec3 lit = mix(vec3(.145, .10, .066), vec3(.40, .56, .80), ln.y * .5 + .5) * 1.75;
 lit += vec3(.55, .67, 1.) * 1.45 * max(dot(ln, vec3(-.28, .81, .51)), 0.);
 lit += torch(lp, ln, vec3(-10.6, 4.2, 0.)) + torch(lp, ln, vec3(10.6, 4.2, 0.));
-`}{ vec3 d = vec3(1.5, 7.4, ${P2 ? '-7.6' : '-3.6'}) - lp; float q = length(d); lit += vec3(1., .62, .31) * 4.2 * max(dot(ln, d / q), 0.) * smoothstep(.82, .95, dot(-d / q, normalize(vec3(-1.5, -6., -6.4)))); }
+`}{ vec3 d = vec3(1.5, 7.4, ${P3 ? '-9.6' : P2 ? '-7.6' : '-3.6'}) - lp; float q = length(d); lit += vec3(1., .62, .31) * 4.2 * max(dot(ln, d / q), 0.) * smoothstep(.82, .95, dot(-d / q, normalize(vec3(-1.5, -6., -6.4)))); }
 #ifdef LITE_BAKE
 lit += bake * uFlick;
 #else
-lit += ${P2 ? 'vec3(.34, .32, .24)' : 'vec3(.55, .36, .20)'};
+lit += ${P3 ? 'vec3(.62, .46, .32)' : P2 ? 'vec3(.34, .32, .24)' : 'vec3(.55, .36, .20)'};
 #endif
 float metal = uMetal; vec3 glow = vec3(0.);
 #ifdef LITE_MERGED
@@ -47,11 +49,11 @@ if (metal > .25) { // what a polished face would mirror: warm lamps above, dark 
   vec3 r = reflect(-lv, ln);
   vec3 sky = mix(vec3(.10, .065, .04), vec3(.50, .40, .29), smoothstep(-.35, .8, r.y));
   sky += vec3(1.9, 1.4, .85) * smoothstep(.72, 1., r.y) + vec3(1.5, .75, .28) * smoothstep(.7, .99, abs(r.x)) + vec3(.5, .62, .85) * smoothstep(.82, .99, -r.z);
-${P2 ? '  sky = sky * .8 + mix(vec3(.10, .10, .06), vec3(.34, .46, .56), smoothstep(-.2, .7, r.y));\n' : ''}  lit = mix(lit, sky + lit * .22, metal);
+${P3 ? '  sky = sky * 1.05 + mix(vec3(.10, .07, .12), vec3(.20, .19, .34), smoothstep(-.2, .7, r.y));\n' : P2 ? '  sky = sky * .8 + mix(vec3(.10, .10, .06), vec3(.34, .46, .56), smoothstep(-.2, .7, r.y));\n' : ''}  lit = mix(lit, sky + lit * .22, metal);
 }
 vLit = lit; vGlow = glow;
 #ifdef LITE_FLOOR
-lit += ${P2 ? 'vec3(.05, .04, .02)' : 'vec3(.20, .105, .035) + vec3(.55, .30, .10) * pow(1. - max(lv.y, 0.), 4.)'}; vLit = lit;
+lit += ${P3 ? 'vec3(.05, .04, .06) + vec3(.16, .15, .34) * pow(1. - max(lv.y, 0.), 4.)' : P2 ? 'vec3(.05, .04, .02)' : 'vec3(.20, .105, .035) + vec3(.55, .30, .10) * pow(1. - max(lv.y, 0.), 4.)'}; vLit = lit;
 vFl = vec2(position.x / ${W}. + .5, .5 - position.z / ${D}.);
 #endif
 `;
