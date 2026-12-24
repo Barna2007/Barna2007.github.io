@@ -68,14 +68,18 @@ function questLine() {
 const icon = (id, tag = 'i') => { const e = el(tag); e.innerHTML = ICONS[id] || ''; return e; };
 const again = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 const counter = (box, id, n, text) => { box.className = 'count'; box.replaceChildren(icon(id), el('b', '', n), el('span', '', text)); box.firstChild.setAttribute('aria-hidden', 'true'); };
-const listed = i => G.lean() && (i.kind === 'use' || i.kind === 'once') ? Math.round(i.price * (i.kind === 'use' ? 1.6 : 1.25) / 5) * 5 : i.price, price = i => Math.round(listed(i) * (S.mood >= 7 ? .9 : 1));
-const AISLES = [['Zsákok és szerszámok', 'bag1', i => i.kind === 'once' && !i.id.startsWith('mouse')], ['Segítők és kellékek', 'mouse1', i => i.id.startsWith('mouse') || i.kind === 'use'], ['Dísz és divat', 'party', i => (i.kind === 'hat' || i.kind === 'carpet' || i.kind === 'decor') && i.id !== 'stars']];
+const listed = i => G.lean() && (i.kind === 'use' || i.kind === 'once') ? Math.round(i.price * (i.kind === 'use' ? 1.6 : 1.25) / 5) * 5 : i.price, price = i => Math.round(listed(i) * (S.mood >= 7 ? .9 : 1) * (G.special() === i ? .75 : 1));
+const of = (...l) => i => l.some(k => i.id.startsWith(k));
+const AISLES = [['Zsákok és kesztyűk', 'bag1', of('bag', 'grab', 'belt', 'piggy')], ['Szerszámok és lábbelik', 'shovel1', of('shovel', 'boots', 'duster', 'clock', 'can2')], ['Segítők', 'mouse1', of('mouse', 'cart', 'whistle')], ['Főzetek és kellékek', 'bomb', i => i.kind === 'use'],
+  ['Kalapok', 'party', i => i.kind === 'hat' && i.id !== 'stars'], ['Díszek', 'carpet1', i => i.kind === 'carpet' || i.kind === 'decor'], ['Zenedoboz', 'tune4', i => i.kind === 'tune']];
 if (window.Native && Native.showAd) AISLES.push(['Ajándékok', 'gift_scales', i => i.kind === 'gift' || i.kind === 'real' || i.id === 'stars']);
 const QUIPS = ['Nézelődj csak! Fejjel lefelé minden olcsóbbnak látszik.', 'Minden portékám használt, de csak háromszáz éve.', 'A gyertyák nem eladók. Nélkülük meglátnád a port.'];
 const SOLD = ['Kiváló választás! Becsomagolnám, de akkor elengedném a gerendát.', 'Eladva! Az árát ne említsd Morgónak.'];
 let drawn = -1, stallLang = '', quips = 0, sold = 0;
 const say = s => { $('quip').textContent = t(s); };
+const gifts = AISLES.findIndex(a => a[0] === 'Ajándékok');
 function openShop(n) {
+  if (n === 'gifts') n = gifts;
   hush(); $('hud').hidden = true; G.mode = 'shop'; $('shop').hidden = false; drawShop(); $('shop').scrollTop = 0; if (n > 0 && $('aisle' + n)) $('aisle' + n).scrollIntoView({ block: 'start' }); aisle();
   say(S.scales < 27 ? 'Kevés a pikkely? Morgó érméi nem rendezik el magukat.' : QUIPS[quips++ % QUIPS.length]);
 }
@@ -83,7 +87,7 @@ function openShop(n) {
 function buildShop() {
   stallLang = L.lang; if (!$('berry').firstChild) $('berry').innerHTML = ICONS.berry;
   $('tabs').replaceChildren(...AISLES.map(([title, ic], n) => { const b = el('button'); b.append(icon(ic), el('span', '', t(title))); b.onclick = () => { Sfx.uiTap(); $('aisle' + n).scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); }; return b; }));
-  $('goods').replaceChildren(...AISLES.map(([title, , f], n) => {
+  const sp = el('button'); sp.id = 'special'; $('goods').replaceChildren(sp, ...AISLES.map(([title, , f], n) => {
     const d = el('section', 'shelf'), rows = el('div', 'rows r' + n); d.id = 'aisle' + n; d.append(el('h3', '', t(title)), rows);
     G.SHOP.filter(f).forEach(i => {
       const row = el('article', 'item'), niche = el('div', 'niche'), line = el('div', 'tagline'), b = el('button'), note = el('p', 'note');
@@ -97,13 +101,15 @@ function drawShop() {
   if (stallLang !== L.lang) buildShop(); drawTip();
   drawn = S.scales; const off = S.mood >= 7;
   counter($('purse'), 'scale', S.scales, off ? t('Morgó barátainak tíz százalék engedmény jár.') : t('pikkely')); $('purse').lastChild.className = off ? 'off' : '';
+  const sale = G.special(), sp = $('special'); sp.hidden = !sale; // the slate with the offer of the day
+  if (sale) { const p = price(sale); sp.replaceChildren(icon(sale.id), el('b', '', t('Mai akció')), el('span', '', t(sale.name)), el('s', '', listed(sale)), el('strong', '', p)); sp.lastChild.append(icon('scale')); sp.onclick = () => { Sfx.uiTap(); const q = $('good-' + sale.id); q.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); again(q, 'look'); }; }
   G.SHOP.forEach(i => {
     const row = $('good-' + i.id), b = $('buy-' + i.id), flag = row.querySelector('.flag'), em = row.querySelector('em');
-    const has = G.own(i.id), locked = i.after && !G.own(i.after) && !has, deco = i.kind === 'hat' || i.kind === 'carpet' || i.kind === 'decor', p = price(i), poor = S.scales < p;
-    const on = deco && has && (i.kind === 'decor' ? !!S.decor[i.id] : i.kind === 'hat' ? S.hat === i.id : S.carpet === i.value), kept = i.kind === 'once' && has;
+    const has = G.own(i.id), locked = i.after && !G.own(i.after) && !has, deco = ['hat', 'carpet', 'decor', 'tune'].includes(i.kind), p = price(i), poor = S.scales < p;
+    const on = deco && has && (i.kind === 'tune' ? G.tune === i.value : i.kind === 'decor' ? !!S.decor[i.id] : i.kind === 'hat' ? S.hat === i.id : S.carpet === i.value), kept = i.kind === 'once' && has;
     const pop = row.classList.contains('bought');
-    row.className = 'item' + (on ? ' on owned' : deco && has ? ' owned' : kept ? ' owned kept' : locked ? ' locked' : (poor ? ' poor' : ' buyable') + (has ? ' stock' : '')) + (pop ? ' bought' : '');
-    const mark = locked ? ICONS.lock : on || kept || (has && i.kind === 'real') ? ICONS.check : has && !deco ? '×' + has : ''; if (flag.dataset.k !== mark) { flag.dataset.k = mark; flag.innerHTML = mark; }
+    row.className = 'item' + (on ? ' on owned' : deco && has ? ' owned' : kept ? ' owned kept' : locked ? ' locked' : (poor ? ' poor' : ' buyable') + (has ? ' stock' : '') + (i === sale ? ' sale' : '')) + (pop ? ' bought' : '');
+    const mark = locked ? ICONS.lock : on || kept || (has && i.kind === 'real') ? ICONS.check : has && !deco ? '×' + has : i === sale ? '−25%' : ''; if (flag.dataset.k !== mark) { flag.dataset.k = mark; flag.innerHTML = mark; }
     em.textContent = locked ? t('Előbb: {0}', t(G.SHOP.find(o => o.id === i.after).name)) : on ? t('Használatban') : '';
     let label;
     if (i.kind === 'gift') {
@@ -115,11 +121,11 @@ function drawShop() {
     } else if (i.kind === 'real') {
       row.className = 'item' + (has ? ' owned kept' : ' buyable'); label = has ? t('Megvan') : G.news.price || t('Megnézem');
       b.replaceChildren(el('span', '', label)); b.disabled = !!has; b.onclick = () => { Sfx.uiTap(); Native.buySupporter(); }; b.style.setProperty('--p', '100%'); em.textContent = has ? t('Köszönjük!') : '';
-    } else if (deco && has) { label = on ? t('Leveszem') : t('Felteszem'); b.textContent = label; b.disabled = false; b.onclick = () => { wear(i, !on); drawShop(); }; }
+    } else if (deco && has) { label = i.kind === 'tune' ? on ? t('Leállítom') : t('Lejátszom') : on ? t('Leveszem') : t('Felteszem'); b.textContent = label; b.disabled = false; b.onclick = () => { wear(i, !on); drawShop(); }; }
     else if (kept) { label = t('Megvan'); b.textContent = label; b.disabled = true; }
     else {
       label = t('{0} pikkely', p); b.replaceChildren(icon('scale'), el('span', '', p)); if (p !== listed(i) && !locked) b.append(el('s', '', listed(i)));
-      b.style.setProperty('--p', Math.min(100, S.scales / p * 100) + '%'); b.disabled = !!locked || poor || (i.id === 'compass' && !G.lost); b.onclick = () => buy(i);
+      b.style.setProperty('--p', Math.min(100, S.scales / p * 100) + '%'); b.disabled = !!locked || poor || (i.id === 'compass' && !G.lost) || (i.id === 'dust' && !G.recharging()); b.onclick = () => buy(i);
     }
     b.setAttribute('aria-label', t(i.name) + (i.kind === 'use' && has ? ` (${has})` : '') + ': ' + label);
   });
@@ -142,7 +148,7 @@ function aisle() { // the tab of the shelf now in view
   [...$('tabs').children].forEach((b, n) => b.setAttribute('aria-current', n === k));
 }
 $('shop').addEventListener('scroll', aisle, { passive: true });
-function wear(i, on) { Sfx.uiTap(); if (i.kind === 'decor') { if (on && i.group) G.DECOR.forEach(o => { if (o.group === i.group && o !== i && S.decor[o.id]) { delete S.decor[o.id]; G.decor.set(o.id, false); } }); if (on) S.decor[i.id] = 1; else delete S.decor[i.id]; G.decor.set(i.id, on); G.save(); return; } if (i.kind === 'hat') { S.hat = on ? i.id : ''; G.room.dragon.setHat(S.hat || 'nightcap'); } else { S.carpet = on ? i.value : 0; G.room.setCarpet(S.carpet); } G.save(); }
+function wear(i, on) { Sfx.uiTap(); if (i.kind === 'tune') { G.setTune(on ? i.value : 0); if (on && !G.vol.music) G.setVol('music', 70); return; } if (i.kind === 'decor') { if (on && i.group) G.DECOR.forEach(o => { if (o.group === i.group && o !== i && S.decor[o.id]) { delete S.decor[o.id]; G.decor.set(o.id, false); } }); if (on) S.decor[i.id] = 1; else delete S.decor[i.id]; G.decor.set(i.id, on); G.save(); return; } if (i.kind === 'hat') { S.hat = on ? i.id : ''; G.room.dragon.setHat(S.hat || 'nightcap'); } else { S.carpet = on ? i.value : 0; G.room.setCarpet(S.carpet); } G.save(); }
 // Paper bits burst out from behind the item. Three bursts at most, however fast the player buys.
 const bursts = [], PAPER = ['#ffc64a', '#7dffe0', '#ff7f6e', '#d9a2ff', '#fff0cf', '#8fe6b0'];
 const sweep = box => { const n = bursts.indexOf(box); if (n >= 0) bursts.splice(n, 1); box.remove(); };
@@ -158,8 +164,8 @@ function confetti(row) {
 function buy(i) {
   const p = price(i); if (S.scales < p || (i.kind !== 'use' && G.own(i.id))) return;
   S.scales -= p; S.spent += p; Sfx.buy();
-  if (i.id === 'compass') G.startCompass(); else S.items[i.id] = G.own(i.id) + 1;
-  if (i.kind === 'hat' || i.kind === 'carpet' || i.kind === 'decor') wear(i, true);
+  if (i.id === 'compass') G.startCompass(); else if (i.now) G.useNow(i.id); else S.items[i.id] = G.own(i.id) + 1;
+  if (i.kind === 'hat' || i.kind === 'carpet' || i.kind === 'decor' || i.kind === 'tune') wear(i, true);
   G.syncMice(); G.refresh(); G.save(); drawShop();
   const row = $('good-' + i.id), b = $('buy-' + i.id); (b.disabled ? row : b).focus({ preventScroll: true });
   say(SOLD[sold++ % SOLD.length]); again($('purse'), 'pop'); again($('berry'), 'yay'); again(row, 'bought');
@@ -168,15 +174,16 @@ function buy(i) {
 
 // ---------- skill tree ----------
 let chosen = 'g1', opened = 0, grown = '', drawnPts = -1;
-const can = k => !G.has(k.id) && (!k.after || G.has(k.after));
+const can = k => !G.has(k.id) && (!k.after || G.has(k.after)) && (!k.need || k.need.every(G.has));
+const before = k => (k.need || [k.after]).map(id => t(G.SKILL[id].name)).join(', ');
 function openTree() { hush(); $('hud').hidden = true; G.mode = 'tree'; opened = performance.now(); $('tree').hidden = false; drawTree(); reveal(); }
 function reveal() { const v = $('tree'), b = $('leaf-' + chosen).getBoundingClientRect(), low = innerWidth < 700 ? $('detail').offsetHeight + 24 : 0; v.scrollTop += b.top + b.height / 2 - (90 + (innerHeight - 90 - low) * .62); }
 // Where everything grows, in pixels, for the room there is. The three branches bend outwards from one trunk.
 function plan() {
   const w = $('branches').clientWidth, side = w >= 640, r = side ? w > 800 ? 36 : 29 : 27, pot = side ? 88 : 96, stem = side ? 76 : 50, top = side ? 94 : 84, lift = side ? 34 : 26;
-  const row = side ? Math.max(76, Math.min(146, (innerHeight - 104 - pot - stem - top - lift) / 4)) : 101, h = Math.round(top + row * 4 + lift + stem + pot + (side ? 0 : 36)), cx = w / 2, ground = h - pot, fork = ground - stem;
-  const X = side ? w > 800 ? [.25, .215, .195, .2, .23] : [.285, .25, .235, .24, .26] : [.19, .165, .16, .165, .185], M = side ? [-.01, .012, -.02, .008, -.012] : [0, .012, -.012, .012, 0];
-  const low = fork - (side ? 6 : 36), pts = [0, 1, 2].map(b => X.map((x, i) => ({ x: b === 1 ? cx + M[i] * w : b ? w - x * w : x * w, y: low - row * i - (b === 1 ? lift : 0) })));
+  const row = side ? Math.max(76, Math.min(146, (innerHeight - 104 - pot - stem - top - lift) / 4)) : 101, h = Math.round(top + row * 8 + lift + stem + pot + (side ? 0 : 36)), cx = w / 2, ground = h - pot, fork = ground - stem;
+  const X = side ? w > 800 ? [.25, .215, .195, .2, .22, .235, .225, .245] : [.285, .25, .235, .24, .23, .235, .225, .235] : [.19, .165, .16, .165, .175, .165, .17, .19], M = side ? [-.01, .012, -.02, .008, -.012, .014, -.01, .006, 0] : [0, .012, -.012, .012, 0, -.012, .012, 0, 0];
+  const low = fork - (side ? 6 : 36), pts = [0, 1, 2].map(b => (b === 1 ? M : X).map((x, i) => ({ x: b === 1 ? cx + M[i] * w : b ? w - x * w : x * w, y: low - row * i - (b === 1 ? lift : 0) })));
   return { w, h, r, side, row, cx, ground, fork, pts };
 }
 function growTree2D(g) {
@@ -185,10 +192,10 @@ function growTree2D(g) {
   const blade = (x, y, a, s, c) => `<path transform="translate(${f(x)} ${f(y)}) rotate(${f(a)}) scale(${f(s)})" d="M0 0C5-9 17-9 25 0 17 9 5 9 0 0zM3 0h14" fill="${c}" stroke="#0b2422" stroke-width="1.6"/>`;
   pts.forEach((p, b) => {
     const chain = [{ x: cx + (b - 1) * 7, y: fork + 34 }, ...p]; let core = '';
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < p.length; i++) {
       const on = has(b, i), a = chain[i], c = chain[i + 1], prev = i ? chain[i - 1] : { x: a.x, y: a.y + 70 }, next = chain[i + 2] || { x: c.x, y: c.y - 60 };
       const c1 = i ? { x: a.x + (c.x - prev.x) / 6, y: a.y + (c.y - prev.y) / 6 } : { x: a.x, y: a.y - (g.side ? 26 : 40) }, c2 = i || b === 1 ? { x: c.x - (next.x - a.x) / 6, y: c.y - (next.y - a.y) / 6 } : { x: c.x - (next.x - c.x) * .5, y: c.y + g.row * .45 };
-      const d = `M${f(a.x)} ${f(a.y)}C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(c.x)} ${f(c.y)}`, k = [22, 17, 13, 10, 7][i];
+      const d = `M${f(a.x)} ${f(a.y)}C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(c.x)} ${f(c.y)}`, k = [26, 22, 18.5, 15.5, 13, 11, 9, 7.5, 6][i];
       back += `<g fill="${on ? '#247a68' : '#12383a'}" opacity="${on ? .62 : .75}">` + [0, 1, 2, 3, 4].map(q => `<circle cx="${f(c.x + (rnd() - .5) * r * 3.200)}" cy="${f(c.y + (rnd() - .4) * r * 2)}" r="${f(r * (.9 + rnd() * .55))}"/>`).join('') + '</g>';
       bark += `<path d="${d}" stroke="#2b1420" stroke-width="${k + 6}"/>`; core += `<path d="${d}" stroke="${on ? '#a8663a' : '#64402b'}" stroke-width="${k}"/><path d="${d}" stroke="${on ? '#d09a63' : '#7d5237'}" stroke-width="${k * .22}" transform="translate(${f(-k * .22)} 0)"/>`;
       if (on) light += `<path d="${d}" stroke="#7dffe0" stroke-width="${k + 14}" opacity=".16"/><path d="${d}" stroke="#7dffe0" stroke-width="${f(Math.max(3, k * .32))}"/><path d="${d}" stroke="#fff" stroke-width="1.4"/>`;
@@ -201,6 +208,7 @@ function growTree2D(g) {
     }
     bark += core;
   });
+  { const top = pts[1][8], on = G.has('v9'); for (const b of [0, 2]) { const e = pts[b][7], s = b ? 1 : -1, d = `M${f(e.x - s * r * .4)} ${f(e.y - r * 1.5)}C${f(e.x - s * r)} ${f(e.y - g.row * 1.1)} ${f(top.x + s * r * 4)} ${f(top.y + r * .2)} ${f(top.x + s * r * 1.25)} ${f(top.y)}`; light += `<path d="${d}" stroke="${on ? '#7dffe0' : '#ffc64a'}" stroke-width="${on ? 4 : 2.6}" ${on ? '' : 'stroke-dasharray="1 10"'} opacity="${on || has(b, 7) ? 1 : .45}"/>`; } } // all three branches feed the heart
   const any = [0, 1, 2].some(b => has(b, 0)), y = ground;
   const trunk = `<path d="M${cx - 38} ${y + 14}C${cx - 18} ${y - 6} ${cx - 20} ${fork + 30} ${cx - 19} ${fork + 18}h38C${cx + 20} ${fork + 30} ${cx + 18} ${y - 6} ${cx + 38} ${y + 14}z" fill="${any ? '#a8663a' : '#64402b'}" stroke="#2b1420" stroke-width="3"/><path d="M${cx - 9} ${y + 6}C${cx - 5} ${y - 14} ${cx - 9} ${fork + 38} ${cx - 8} ${fork + 26}M${cx + 11} ${y + 6}c-4-12 0-24-3-38" stroke="#2b142088" stroke-width="2.500"/>`;
   const pot = `<ellipse cx="${cx}" cy="${h - 9}" rx="124" ry="9" fill="#0007"/><path d="M${cx - 74} ${y + 12}h148l-17 62c-2 8-8 12-16 12h-82c-8 0-14-4-16-12z" fill="#7b2f60" stroke="#2b1420" stroke-width="3"/><path d="M${cx + 40} ${y + 12}h34l-17 62c-2 8-8 12-16 12h-20c12-20 18-46 19-74z" fill="#5a2348"/><path d="M${cx - 84} ${y}c0-6 168-6 168 0v14c0 6-168 6-168 0z" fill="#95407a" stroke="#2b1420" stroke-width="3"/><ellipse cx="${cx}" cy="${y + 1}" rx="76" ry="7" fill="#3c2116" stroke="#2b1420" stroke-width="2"/>`
@@ -214,33 +222,35 @@ function drawTree() {
   if (key !== grown) {
     const at = document.activeElement && document.activeElement.id; grown = key; box.style.height = g.h + 'px'; box.className = g.side ? 'side' : ''; box.style.setProperty('--r', g.r + 'px');
     box.replaceChildren(el('div'), ...G.TREE.flatMap(([name, list], b) => {
-      const s = el('h3', 'sign', t(name)), end = g.pts[b][4]; s.style.left = end.x + 'px'; s.style.top = end.y - g.r - 53 + 'px';
+      const s = el('h3', 'sign'), end = g.pts[b][7]; s.id = 'sign' + b; s.style.left = end.x + (g.side ? [-.3, -4.5, 1.3][b] * g.r : 0) + 'px'; s.style.top = end.y - g.r - (b === 1 && !g.side ? 0 : 53) + 'px'; if (b === 1) s.hidden = !g.side;
       return [s, ...list.map(([id, n], i) => {
         const e = el('button'), p = g.pts[b][i], fr = el('span', 'fruit'); e.id = 'leaf-' + id; e.style.left = p.x + 'px'; e.style.top = p.y + 'px';
-        e.style.setProperty('--w', (g.side ? Math.min(250, g.r + (b ? b === 1 ? g.pts[2][i].x - p.x - g.r * 2 - 4 : g.w - p.x : p.x)) : g.w / 3 - 6) + 'px');
+        e.style.setProperty('--w', (g.side ? Math.min(250, g.r + (b ? b === 1 ? g.pts[2][Math.min(i, 7)].x - p.x - g.r * 2 - 4 : g.w - p.x : p.x)) : g.w / 3 - 6) + 'px');
         fr.innerHTML = ICONS[id]; fr.append(el('span', 'pip')); e.append(fr, el('span', 'nm', t(n))); e.onclick = () => { Sfx.uiTap(); pick(id); }; return e;
       })];
     }));
     if (at && at.startsWith('leaf-')) $(at).focus({ preventScroll: true });
   }
   const old = box.querySelector('svg'), art = el('div'); art.innerHTML = growTree2D(g); if (!old || !old.parentNode.matches('#branches')) box.firstChild.replaceWith(art.firstChild); else old.replaceWith(art.firstChild);
+  G.TREE.forEach(([name, list], b) => { $('sign' + b).textContent = t(name) + ' ' + list.filter(k => G.has(k[0])).length + '/' + list.length; });
   G.TREE.forEach(([, list], b) => list.forEach(([id, n, cost]) => {
     const e = $('leaf-' + id), k = G.SKILL[id], has = G.has(id), ok = can(k), pip = e.querySelector('.pip');
     e.className = `leaf b${b}` + (has ? ' has' : ok ? ' can' + (pts >= cost ? ' pay' : '') : ' no') + (id === chosen ? ' sel' : '') + (e.classList.contains('bloom') ? ' bloom' : '');
     if (has) pip.innerHTML = ICONS.check; else pip.textContent = cost;
-    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + t('Előbb: {0}', t(G.SKILL[k.after].name)))}`);
+    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + t('Előbb: {0}', before(k)))}`); e.classList.toggle('heart', id === 'v9');
   }));
   const k = G.SKILL[chosen], has = G.has(k.id), meta = $('smeta'), line = (ic, s) => { const e = el('span'); e.append(icon(ic), s); return e; };
   $('sicon').innerHTML = ICONS[k.id]; $('sname').textContent = t(k.name); $('stext').textContent = t(k.text);
   meta.replaceChildren(has ? line('check', t('megtanulva')) : line('point', t('{0} pont', k.cost)));
-  if (!has && k.after) meta.append(line(can(k) ? 'check' : 'lock', t('Előbb: {0}', t(G.SKILL[k.after].name))));
+  if (!has && k.after) meta.append(line(can(k) ? 'check' : 'lock', t('Előbb: {0}', before(k))));
+  { const e = G.effect(k.id); if (e) meta.append(line('up', e)); }
   const b = $('learn'); b.disabled = !can(k) || pts < k.cost;
   b.textContent = has ? t('Már tudod') : !can(k) ? t('Még zárva') : pts < k.cost ? t('Még {0} pont kell', k.cost - pts) : t('Megtanulom ({0} pont)', k.cost);
 }
 function pick(id) { chosen = id; drawTree(); $('leaf-' + id).focus({ preventScroll: true }); }
 $('learn').onclick = () => {
   const k = G.SKILL[chosen]; if (!can(k) || G.points() < k.cost) return; S.skills.push(k.id); Sfx.skill(); G.growTree(); G.refresh(); G.save();
-  const next = Object.values(G.SKILL).find(o => o.after === k.id); if (next) chosen = next.id; drawTree(); again($('leaf-' + k.id), 'bloom'); again($('pts'), 'pop');
+  const next = Object.values(G.SKILL).find(o => o.after === k.id && !G.has(o.id)); if (next) chosen = next.id; drawTree(); again($('leaf-' + k.id), 'bloom'); again($('pts'), 'pop');
   if ($('learn').disabled) $('leaf-' + chosen).focus({ preventScroll: true });
 };
 addEventListener('resize', () => { if (G.mode === 'tree') drawTree(); });

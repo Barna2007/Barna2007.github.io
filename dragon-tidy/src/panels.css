@@ -134,3 +134,19 @@ background:radial-gradient(120% 90% at 50% 0,#fff6df,#ecd3a0);box-shadow:0 0 0 3
 #detail{grid-template-columns:1fr;justify-items:center;text-align:center;gap:10px;bottom:auto;top:calc(100px + var(--st));margin:26px 0 24px;padding:24px 20px}#detail h3{font-size:34px}#sicon{width:104px;height:104px;grid-row:auto}#stext{font-size:18px;min-height:4.200em}#smeta{flex-direction:column;align-items:center;gap:7px;min-height:3em}#learn{width:100%}}
 @media(min-width:700px) and (max-height:560px){#grove .top{padding-top:calc(7px + var(--st));padding-bottom:8px}#tree h2{font-size:28px}.top .count{margin-left:auto}.top button{min-height:44px;padding:8px 14px;font-size:16px}
 #detail{top:calc(68px + var(--st));margin:12px 0;padding:11px 13px 14px;grid-template-columns:auto 1fr;justify-items:start;text-align:left;gap:5px 11px}#sicon{width:46px;height:46px;grid-row:1/3}#detail h3{font-size:23px}#smeta{align-items:flex-start;min-height:0;font-size:14px;gap:3px}#stext{font-size:16px;min-height:0}#learn{min-height:44px;padding:8px}}
+
+/* ---------- the taller tree and the bigger stall ---------- */
+.leaf.heart .fruit{--r2:calc(var(--r)*1.28);width:calc(var(--r2)*2);height:calc(var(--r2)*2);margin:calc(var(--r) - var(--r2)) calc(var(--r) - var(--r2)) 0}.leaf.heart{--c:#ff8a6a}
+#branches.side .leaf.heart .fruit{margin-bottom:calc(var(--r) - var(--r2))}
+#smeta i[class]{color:inherit}
+#goods button#special{--k:#ffd98a;display:grid;grid-template-columns:auto 1fr auto auto;grid-template-rows:auto auto;gap:0 12px;align-items:center;width:100%;margin:0 0 20px;padding:9px 16px 11px 12px;text-align:left;border-radius:10px;color:#f6efdc;background:radial-gradient(120% 160% at 20% 0,#33504b,#1b2f2d);box-shadow:0 0 0 5px #8a5231,0 0 0 7px var(--bark),0 12px 22px #0009;transform-origin:50% 0}
+#goods button#special[hidden]{display:none}#goods #special i{width:52px;height:52px;grid-row:1/3}#special b{font:700 22px/1.05 "Grenze Gotisch",serif;color:var(--k)}#special span{grid-column:2;font-size:18px;line-height:1.15}#goods #special s,#special strong{grid-row:1/3;font-size:20px}#goods #special s{opacity:.7;grid-column:3}#special strong{grid-column:4;display:flex;align-items:center;gap:5px;color:var(--k);font-size:26px}#goods #special strong i{width:24px;height:24px;grid-row:auto}
+#goods button#special:not(:disabled):hover{background:radial-gradient(120% 160% at 20% 0,#3c5d57,#213937);animation:none}
+#goods .sale .flag{width:auto;padding:0 9px;border-radius:15px;background:#e4463c;color:#fff;box-shadow:0 0 0 2px var(--bark);transform:rotate(7deg)}.item.look .niche>i{animation:hop .7s .35s}
+.shelf .rows .deco{display:none}.item:last-of-type .plank::before{content:""}
+#tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+@media(max-width:699px){#tabs{grid-template-columns:repeat(4,1fr)}#tabs button{font-size:12.5px;hyphens:auto;min-width:0}}
+@media(min-width:700px){#tabs{grid-template-columns:1fr;gap:7px}#tabs button{min-height:42px}#berry{width:min(80%,18dvh)}}
+@media(min-width:700px) and (max-height:560px){#tabs{grid-template-columns:repeat(4,1fr)}#tabs button{min-height:40px}#keeper{gap:6px}#shop h2{font-size:23px}#berry{width:46px;margin-top:-4px}#keeper .bar{gap:6px}#keeper .bar button,#tipb{min-height:38px;padding:4px 8px}#goods button#special{margin-bottom:14px;padding:5px 12px 7px 10px}#goods #special i{width:40px;height:40px}}
+@media(pointer:coarse){#special{scroll-snap-align:start;scroll-margin-top:calc(var(--aw) + 8px)}}
+#branches.side .nm{overflow-wrap:normal;word-break:normal}@media(max-width:1100px){#branches.side .nm{font-size:15px;padding:2px 5px 3px}}

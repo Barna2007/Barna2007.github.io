@@ -688,6 +688,26 @@
           b.add(ball(1, 6, 4), k % 2 ? 0x5fa04a : 0x3f7a3c, F.clone().multiply(mat4(0.1, -0.075, 0, 0, 0, 0.9, 0.035, 0.085, 0.014)));
         }
       },
+      chef: function (b) {
+        b.add(lathe([[0.3, -0.05], [0.335, -0.04], [0.33, 0.2], [0.3, 0.21]], 26), 0xf4efe4);
+        for (var k = 0; k < 7; k++) { var a = k / 7 * TAU; b.add(ball(1, 14, 10), k % 2 ? 0xffffff : 0xf1eadb, mat4(Math.sin(a) * 0.23, 0.32 + 0.03 * (k % 2), Math.cos(a) * 0.23, 0, 0, 0, 0.2, 0.19, 0.2)); }
+        b.add(ball(1, 14, 10), 0xffffff, mat4(0, 0.43, 0, 0, 0, 0, 0.27, 0.17, 0.27)); b.add(new THREE.TorusGeometry(0.336, 0.02, 6, 26), 0xd8473f, mat4(0, 0.02, 0, Math.PI / 2));
+        b.add(lathe([[0.001, 0], [0.045, 0], [0.05, 0.02], [0.03, 0.2], [0.05, 0.24], [0.06, 0.3], [0.03, 0.35], [0.001, 0.36]], 10), 0xb9793f, mat4(0.34, 0.02, 0.1, 0.25, 0, -0.35)); // a wooden spoon behind the band
+      },
+      pirate: function (b) {
+        b.add(new THREE.SphereGeometry(0.32, 20, 10, 0, TAU, 0, Math.PI / 2), 0x2f2a44, mat4(0, 0, 0, 0, 0, 0, 1, 1.05, 1));
+        var brim = function (o) { var q = new THREE.Shape(); q.moveTo(-0.72 - o, 0.1 + o); q.bezierCurveTo(-0.5, 0.12 + o, -0.32, 0.44 + o, 0, 0.46 + o); q.bezierCurveTo(0.32, 0.44 + o, 0.5, 0.12 + o, 0.72 + o, 0.1 + o); q.bezierCurveTo(0.45, -0.1 - o, -0.45, -0.1 - o, -0.72 - o, 0.1 + o); return new THREE.ExtrudeGeometry(q, { depth: 0.03, bevelEnabled: false, curveSegments: 8 }); };
+        [1, -1].forEach(function (s) { // the brim, turned up in front and behind
+          b.add(brim(0), 0x3a3354, mat4(0, -0.04, s * 0.3 - 0.015, s * 0.14)); b.add(brim(0.03), 0xffc22e, mat4(0, -0.04, s * 0.27 - 0.015, s * 0.14)); });
+        b.add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 20), 0xffc22e, mat4(0, 0.17, 0.355, Math.PI / 2 + 0.14)); b.add(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 20), 0xfff1d2, mat4(0, 0.17, 0.365, Math.PI / 2 + 0.14));
+        for (var k = 0; k < 6; k++) b.add(ball(1, 8, 6), k % 2 ? 0xf27f5a : 0xe8453d, mat4(-0.46 - k * 0.055, 0.2 + k * 0.075 - k * k * 0.006, 0.06, 0, 0, 0.75 + k * 0.05, 0.12 - k * 0.01, 0.055, 0.02)); // a feather
+      },
+      phones: function (b) {
+        var X = 0.6, y = -0.3; b.add(new THREE.TorusGeometry(X, 0.05, 8, 30, Math.PI), 0x2f3350, mat4(0, y, 0, 0, 0, 0, 1, 0.78, 1)); b.add(new THREE.TorusGeometry(X, 0.075, 8, 18, 1.5), 0x35d6c0, mat4(0, y - 0.02, 0, 0, 0, Math.PI / 2 - 0.75, 1, 1, 1).premultiply(mat4(0, 0, 0, 0, 0, 0, 1, 0.78, 1)));
+        [1, -1].forEach(function (s) {
+          b.add(new THREE.CylinderGeometry(0.21, 0.23, 0.13, 22), 0xe8453d, mat4(s * (X + 0.05), y - 0.04, 0, 0, 0, Math.PI / 2)); b.add(new THREE.TorusGeometry(0.16, 0.07, 8, 20), 0x2b2436, mat4(s * (X - 0.04), y - 0.04, 0, 0, Math.PI / 2, 0));
+          b.add(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 18), 0xffc22e, mat4(s * (X + 0.125), y - 0.04, 0, 0, 0, Math.PI / 2)); });
+      },
       wizard: function (b) {
         b.add(lathe([[0.001, 0], [0.3, 0], [0.5, -0.05], [0.64, -0.02], [0.645, 0.005], [0.5, -0.02], [0.33, 0.045], [0.31, 0.05]], 26), 0x43358f);
         var path = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(0, 0.32, -0.02), new THREE.Vector3(0.05, 0.6, -0.06), new THREE.Vector3(0.2, 0.8, -0.06), new THREE.Vector3(0.4, 0.8, 0)]);

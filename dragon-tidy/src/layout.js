@@ -1,10 +1,10 @@
 // Sárkányrend – the touch buttons can be dragged anywhere and resized; upright and sideways each keep their own arrangement.
 (() => {
 'use strict';
-const $ = id => document.getElementById(id), t = L.t, KEY = 'sarkanyrend-v1-buttons', IDS = ['tA', 'tJ', 'tX', 'tQ', 'tR', 'tF', 'tH', 'tG', 'tP'], MIN = .6, MAX = 1.8;
+const $ = id => document.getElementById(id), t = L.t, KEY = 'sarkanyrend-v1-buttons', IDS = ['tA', 'tJ', 'tX', 'tQ', 'tR', 'tF', 'tH', 'tG', 'tC', 'tV', 'tP'], MIN = .6, MAX = 1.8;
 let all = {}; try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { } if (typeof all !== 'object') all = {};
 const way = () => innerWidth > innerHeight ? 'wide' : 'tall', lim = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
-const NAME = { tJ: 'Ugrás', tX: 'Leejt', tQ: 'Látás', tR: 'Idézés', tF: 'Örvény', tH: 'Hazatalálás', tG: 'Kincsbomba', tP: 'Szünet', tA: 'Gyűjt' };
+const NAME = { tJ: 'Ugrás', tX: 'Leejt', tQ: 'Látás', tR: 'Idézés', tF: 'Örvény', tH: 'Hazatalálás', tG: 'Kincsbomba', tC: 'Aranycsúszda', tV: 'Ugrópont', tP: 'Szünet', tA: 'Gyűjt' };
 let edit = null; // { way, map: id -> {x, y, s, d}, sel, drag, changed }
 
 function place(map) { // x and y: the centre as a share of the screen, s: size, d: the usual width in pixels
@@ -17,11 +17,11 @@ function place(map) { // x and y: the centre as a share of the screen, s: size, 
 }
 const good = map => map && IDS.every(id => map[id] && ['x', 'y', 's', 'd'].every(k => Number.isFinite(map[id][k]) && map[id][k] >= 0) && map[id].d > 10 && map[id].s >= MIN - .01 && map[id].s <= MAX + .01) ? map : null;
 // A button that is newer than the saved arrangement gets the first free place, looked for from the right edge inwards.
-for (const w in all) { const m = all[w]; if (m && typeof m === 'object' && m.tR && !m.tH) fresh(m, w); }
-function fresh(m, w) {
+for (const w in all) { const m = all[w]; if (m && typeof m === 'object' && m.tR) for (const id of IDS) if (!m[id]) fresh(m, w, id); }
+function fresh(m, w, id) {
   const a = Math.min(innerWidth, innerHeight), b = Math.max(innerWidth, innerHeight), W = w === 'wide' ? b : a, H = w === 'wide' ? a : b, d = m.tR.d, s = m.tR.s, r = d * s / 2 + 4;
-  for (let x = W - r - 8; x > W / 2; x -= 12) for (let y = r + 60; y < H - r; y += 12) if (IDS.every(id => !m[id] || Math.hypot(m[id].x * W - x, m[id].y * H - y) > m[id].d * m[id].s / 2 + r)) { m.tH = { x: x / W, y: y / H, s, d }; return; }
-  m.tH = { ...m.tR };
+  for (let x = W - r - 8; x > W / 2; x -= 12) for (let y = r + 60; y < H - r; y += 12) if (IDS.every(id => !m[id] || Math.hypot(m[id].x * W - x, m[id].y * H - y) > m[id].d * m[id].s / 2 + r)) { m[id] = { x: x / W, y: y / H, s, d }; return; }
+  m[id] = { ...m.tR };
 }
 const apply = () => place(edit ? edit.map : good(all[way()]));
 function measure() { const map = {}; for (const id of IDS) { const b = $(id).getBoundingClientRect(); map[id] = { x: (b.left + b.width / 2) / innerWidth, y: (b.top + b.height / 2) / innerHeight, s: 1, d: b.width }; } return map; }

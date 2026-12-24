@@ -38,41 +38,63 @@
   var PENTATONIC = [0, 2, 4, 7, 9];
 
   // ---------------------------------------------------------------- music data
-  // D dorian, 3/4. One bar = 6 eighths. Melody notes are [eighth, midi].
-  var EIGHTH = 60 / 88 / 2;
-  var CHORDS = {           // bass, then the inner voices used by arpeggio and pad
-    Dm: [38, 57, 62, 65],
-    C:  [36, 55, 60, 64],
-    F:  [41, 57, 60, 65],
-    G:  [43, 55, 59, 62],
-    Am: [45, 57, 60, 64]
+  // A tune: step = seconds of an eighth, n = eighths in a bar, arp = where the broken chord falls.
+  // Chords: bass, then the inner voices used by arpeggio and pad. Melody notes are [eighth, midi], eight bars to a phrase.
+  // A phrase without a melody is a breathing space: chord tones are improvised.
+  function tune(bpm, n, arp, chords, form, phrases, more) {
+    var t = { step: 60 / bpm / 2, n: n, arp: arp, chords: chords, form: form.split(''), phrases: phrases, pad: 1, bass: [0], sparkle: 0.15 };
+    for (var k in more || {}) t[k] = more[k];
+    return t;
+  }
+  var REST = null;
+  var TUNES = {
+    1: tune(88, 6, [2, 3, 4, 5], { Dm: [38, 57, 62, 65], C: [36, 55, 60, 64], F: [41, 57, 60, 65], G: [43, 55, 59, 62], Am: [45, 57, 60, 64] }, 'AABAC', {   // the treasury: D dorian
+      A: { chords: ['Dm', 'Dm', 'C', 'Am', 'F', 'C', 'Am', 'Dm'], melody: [
+        [[0, 69], [3, 67], [4, 65]], [[0, 62], [4, 65]], [[0, 67], [2, 64], [4, 67]], [[0, 69]],
+        [[0, 72], [2, 69], [4, 65]], [[0, 67], [3, 65], [4, 64]], [[0, 60], [2, 62], [4, 64]], [[0, 62]]] },
+      B: { flute: true, chords: ['F', 'C', 'G', 'Dm', 'F', 'G', 'Am', 'Dm'], melody: [
+        [[0, 72], [2, 74], [4, 72]], [[0, 67], [4, 72]], [[0, 71], [2, 69], [4, 67]], [[0, 69], [4, 65]],
+        [[0, 69], [3, 71], [4, 72]], [[0, 74], [4, 71]], [[0, 69], [2, 67], [4, 64]], [[0, 62]]] },
+      C: { chords: ['Dm', 'G', 'Dm', 'C', 'F', 'G', 'Am', 'Am'], melody: REST } }),
+    2: tune(108, 6, [2, 4], { G: [43, 59, 62, 67], C: [48, 60, 64, 67], D: [50, 57, 62, 66], Em: [40, 59, 64, 67], Am: [45, 60, 64, 69] }, 'AABAC', {         // the garden: a waltz in G
+      A: { chords: ['G', 'C', 'G', 'D', 'Em', 'C', 'D', 'G'], melody: [
+        [[0, 74], [2, 71], [4, 74]], [[0, 76], [4, 72]], [[0, 74], [2, 71], [4, 67]], [[0, 69]],
+        [[0, 71], [2, 74], [4, 79]], [[0, 76], [3, 74], [4, 72]], [[0, 71], [2, 69], [4, 66]], [[0, 67]]] },
+      B: { flute: true, chords: ['C', 'G', 'Am', 'Em', 'C', 'G', 'D', 'D'], melody: [
+        [[0, 72], [2, 76], [4, 79]], [[0, 79], [4, 74]], [[0, 76], [2, 72], [4, 69]], [[0, 71]],
+        [[0, 72], [2, 74], [4, 76]], [[0, 74], [2, 71]], [[0, 69], [2, 71], [4, 72]], [[0, 74]]] },
+      C: { chords: ['Em', 'C', 'G', 'D', 'Am', 'C', 'D', 'D'], melody: REST } }, { sparkle: 0.3 }),
+    3: tune(66, 8, [1, 3, 5, 7], { C: [36, 64, 67, 71], Em: [40, 59, 67, 71], F: [41, 60, 64, 69], Am: [45, 60, 64, 71], G: [43, 62, 67, 71], Dm: [38, 60, 65, 69] }, 'ACBAC', { // the tower: slow and wide
+      A: { chords: ['C', 'Em', 'F', 'C', 'Am', 'F', 'G', 'C'], melody: [
+        [[0, 79], [3, 76], [4, 83]], [[0, 79]], [[0, 81], [3, 76], [4, 84]], [[0, 79]],
+        [[0, 76], [2, 79], [4, 84]], [[0, 81], [6, 79]], [[0, 74], [3, 79]], [[0, 76]]] },
+      B: { flute: true, chords: ['Am', 'Em', 'F', 'C', 'Dm', 'G', 'C', 'G'], melody: [
+        [[0, 72], [4, 76]], [[0, 71], [6, 74]], [[0, 72], [4, 69]], [[0, 67]],
+        [[0, 69], [4, 74]], [[0, 71], [4, 74]], [[0, 76], [4, 79]], [[0, 74]]] },
+      C: { chords: ['F', 'C', 'Dm', 'Am', 'F', 'Em', 'Dm', 'G'], melody: REST } }, { pad: 1.6, sparkle: 0.45 }),
+    4: tune(168, 6, [2, 5], { D: [38, 57, 62, 66], G: [43, 59, 62, 67], A: [45, 57, 61, 64], Em: [40, 59, 64, 67] }, 'AABB', {                                 // the fair: a jig in D
+      A: { chords: ['D', 'G', 'D', 'A', 'D', 'G', 'A', 'D'], melody: [
+        [[0, 74], [1, 73], [2, 74], [3, 78], [4, 74], [5, 69]], [[0, 71], [1, 69], [2, 71], [3, 74], [4, 71], [5, 67]], [[0, 69], [1, 66], [2, 69], [3, 74], [4, 73], [5, 74]], [[0, 76], [2, 73], [3, 69], [5, 73]],
+        [[0, 74], [1, 73], [2, 74], [3, 78], [4, 74], [5, 69]], [[0, 71], [1, 74], [2, 79], [3, 78], [4, 76], [5, 74]], [[0, 73], [1, 74], [2, 76], [3, 69], [4, 71], [5, 73]], [[0, 74], [3, 74]]] },
+      B: { chords: ['G', 'D', 'Em', 'A', 'G', 'D', 'A', 'D'], melody: [
+        [[0, 79], [2, 78], [3, 76], [5, 74]], [[0, 78], [2, 76], [3, 74], [5, 69]], [[0, 76], [1, 78], [2, 76], [3, 74], [4, 71], [5, 67]], [[0, 69], [1, 71], [2, 73], [3, 76]],
+        [[0, 79], [1, 78], [2, 76], [3, 79], [4, 78], [5, 76]], [[0, 78], [1, 76], [2, 74], [3, 69]], [[0, 73], [1, 76], [2, 73], [3, 69], [4, 71], [5, 73]], [[0, 74], [3, 74]]] } }, { bass: [0, 3], pad: 0.6, sparkle: 0.05 }),
+    5: tune(60, 6, [2, 4], { F: [41, 57, 60, 65], Bb: [46, 58, 62, 65], C: [48, 55, 60, 64], Dm: [38, 57, 62, 65], Gm: [43, 58, 62, 67] }, 'ABAC', {             // a lullaby in F
+      A: { chords: ['F', 'F', 'Bb', 'F', 'Dm', 'C', 'C', 'F'], melody: [
+        [[0, 69], [3, 69], [4, 72]], [[0, 69], [4, 65]], [[0, 70], [2, 69], [4, 67]], [[0, 69]],
+        [[0, 65], [2, 69], [4, 74]], [[0, 72], [4, 67]], [[0, 67], [2, 64], [4, 67]], [[0, 65]]] },
+      B: { flute: true, chords: ['Bb', 'F', 'Gm', 'C', 'Dm', 'Bb', 'C', 'F'], melody: [
+        [[0, 74], [4, 72]], [[0, 69]], [[0, 70], [4, 67]], [[0, 64], [4, 67]],
+        [[0, 69], [2, 70], [4, 72]], [[0, 74]], [[0, 72], [2, 70], [4, 67]], [[0, 65]]] },
+      C: { chords: ['F', 'Dm', 'Bb', 'C', 'Dm', 'Gm', 'C', 'C'], melody: REST } }, { pad: 1.3 }),
+    6: tune(112, 8, [2, 6], { Em: [40, 59, 64, 67], D: [38, 57, 62, 66], G: [43, 59, 62, 67], B: [47, 59, 63, 66], Am: [45, 57, 60, 64] }, 'AABA', {           // a shanty in E minor
+      A: { chords: ['Em', 'D', 'Em', 'B', 'Em', 'G', 'Am', 'Em'], melody: [
+        [[0, 64], [2, 67], [3, 69], [4, 71], [6, 71]], [[0, 69], [2, 66], [4, 62], [6, 66]], [[0, 67], [2, 66], [4, 64], [6, 59]], [[0, 63], [2, 66], [4, 59]],
+        [[0, 64], [2, 67], [3, 69], [4, 71], [6, 71]], [[0, 74], [2, 71], [4, 67], [6, 71]], [[0, 72], [2, 71], [4, 69], [6, 66]], [[0, 64], [4, 64]]] },
+      B: { flute: true, chords: ['G', 'D', 'Em', 'B', 'G', 'D', 'Am', 'Em'], melody: [
+        [[0, 71], [2, 74], [4, 74], [6, 71]], [[0, 69], [2, 74], [4, 69]], [[0, 71], [2, 67], [4, 64], [6, 67]], [[0, 66], [2, 63], [4, 59]],
+        [[0, 71], [2, 74], [4, 79], [6, 74]], [[0, 78], [2, 74], [4, 69]], [[0, 72], [2, 71], [4, 69], [6, 66]], [[0, 64]]] } }, { bass: [0, 4], pad: 0.8, sparkle: 0.05 })
   };
-  var PHRASES = {
-    A: {
-      chords: ['Dm', 'Dm', 'C', 'Am', 'F', 'C', 'Am', 'Dm'],
-      melody: [
-        [[0, 69], [3, 67], [4, 65]], [[0, 62], [4, 65]],
-        [[0, 67], [2, 64], [4, 67]], [[0, 69]],
-        [[0, 72], [2, 69], [4, 65]], [[0, 67], [3, 65], [4, 64]],
-        [[0, 60], [2, 62], [4, 64]], [[0, 62]]
-      ]
-    },
-    B: {
-      flute: true,
-      chords: ['F', 'C', 'G', 'Dm', 'F', 'G', 'Am', 'Dm'],
-      melody: [
-        [[0, 72], [2, 74], [4, 72]], [[0, 67], [4, 72]],
-        [[0, 71], [2, 69], [4, 67]], [[0, 69], [4, 65]],
-        [[0, 69], [3, 71], [4, 72]], [[0, 74], [4, 71]],
-        [[0, 69], [2, 67], [4, 64]], [[0, 62]]
-      ]
-    },
-    C: {                   // breathing space: melody improvised from chord tones
-      chords: ['Dm', 'G', 'Dm', 'C', 'F', 'G', 'Am', 'Am'],
-      melody: null
-    }
-  };
-  var FORM = ['A', 'A', 'B', 'A', 'C'];
 
   // ------------------------------------------------------------------- engine
   // Works on any BaseAudioContext, so tests can run it offline.
@@ -97,12 +119,16 @@
     if (!shared) clip.connect(ctx.destination);
 
     var sfx = ctx.createGain();
-    sfx.connect(shared ? ctx.destination : master);
+    var sfxVol = ctx.createGain();
+    sfx.connect(sfxVol);
+    sfxVol.connect(shared ? ctx.destination : master);
     var music = ctx.createGain();
     music.gain.value = MUSIC_LEVEL;
     var score = ctx.createGain();
     score.gain.value = SCORE_LEVEL;
-    music.connect(score);
+    var musicVol = ctx.createGain();
+    music.connect(musicVol);
+    musicVol.connect(score);
     score.connect(clip);
 
     var hall = ctx.createConvolver();
@@ -113,11 +139,11 @@
     hallReturn.connect(master);
     var sfxSend = ctx.createGain();
     sfxSend.gain.value = 0.3;
-    sfx.connect(sfxSend);
+    sfxVol.connect(sfxSend);
     sfxSend.connect(hall);
     var musicSend = ctx.createGain();
     musicSend.gain.value = 0.45;
-    music.connect(musicSend);
+    musicVol.connect(musicSend);
     musicSend.connect(hall);
 
     // --- shared buffers
@@ -657,7 +683,7 @@
     }
 
     // ----------------------------------------------------------------- music
-    var nextBar = -1, bar = 0, formPos = 0;
+    var nextBar = -1, bar = 0, formPos = 0, now = TUNES[1], band = null;  // band: the bus of the tune now playing
 
     function pad(chord, t, dur) {
       chord.slice(1).forEach(function (m, i) {
@@ -668,11 +694,11 @@
         lp.type = 'lowpass';
         lp.frequency.value = 700;
         g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.055, t + dur * 0.45);
+        g.gain.linearRampToValueAtTime(0.055 * now.pad, t + dur * 0.45);
         g.gain.linearRampToValueAtTime(0, t + dur * 1.35);     // overlaps the next chord
         o.connect(lp);
         lp.connect(g);
-        g.connect(music);
+        g.connect(band);
         o.start(t);
         o.stop(t + dur * 1.35 + 0.02);
         track(o, 0, g);
@@ -689,7 +715,7 @@
       g.gain.linearRampToValueAtTime(0.13, t + 0.07);
       g.gain.setValueAtTime(0.13, t + dur * 0.7);
       g.gain.linearRampToValueAtTime(0, t + dur);
-      g.connect(music);
+      g.connect(band);
       [[1, 1], [2, 0.16], [3, 0.07]].forEach(function (h) {
         var o = ctx.createOscillator(), hg = ctx.createGain();
         o.frequency.value = f * h[0];
@@ -714,29 +740,29 @@
     }
 
     function scheduleBar(t) {
-      var phrase = PHRASES[FORM[formPos]], chord = CHORDS[phrase.chords[bar]];
+      var phrase = now.phrases[now.form[formPos]], chord = now.chords[phrase.chords[bar]];
       var melody = phrase.melody ? phrase.melody[bar] : improvise(chord);
       var human = function () { return rnd(0, 0.014); };
 
-      pluck(chord[0] + 12, t + human(), 0.42, music, -0.15);
-      [2, 3, 4, 5].forEach(function (e, i) {                   // broken chord
-        if (e % 2 && Math.random() < 0.6) return;
-        pluck(chord[1 + (i + bar) % 3], t + e * EIGHTH + human(), rnd(0.13, 0.2), music, -0.3);
+      now.bass.forEach(function (e, i) { pluck(chord[i ? 1 : 0] + (i ? 0 : 12), t + e * now.step + human(), i ? 0.28 : 0.42, band, -0.15); });
+      now.arp.forEach(function (e, i) {                   // broken chord
+        if (now.arp.length > 2 && e % 2 && Math.random() < 0.45) return;
+        pluck(chord[1 + (i + bar) % 3], t + e * now.step + human(), rnd(0.13, 0.2), band, -0.3);
       });
-      if (bar % 2 === 0 || phrase.chords[bar] !== phrase.chords[bar - 1]) pad(chord, t, 6 * EIGHTH);
+      if (bar % 2 === 0 || phrase.chords[bar] !== phrase.chords[bar - 1]) pad(chord, t, now.n * now.step);
 
       melody.forEach(function (n, i) {
         if (n[0] > 0 && phrase.melody && Math.random() < 0.1) return;
-        var at = t + n[0] * EIGHTH + human();
-        pluck(n[1], at, rnd(0.42, 0.52), music, 0.2);
-        if (n[0] === 0 && Math.random() < 0.15) pluck(n[1] + 12, at + 0.02, 0.12, music, 0.3);
+        var at = t + n[0] * now.step + human();
+        pluck(n[1], at, rnd(0.42, 0.52), band, 0.2);
+        if (n[0] === 0 && Math.random() < now.sparkle) pluck(n[1] + 12, at + 0.02, 0.12, band, 0.3);
         if (phrase.flute) {
-          var end = i + 1 < melody.length ? melody[i + 1][0] : 6;
-          flute(n[1], at, (end - n[0]) * EIGHTH * 0.95);
+          var end = i + 1 < melody.length ? melody[i + 1][0] : now.n;
+          flute(n[1], at, (end - n[0]) * now.step * 0.95);
         }
       });
 
-      if (++bar === 8) { bar = 0; formPos = (formPos + 1) % FORM.length; }
+      if (++bar === 8) { bar = 0; formPos = (formPos + 1) % now.form.length; }
     }
 
     if (shared) return api;                                    // the recording engine plays recipes bare
@@ -756,11 +782,24 @@
         }).then(function (tape) { tapes[name] = tape; });
       }, Promise.resolve()).catch(function () { /* live playing goes on */ });
     };
+    // The old tune fades, the new one begins at once from its first bar.
+    api.setTune = function (id) {
+      var old = band, t = ctx.currentTime;
+      now = TUNES[id] || TUNES[1]; bar = formPos = 0; nextBar = -1;
+      if (old) { old.gain.setTargetAtTime(0, t, 0.09); setTimeout(function () { old.disconnect(); }, 1500); }
+      band = ctx.createGain(); band.connect(music);
+    };
+    api.setTune(1);
+    // Volume 0..1; 0.7 is the usual loudness, so there is room above it.
+    api.setVolume = function (kind, v) {
+      var g = (kind === 'music' ? musicVol : sfxVol).gain, t = ctx.currentTime;
+      g.cancelScheduledValues(t); g.setTargetAtTime(v ? Math.pow(v / 0.7, 1.6) : 0, t, 0.03);
+    };
     api.scheduleMusic = function (until) {
       if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + 0.15;   // first run or a stall
       while (nextBar < until) {
         scheduleBar(nextBar);
-        nextBar += 6 * EIGHTH;
+        nextBar += now.n * now.step;
       }
     };
     api.setLevel = function (on) {
@@ -775,12 +814,13 @@
 
   // ------------------------------------------------------------ public object
   var ctx = null, engine = null, muted = false, timer = 0, sleepTimer = 0;
+  var volume = { music: 0.7, sfx: 0.7 }, song = 1;
   var LOOKAHEAD = 1.0, TICK_MS = 250;
 
   function audible() { return !!engine && !muted && !document.hidden; }
 
   function tick() {
-    if (audible() && ctx.state === 'running') {
+    if (audible() && volume.music && ctx.state === 'running') {
       try { engine.scheduleMusic(ctx.currentTime + LOOKAHEAD); } catch (e) { /* keep the game alive */ }
     }
   }
@@ -819,13 +859,17 @@
           if (!AC) return;
           ctx = ctx || new AC({ latencyHint: 'balanced' });    // a little more slack while a phone is busy drawing
           engine = createEngine(ctx);
+          engine.setTune(song); engine.setVolume('music', volume.music); engine.setVolume('sfx', volume.sfx);
           setTimeout(engine.warm, 1200);
           document.addEventListener('visibilitychange', refresh);
+          document.addEventListener('pointerup', function () { if (audible() && ctx.state !== 'running') quiet(ctx.resume()); }, true);  // an iPhone stops the sound after a call or an alarm
         } catch (e) { engine = null; return; }
       }
       refresh();
     },
     setMuted: function (m) { muted = !!m; refresh(); },
+    setVolume: function (kind, v) { volume[kind] = clamp(+v || 0, 0, 1); if (engine) try { engine.setVolume(kind, volume[kind]); tick(); } catch (e) { /* audio is optional */ } },
+    setTune: function (id) { if (id === song) return; song = id; if (engine) try { engine.setTune(id); tick(); } catch (e) { /* audio is optional */ } },
     _createEngine: createEngine      // for offline tests
   };
 
@@ -834,7 +878,7 @@
     .forEach(function (name) {
       Sfx[name] = function (a, b) {
         // Nothing is queued on a stopped clock, or it would all burst out on resume.
-        if (!audible() || ctx.state !== 'running') return;
+        if (!audible() || !volume.sfx || ctx.state !== 'running') return;
         try { engine[name](a, b); } catch (e) { /* a missing sound must never stop the game */ }
       };
     });
