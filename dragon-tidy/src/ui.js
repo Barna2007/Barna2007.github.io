@@ -1,0 +1,248 @@
+// Sárkányrend – conversations, the shop and the skill tree.
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), G = window.Game, S = G.S;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const t = L.t, NAME = { morgo: 'Morgó', bogyo: 'Bogyó' };
+const actor = who => who === 'morgo' ? G.room.dragon : G.room.merchant;
+
+// ---------- conversations ----------
+let who = null, node = null, nodeId = '', full = '', shown = 0, wait = 0, speaking = false, left = false;
+const ctx = {
+  get pct() { return G.given() / G.TOTAL * 100; }, get relics() { return G.placedCount(); }, get shelves() { return G.shelfCount(); },
+  placed: id => G.relics.some(r => r.data.id === id && r.where === 'shelf'), shelfDone: i => G.shelfFull(i),
+  flag: n => !!S.flags[n], set: n => { S.flags[n] = 1; }, get mood() { return S.mood; },
+  addMood(n) { S.mood = Math.max(0, Math.min(10, S.mood + n)); note(n > 0 ? t('Morgónak ez jólesett') : t('Morgó megsértődött egy kicsit')); },
+  give(n) { G.earn(n); note(t('+{0} pikkely', n)); Sfx.buy(); }, point(n) { S.extra += n; note(t('+{0} tudáspont', n)); Sfx.levelUp(); },
+  quest(id) { if (!S.quests[id]) { S.quests[id] = 'on'; note(t('Új feladat: {0}', DIALOG.quests[id].title)); } },
+  active: id => S.quests[id] === 'on', finish: id => { S.quests[id] = 'done'; }, finished: id => S.quests[id] === 'done',
+  openShop: () => { left = true; openShop(); }, openTree: () => { left = true; openTree(); },
+  get won() { return S.won; }, get spent() { return S.spent; }, get mice() { return G.mice.length; }
+};
+function note(s) { const n = el('span', '', s); $('gain').append(n); setTimeout(() => n.remove(), 3200); }
+function talk(w) {
+  G.mode = 'talk'; who = w; $('hud').hidden = true; $('talk').hidden = false; $('gain').replaceChildren(); $('who').textContent = t(NAME[w]);
+  if (w === 'morgo' && !S.won) G.room.dragon.setMode('drowsy');
+  go(DIALOG.start(w, ctx));
+}
+function go(id) {
+  nodeId = id; node = DIALOG.nodes[id]; if (!node) return endTalk();
+  let line = typeof node.text === 'function' ? node.text(ctx) : node.text; if (Array.isArray(line)) line = line[Math.floor(Math.random() * line.length)];
+  full = line; shown = 0; wait = .12; $('say').textContent = ''; $('full').textContent = line; $('opts').replaceChildren(); speaking = true; actor(node.who || who).talk(true);
+}
+function options() {
+  speaking = false; actor(node.who || who).talk(false); $('say').textContent = full;
+  const list = node.opts.map((o, i) => ({ o, key: nodeId + i })).filter(({ o, key }) => (!o.if || o.if(ctx)) && !(o.once && S.once[key]));
+  $('opts').replaceChildren(...list.map(({ o, key }, n) => {
+    const b = el('button', 'opt'); b.append(el('b', '', String(n + 1)), el('span', '', o.t));
+    b.onclick = () => { Sfx.uiTap(); if (o.once) S.once[key] = 1; left = false; if (o.do) o.do(ctx); G.refresh(); G.save(); if (left) return; o.to ? go(o.to) : endTalk(); };
+    return b;
+  }));
+  if (!list.length) endTalk(); else if (!G.TOUCH) $('opts').firstChild.focus({ preventScroll: true });
+}
+function hush() { if (!who) return; G.room.dragon.talk(false); G.room.merchant.talk(false); if (!S.won) G.room.dragon.setMode('sleep'); who = null; speaking = false; $('talk').hidden = true; }
+function endTalk() { hush(); back(); }
+function back() { close(); $('hud').hidden = false; G.mode = 'play'; document.activeElement?.blur(); G.refresh(); G.progress(); G.lock(); }
+function tick(dt) {
+  if (G.mode === 'shop' && drawn !== S.scales) drawShop(); if (G.mode === 'tree' && drawnPts !== G.points()) drawTree();
+  if (!speaking || G.mode !== 'talk') return;
+  wait -= dt; let n = shown;
+  while (wait <= 0 && n < full.length) { const c = full[n++]; wait += /[.!?…]/.test(c) ? .2 : /[,:;–]/.test(c) ? .1 : .026; Sfx.voice(node.who || who, c); }
+  if (n !== shown) { shown = n; $('say').textContent = full.slice(0, n); }
+  if (shown >= full.length) options();
+}
+$('talk').addEventListener('click', e => { if (speaking && !e.target.closest('button')) options(); });
+function questLine() {
+  // the first few minutes: one next step at a time
+  if (!G.given()) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket, egyenként ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
+  if (!ctx.relics && !S.held.length) return t('Vegyél fel egy ereklyét');
+  if (!ctx.relics) return t('Vidd az ereklyét a polcára');
+  if (!S.flags.morgo_ismer) return t('Beszélj Morgóval, a sárkánnyal');
+  if (!G.has('g1') && G.points()) return t('Tanuld meg a Tudásfánál: {0}', t('Fürge ujjak'));
+  const id = Object.keys(S.quests).find(q => S.quests[q] === 'on' && DIALOG.quests[q]); if (!id) return '';
+  const q = DIALOG.quests[id]; return q.done(ctx) ? t('Kész: {0}. Szólj Morgónak!', q.title) : t('Feladat: {0}', q.title);
+}
+
+// ---------- shop ----------
+const icon = (id, tag = 'i') => { const e = el(tag); e.innerHTML = ICONS[id] || ''; return e; };
+const again = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+const counter = (box, id, n, text) => { box.className = 'count'; box.replaceChildren(icon(id), el('b', '', n), el('span', '', text)); box.firstChild.setAttribute('aria-hidden', 'true'); };
+const price = i => Math.round(i.price * (S.mood >= 7 ? .9 : 1));
+const AISLES = [['Zsákok és szerszámok', 'bag1', i => i.kind === 'once' && !i.id.startsWith('mouse')], ['Segítők és kellékek', 'mouse1', i => i.id.startsWith('mouse') || i.kind === 'use'], ['Dísz és divat', 'party', i => (i.kind === 'hat' || i.kind === 'carpet') && i.id !== 'stars']];
+if (window.Native && Native.showAd) AISLES.push(['Ajándékok', 'gift_scales', i => i.kind === 'gift' || i.kind === 'real' || i.id === 'stars']);
+const QUIPS = ['Nézelődj csak! Fejjel lefelé minden olcsóbbnak látszik.', 'Minden portékám használt, de csak háromszáz éve.', 'A gyertyák nem eladók. Nélkülük meglátnád a port.'];
+const SOLD = ['Kiváló választás! Becsomagolnám, de akkor elengedném a gerendát.', 'Eladva! Az árát ne említsd Morgónak.'];
+let drawn = -1, stallLang = '', quips = 0, sold = 0;
+const say = s => { $('quip').textContent = t(s); };
+function openShop() {
+  hush(); $('hud').hidden = true; G.mode = 'shop'; $('shop').hidden = false; drawShop(); $('shop').scrollTop = 0; aisle();
+  say(S.scales < 27 ? 'Kevés a pikkely? Morgó érméi nem rendezik el magukat.' : QUIPS[quips++ % QUIPS.length]);
+}
+// The shelves are built once per language and then only updated, so scroll and focus stay put while wages trickle in.
+function buildShop() {
+  stallLang = L.lang; if (!$('berry').firstChild) $('berry').innerHTML = ICONS.berry;
+  $('tabs').replaceChildren(...AISLES.map(([title, ic], n) => { const b = el('button'); b.append(icon(ic), el('span', '', t(title))); b.onclick = () => { Sfx.uiTap(); $('aisle' + n).scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }); }; return b; }));
+  $('goods').replaceChildren(...AISLES.map(([title, , f], n) => {
+    const d = el('section', 'shelf'), rows = el('div', 'rows r' + n); d.id = 'aisle' + n; d.append(el('h3', '', t(title)), rows);
+    G.SHOP.filter(f).forEach(i => {
+      const row = el('article', 'item'), niche = el('div', 'niche'), line = el('div', 'tagline'), b = el('button'), note = el('p', 'note');
+      row.id = 'good-' + i.id; row.tabIndex = -1; niche.append(icon(i.id), el('span', 'flag')); b.id = 'buy-' + i.id; line.append(b);
+      note.append(el('span', '', t(i.text, i.n)), el('em')); row.append(niche, el('b', 'plank', t(i.name)), line, note); rows.append(row);
+    });
+    const c = el('div', 'deco'); c.setAttribute('aria-hidden', 'true'); c.append(icon('candle')); rows.append(c); return d;
+  }));
+}
+function drawShop() {
+  if (stallLang !== L.lang) buildShop();
+  drawn = S.scales; const off = S.mood >= 7;
+  counter($('purse'), 'scale', S.scales, off ? t('Morgó barátainak tíz százalék engedmény jár.') : t('pikkely')); $('purse').lastChild.className = off ? 'off' : '';
+  G.SHOP.forEach(i => {
+    const row = $('good-' + i.id), b = $('buy-' + i.id), flag = row.querySelector('.flag'), em = row.querySelector('em');
+    const has = G.own(i.id), locked = i.after && !G.own(i.after) && !has, deco = i.kind === 'hat' || i.kind === 'carpet', p = price(i), poor = S.scales < p;
+    const on = deco && has && (i.kind === 'hat' ? S.hat === i.id : S.carpet === i.value), kept = i.kind === 'once' && has;
+    const pop = row.classList.contains('bought');
+    row.className = 'item' + (on ? ' on owned' : deco && has ? ' owned' : kept ? ' owned kept' : locked ? ' locked' : (poor ? ' poor' : ' buyable') + (has ? ' stock' : '')) + (pop ? ' bought' : '');
+    const mark = locked ? ICONS.lock : on || kept ? ICONS.check : has && !deco ? '×' + has : ''; if (flag.dataset.k !== mark) { flag.dataset.k = mark; flag.innerHTML = mark; }
+    em.textContent = locked ? t('Előbb: {0}', t(G.SHOP.find(o => o.id === i.after).name)) : on ? t('Használatban') : '';
+    let label;
+    if (i.kind === 'gift') {
+      const n = G.giftsLeft(i.id), free = G.news.supporter, ok = n > 0 && (free || G.news.ads);
+      row.className = 'item' + (ok ? ' buyable' : ' poor'); label = n <= 0 ? t('Holnap újra') : free ? t('Kérem') : ok ? t('Videó') : t('Most nincs videó');
+      b.replaceChildren(...(ok && !free ? [icon('play')] : []), el('span', '', label)); b.disabled = !ok; b.onclick = () => { Sfx.uiTap(); G.askGift(i.id); }; b.style.setProperty('--p', '100%');
+      em.textContent = n > 0 ? t('Ma még {0} jár', n) : '';
+    } else if (i.kind === 'real') {
+      row.className = 'item' + (has ? ' owned kept' : ' buyable'); label = has ? t('Megvan') : G.news.price || t('Megnézem');
+      b.replaceChildren(el('span', '', label)); b.disabled = !!has; b.onclick = () => { Sfx.uiTap(); Native.buySupporter(); }; b.style.setProperty('--p', '100%'); em.textContent = has ? t('Köszönjük!') : '';
+    } else if (deco && has) { label = on ? t('Leveszem') : t('Felteszem'); b.textContent = label; b.disabled = false; b.onclick = () => { wear(i, !on); drawShop(); }; }
+    else if (kept) { label = t('Megvan'); b.textContent = label; b.disabled = true; }
+    else {
+      label = t('{0} pikkely', p); b.replaceChildren(icon('scale'), el('span', '', p)); if (p !== i.price && !locked) b.append(el('s', '', i.price));
+      b.style.setProperty('--p', Math.min(100, S.scales / p * 100) + '%'); b.disabled = !!locked || poor; b.onclick = () => buy(i);
+    }
+    b.setAttribute('aria-label', t(i.name) + (i.kind === 'use' && has ? ` (${has})` : '') + ': ' + label);
+  });
+}
+function redrawShop() { if (G.mode === 'shop') drawShop(); }
+function gift(id, ok) { // the answer to a video or a purchase
+  if (G.mode !== 'shop') return; drawShop();
+  say(id === 'support' ? ok ? 'Köszönjük, hogy támogatod a játékot!' : 'A Google Play most nem elérhető. Próbáld meg később!' : ok ? 'Tessék, ez a tiéd!' : 'Most nem jött össze. Próbáld meg később!');
+  if (ok) { const row = $('good-' + id); again($('purse'), 'pop'); again($('berry'), 'yay'); if (row) again(row, 'bought'); }
+}
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function aisle() { // the tab of the shelf now in view
+  const top = $('shop').getBoundingClientRect().top + innerHeight * .45, end = $('shop').scrollTop + $('shop').clientHeight >= $('shop').scrollHeight - 4; let k = 0;
+  AISLES.forEach((a, n) => { if ($('aisle' + n).getBoundingClientRect().top < top) k = n; }); if (end && $('shop').scrollTop > 0) k = AISLES.length - 1;
+  [...$('tabs').children].forEach((b, n) => b.setAttribute('aria-current', n === k));
+}
+$('shop').addEventListener('scroll', aisle, { passive: true });
+function wear(i, on) { Sfx.uiTap(); if (i.kind === 'hat') { S.hat = on ? i.id : ''; G.room.dragon.setHat(S.hat || 'nightcap'); } else { S.carpet = on ? i.value : 0; G.room.setCarpet(S.carpet); } G.save(); }
+function buy(i) {
+  const p = price(i); if (S.scales < p || (i.kind !== 'use' && G.own(i.id))) return;
+  S.scales -= p; S.spent += p; Sfx.buy();
+  if (i.id === 'compass') G.startCompass(); else S.items[i.id] = G.own(i.id) + 1;
+  if (i.kind === 'hat' || i.kind === 'carpet') wear(i, true);
+  G.syncMice(); G.refresh(); G.save(); drawShop();
+  const row = $('good-' + i.id), b = $('buy-' + i.id); (b.disabled ? row : b).focus({ preventScroll: true });
+  say(SOLD[sold++ % SOLD.length]); again($('purse'), 'pop'); again($('berry'), 'yay'); again(row, 'bought');
+  if (!calm()) for (let k = 0; k < 9; k++) { const s = icon(k % 3 ? 'scale' : 'point'), a = Math.PI * (1.08 + k * .105); s.className = 'spark'; s.style.setProperty('--x', Math.cos(a) * 78 + 'px'); s.style.setProperty('--y', Math.sin(a) * 82 + 'px'); row.firstChild.append(s); setTimeout(() => s.remove(), 900); }
+}
+
+// ---------- skill tree ----------
+let chosen = 'g1', opened = 0, grown = '', drawnPts = -1;
+const can = k => !G.has(k.id) && (!k.after || G.has(k.after));
+function openTree() { hush(); $('hud').hidden = true; G.mode = 'tree'; opened = performance.now(); $('tree').hidden = false; drawTree(); reveal(); }
+function reveal() { const v = $('tree'), b = $('leaf-' + chosen).getBoundingClientRect(), low = innerWidth < 700 ? $('detail').offsetHeight + 24 : 0; v.scrollTop += b.top + b.height / 2 - (90 + (innerHeight - 90 - low) * .62); }
+// Where everything grows, in pixels, for the room there is. The three branches bend outwards from one trunk.
+function plan() {
+  const w = $('branches').clientWidth, side = w >= 640, r = side ? w > 800 ? 36 : 29 : 27, pot = side ? 88 : 96, stem = side ? 76 : 50, top = side ? 94 : 84, lift = side ? 34 : 26;
+  const row = side ? Math.max(76, Math.min(146, (innerHeight - 104 - pot - stem - top - lift) / 4)) : 101, h = Math.round(top + row * 4 + lift + stem + pot + (side ? 0 : 36)), cx = w / 2, ground = h - pot, fork = ground - stem;
+  const X = side ? w > 800 ? [.25, .215, .195, .2, .23] : [.285, .25, .235, .24, .26] : [.19, .165, .16, .165, .185], M = side ? [-.01, .012, -.02, .008, -.012] : [0, .012, -.012, .012, 0];
+  const low = fork - (side ? 6 : 36), pts = [0, 1, 2].map(b => X.map((x, i) => ({ x: b === 1 ? cx + M[i] * w : b ? w - x * w : x * w, y: low - row * i - (b === 1 ? lift : 0) })));
+  return { w, h, r, side, row, cx, ground, fork, pts };
+}
+function growTree2D(g) {
+  const { cx, ground, fork, pts, w, h, r } = g, f = v => v.toFixed(1), has = (b, i) => G.has(G.TREE[b][1][i][0]);
+  let back = '', bark = '', light = '', leaves = '', bloom = ''; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const blade = (x, y, a, s, c) => `<path transform="translate(${f(x)} ${f(y)}) rotate(${f(a)}) scale(${f(s)})" d="M0 0C5-9 17-9 25 0 17 9 5 9 0 0zM3 0h14" fill="${c}" stroke="#0b2422" stroke-width="1.6"/>`;
+  pts.forEach((p, b) => {
+    const chain = [{ x: cx + (b - 1) * 7, y: fork + 34 }, ...p]; let core = '';
+    for (let i = 0; i < 5; i++) {
+      const on = has(b, i), a = chain[i], c = chain[i + 1], prev = i ? chain[i - 1] : { x: a.x, y: a.y + 70 }, next = chain[i + 2] || { x: c.x, y: c.y - 60 };
+      const c1 = i ? { x: a.x + (c.x - prev.x) / 6, y: a.y + (c.y - prev.y) / 6 } : { x: a.x, y: a.y - (g.side ? 26 : 40) }, c2 = i || b === 1 ? { x: c.x - (next.x - a.x) / 6, y: c.y - (next.y - a.y) / 6 } : { x: c.x - (next.x - c.x) * .5, y: c.y + g.row * .45 };
+      const d = `M${f(a.x)} ${f(a.y)}C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(c.x)} ${f(c.y)}`, k = [22, 17, 13, 10, 7][i];
+      back += `<g fill="${on ? '#247a68' : '#12383a'}" opacity="${on ? .62 : .75}">` + [0, 1, 2, 3, 4].map(q => `<circle cx="${f(c.x + (rnd() - .5) * r * 3.200)}" cy="${f(c.y + (rnd() - .4) * r * 2)}" r="${f(r * (.9 + rnd() * .55))}"/>`).join('') + '</g>';
+      bark += `<path d="${d}" stroke="#2b1420" stroke-width="${k + 6}"/>`; core += `<path d="${d}" stroke="${on ? '#a8663a' : '#64402b'}" stroke-width="${k}"/><path d="${d}" stroke="${on ? '#d09a63' : '#7d5237'}" stroke-width="${k * .22}" transform="translate(${f(-k * .22)} 0)"/>`;
+      if (on) light += `<path d="${d}" stroke="#7dffe0" stroke-width="${k + 14}" opacity=".16"/><path d="${d}" stroke="#7dffe0" stroke-width="${f(Math.max(3, k * .32))}"/><path d="${d}" stroke="#fff" stroke-width="1.4"/>`;
+      else if (can(G.SKILL[G.TREE[b][1][i][0]])) light += `<path d="${d}" stroke="#ffc64a" stroke-width="3" stroke-dasharray="1 11"/>`;
+      for (const [q, s] of [[.3, 1], [.45, -1], [.6, 1], [.74, -1]]) {
+        const m = 1 - q, x = m * m * m * a.x + 3 * m * m * q * c1.x + 3 * m * q * q * c2.x + q * q * q * c.x, y = m * m * m * a.y + 3 * m * m * q * c1.y + 3 * m * q * q * c2.y + q * q * q * c.y;
+        if (y < fork + 8) leaves += blade(x, y, s > 0 ? -28 - rnd() * 25 : 208 + rnd() * 25, .8 + rnd() * .35, on ? ['#58c48f', '#8fe6b0', '#3fa67c'][Math.floor(rnd() * 3)] : ['#28544a', '#214840'][Math.floor(rnd() * 2)]);
+      }
+      if (on) for (const [dx, dy, s] of [[-1.25, -.75, 1], [1.3, -.55, .8], [1.1, .85, .7]]) bloom += `<g transform="translate(${f(c.x + dx * r)} ${f(c.y + dy * r)}) scale(${s})" stroke="#5a2348" stroke-width="1.5">${[0, 72, 144, 216, 288].map(t => `<ellipse cy="-7" rx="5" ry="6.500" fill="#ffd3e2" transform="rotate(${t})"/>`).join('')}<circle r="4" fill="#ffc64a"/></g>`;
+    }
+    bark += core;
+  });
+  const any = [0, 1, 2].some(b => has(b, 0)), y = ground;
+  const trunk = `<path d="M${cx - 38} ${y + 14}C${cx - 18} ${y - 6} ${cx - 20} ${fork + 30} ${cx - 19} ${fork + 18}h38C${cx + 20} ${fork + 30} ${cx + 18} ${y - 6} ${cx + 38} ${y + 14}z" fill="${any ? '#a8663a' : '#64402b'}" stroke="#2b1420" stroke-width="3"/><path d="M${cx - 9} ${y + 6}C${cx - 5} ${y - 14} ${cx - 9} ${fork + 38} ${cx - 8} ${fork + 26}M${cx + 11} ${y + 6}c-4-12 0-24-3-38" stroke="#2b142088" stroke-width="2.500"/>`;
+  const pot = `<ellipse cx="${cx}" cy="${h - 9}" rx="124" ry="9" fill="#0007"/><path d="M${cx - 74} ${y + 12}h148l-17 62c-2 8-8 12-16 12h-82c-8 0-14-4-16-12z" fill="#7b2f60" stroke="#2b1420" stroke-width="3"/><path d="M${cx + 40} ${y + 12}h34l-17 62c-2 8-8 12-16 12h-20c12-20 18-46 19-74z" fill="#5a2348"/><path d="M${cx - 84} ${y}c0-6 168-6 168 0v14c0 6-168 6-168 0z" fill="#95407a" stroke="#2b1420" stroke-width="3"/><ellipse cx="${cx}" cy="${y + 1}" rx="76" ry="7" fill="#3c2116" stroke="#2b1420" stroke-width="2"/>`
+    + `<g stroke="#ffc64a" stroke-width="3">${[-44, 0, 44].map(o => `<path d="M${cx + o - 15} ${y + 52}c-3-18 20-24 25-10 4 12-13 16-14 5"/>`).join('')}<path d="M${cx - 56} ${y + 66}q14 7 28 0t28 0 28 0 28 0"/></g><path d="M${cx - 70} ${y + 11}q70 7 130 0" stroke="#d58abb" stroke-width="2.500"/>`;
+  const motes = Array.from({ length: 16 }, (_, i) => `<circle class="mote" style="animation-delay:-${f(rnd() * 8)}s" cx="${f(rnd() * w)}" cy="${f(rnd() * h * .85)}" r="${f(1.500 + rnd() * 2)}" fill="${i % 2 ? '#ffc64a' : '#7dffe0'}" opacity=".7"/>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${back}${pot}${trunk}${bark}${light}${leaves}${bloom}${motes}</g></svg>`;
+}
+function drawTree() {
+  const box = $('branches'), g = plan(), pts = G.points(), key = [L.lang, g.w, g.h].join(); drawnPts = pts;
+  counter($('pts'), 'point', pts, t('{0}. szint, {1} elkölthető tudáspont', G.level(), pts));
+  if (key !== grown) {
+    const at = document.activeElement && document.activeElement.id; grown = key; box.style.height = g.h + 'px'; box.className = g.side ? 'side' : ''; box.style.setProperty('--r', g.r + 'px');
+    box.replaceChildren(el('div'), ...G.TREE.flatMap(([name, list], b) => {
+      const s = el('h3', 'sign', t(name)), end = g.pts[b][4]; s.style.left = end.x + 'px'; s.style.top = end.y - g.r - 53 + 'px';
+      return [s, ...list.map(([id, n], i) => {
+        const e = el('button'), p = g.pts[b][i], fr = el('span', 'fruit'); e.id = 'leaf-' + id; e.style.left = p.x + 'px'; e.style.top = p.y + 'px';
+        e.style.setProperty('--w', (g.side ? Math.min(250, g.r + (b ? b === 1 ? g.pts[2][i].x - p.x - g.r * 2 - 4 : g.w - p.x : p.x)) : g.w / 3 - 6) + 'px');
+        fr.innerHTML = ICONS[id]; fr.append(el('span', 'pip')); e.append(fr, el('span', 'nm', t(n))); e.onclick = () => { Sfx.uiTap(); pick(id); }; return e;
+      })];
+    }));
+    if (at && at.startsWith('leaf-')) $(at).focus({ preventScroll: true });
+  }
+  const old = box.querySelector('svg'), art = el('div'); art.innerHTML = growTree2D(g); if (!old || !old.parentNode.matches('#branches')) box.firstChild.replaceWith(art.firstChild); else old.replaceWith(art.firstChild);
+  G.TREE.forEach(([, list], b) => list.forEach(([id, n, cost]) => {
+    const e = $('leaf-' + id), k = G.SKILL[id], has = G.has(id), ok = can(k), pip = e.querySelector('.pip');
+    e.className = `leaf b${b}` + (has ? ' has' : ok ? ' can' + (pts >= cost ? ' pay' : '') : ' no') + (id === chosen ? ' sel' : '') + (e.classList.contains('bloom') ? ' bloom' : '');
+    if (has) pip.innerHTML = ICONS.check; else pip.textContent = cost;
+    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + t('Előbb: {0}', t(G.SKILL[k.after].name)))}`);
+  }));
+  const k = G.SKILL[chosen], has = G.has(k.id), meta = $('smeta'), line = (ic, s) => { const e = el('span'); e.append(icon(ic), s); return e; };
+  $('sicon').innerHTML = ICONS[k.id]; $('sname').textContent = t(k.name); $('stext').textContent = t(k.text);
+  meta.replaceChildren(has ? line('check', t('megtanulva')) : line('point', t('{0} pont', k.cost)));
+  if (!has && k.after) meta.append(line(can(k) ? 'check' : 'lock', t('Előbb: {0}', t(G.SKILL[k.after].name))));
+  const b = $('learn'); b.disabled = !can(k) || pts < k.cost;
+  b.textContent = has ? t('Már tudod') : !can(k) ? t('Még zárva') : pts < k.cost ? t('Még {0} pont kell', k.cost - pts) : t('Megtanulom ({0} pont)', k.cost);
+}
+function pick(id) { chosen = id; drawTree(); $('leaf-' + id).focus({ preventScroll: true }); }
+$('learn').onclick = () => {
+  const k = G.SKILL[chosen]; if (!can(k) || G.points() < k.cost) return; S.skills.push(k.id); Sfx.skill(); G.growTree(); G.refresh(); G.save();
+  const next = Object.values(G.SKILL).find(o => o.after === k.id); if (next) chosen = next.id; drawTree(); again($('leaf-' + k.id), 'bloom'); again($('pts'), 'pop');
+  if ($('learn').disabled) $('leaf-' + chosen).focus({ preventScroll: true });
+};
+addEventListener('resize', () => { if (G.mode === 'tree') drawTree(); });
+function walkTree(e) { // arrow keys climb the branches
+  const m = /^leaf-(\w)(\d)$/.exec(document.activeElement ? document.activeElement.id : ''), d = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code]; if (!m || !d) return;
+  e.preventDefault(); const id = 'gvb'['gvb'.indexOf(m[1]) + d[0]] + (+m[2] + d[1]); if (G.SKILL[id]) { pick(id); $('leaf-' + id).scrollIntoView({ block: 'nearest' }); }
+}
+
+function close() { hush(); $('shop').hidden = $('tree').hidden = $('talk').hidden = true; }
+$('shopx').onclick = $('treex').onclick = back; $('totree').onclick = () => { $('panel').hidden = true; openTree(); };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (G.mode === 'talk') {
+    if (e.code === 'Escape') return endTalk();
+    if (speaking) { if (!e.repeat && /^(Space|Enter|KeyE|Digit)/.test(e.code)) { e.preventDefault(); options(); } return; }
+    const n = /^(Digit|Numpad)([1-9])$/.exec(e.code), bs = [...$('opts').children]; if (n && bs[n[2] - 1]) { e.preventDefault(); bs[n[2] - 1].click(); return; }
+    const d = /ArrowDown|KeyS/.test(e.code) ? 1 : /ArrowUp|KeyW/.test(e.code) ? -1 : 0; if (d && bs.length) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + d + bs.length) % bs.length].focus(); }
+  } else if (G.mode === 'tree' && e.code.startsWith('Arrow')) walkTree(e);
+  else if ((G.mode === 'shop' || G.mode === 'tree') && !e.repeat && (e.code === 'Escape' || (e.code === 'KeyT' && G.mode === 'tree' && performance.now() - opened > 200))) back();
+});
+const spot = { morgo: { x: 1.2, y: 1.95, z: -9.8 }, awake: { x: 1.2, y: 2.9, z: -9.8 }, bogyo: { x: 10.2, y: 1.7, z: 10.9 } };
+window.UI = { gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => who === 'bogyo' ? spot.bogyo : S.won ? spot.awake : spot.morgo, options, get speaking() { return speaking; } };
+G.boot();
+})();

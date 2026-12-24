@@ -1,0 +1,719 @@
+/* Sárkányrend – audio. Pure WebAudio synthesis, no assets.
+ * window.Sfx: call init() in a user gesture; every other method is a silent
+ * no-op before that, while muted, while the tab is hidden, or without WebAudio.
+ *
+ * Signal path: sfx + music + reverb -> master gain -> compressor -> soft clipper -> out
+ */
+(function () {
+  'use strict';
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function count(n) { n = Number(n); return n >= 1 ? Math.min(n, 1e6) : 1; }
+
+  var MASTER_LEVEL = 0.8;
+  var MUSIC_LEVEL = 0.24;
+  var PENTATONIC = [0, 2, 4, 7, 9];
+
+  // ---------------------------------------------------------------- music data
+  // D dorian, 3/4. One bar = 6 eighths. Melody notes are [eighth, midi].
+  var EIGHTH = 60 / 88 / 2;
+  var CHORDS = {           // bass, then the inner voices used by arpeggio and pad
+    Dm: [38, 57, 62, 65],
+    C:  [36, 55, 60, 64],
+    F:  [41, 57, 60, 65],
+    G:  [43, 55, 59, 62],
+    Am: [45, 57, 60, 64]
+  };
+  var PHRASES = {
+    A: {
+      chords: ['Dm', 'Dm', 'C', 'Am', 'F', 'C', 'Am', 'Dm'],
+      melody: [
+        [[0, 69], [3, 67], [4, 65]], [[0, 62], [4, 65]],
+        [[0, 67], [2, 64], [4, 67]], [[0, 69]],
+        [[0, 72], [2, 69], [4, 65]], [[0, 67], [3, 65], [4, 64]],
+        [[0, 60], [2, 62], [4, 64]], [[0, 62]]
+      ]
+    },
+    B: {
+      flute: true,
+      chords: ['F', 'C', 'G', 'Dm', 'F', 'G', 'Am', 'Dm'],
+      melody: [
+        [[0, 72], [2, 74], [4, 72]], [[0, 67], [4, 72]],
+        [[0, 71], [2, 69], [4, 67]], [[0, 69], [4, 65]],
+        [[0, 69], [3, 71], [4, 72]], [[0, 74], [4, 71]],
+        [[0, 69], [2, 67], [4, 64]], [[0, 62]]
+      ]
+    },
+    C: {                   // breathing space: melody improvised from chord tones
+      chords: ['Dm', 'G', 'Dm', 'C', 'F', 'G', 'Am', 'Am'],
+      melody: null
+    }
+  };
+  var FORM = ['A', 'A', 'B', 'A', 'C'];
+
+  // ------------------------------------------------------------------- engine
+  // Works on any BaseAudioContext, so tests can run it offline.
+  function createEngine(ctx) {
+    var sr = ctx.sampleRate;
+
+    // --- busses
+    var master = ctx.createGain();
+    master.gain.value = MASTER_LEVEL;
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 12;
+    comp.ratio.value = 5;
+    comp.attack.value = 0.004;
+    comp.release.value = 0.2;
+    var clip = ctx.createWaveShaper();
+    clip.curve = softClipCurve();
+    master.connect(comp);
+    comp.connect(clip);
+    clip.connect(ctx.destination);
+
+    var sfx = ctx.createGain();
+    sfx.connect(master);
+    var music = ctx.createGain();
+    music.gain.value = MUSIC_LEVEL;
+    music.connect(master);
+
+    var hall = ctx.createConvolver();
+    hall.buffer = hallImpulse();
+    var hallReturn = ctx.createGain();
+    hallReturn.gain.value = 0.5;
+    hall.connect(hallReturn);
+    hallReturn.connect(master);
+    var sfxSend = ctx.createGain();
+    sfxSend.gain.value = 0.3;
+    sfx.connect(sfxSend);
+    sfxSend.connect(hall);
+    var musicSend = ctx.createGain();
+    musicSend.gain.value = 0.45;
+    music.connect(musicSend);
+    musicSend.connect(hall);
+
+    // --- shared buffers
+    var noiseBuf = noiseBuffer(1.5);
+    var coinBufs = [
+      coinBuffer([1, 1.51, 2.13, 2.87], 0.16),
+      coinBuffer([1, 1.43, 2.31, 3.05], 0.2),
+      coinBuffer([1, 1.62, 2.04, 2.66], 0.13)
+    ];
+    var COIN_BASE_HZ = 2000;
+    var pluckCache = {};
+
+    // Straight line up to 0.7, then bends smoothly and never passes 0.95.
+    function softClipCurve() {
+      var n = 2049, c = new Float32Array(n);
+      for (var i = 0; i < n; i++) {
+        var x = (i / (n - 1)) * 2 - 1, a = Math.abs(x);
+        c[i] = (x < 0 ? -1 : 1) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25));
+      }
+      return c;
+    }
+
+    function noiseBuffer(sec) {
+      var b = ctx.createBuffer(1, Math.floor(sr * sec), sr), d = b.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return b;
+    }
+
+    // Stone hall: decaying noise that gets darker towards the tail.
+    function hallImpulse() {
+      var len = Math.floor(sr * 1.3), b = ctx.createBuffer(2, len, sr);
+      for (var ch = 0; ch < 2; ch++) {
+        var d = b.getChannelData(ch), lp = 0;
+        for (var i = 0; i < len; i++) {
+          var t = i / len;
+          lp += (Math.random() * 2 - 1 - lp) * (0.55 - 0.45 * t);
+          d[i] = lp * Math.pow(1 - t, 3) * Math.min(1, i / (sr * 0.008));
+        }
+      }
+      return b;
+    }
+
+    // Inharmonic partials: a small struck metal disc.
+    function coinBuffer(ratios, sec) {
+      var len = Math.floor(sr * (sec + 0.06)), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        var t = i / sr, v = 0;
+        for (var k = 0; k < ratios.length; k++) {
+          v += Math.sin(2 * Math.PI * 2000 * ratios[k] * t) * Math.exp(-t * (4 + k * 3) / sec) / (1 + k * 0.7);
+        }
+        d[i] = v * Math.min(1, t / 0.0008) * Math.min(1, (len - i) / (sr * 0.01));
+      }
+      return normalise(b);
+    }
+
+    function normalise(b) {
+      var d = b.getChannelData(0), peak = 0, i;
+      for (i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+      for (i = 0; i < d.length; i++) d[i] /= peak || 1;
+      return b;
+    }
+
+    // Karplus-Strong string. The delay line has a whole number of samples, so
+    // `rate` holds the small playback correction that puts the note in tune.
+    function pluckBuffer(midi) {
+      if (pluckCache[midi]) return pluckCache[midi];
+      var f = midiHz(midi), n = Math.max(2, Math.floor(sr / f - 0.5));
+      var len = Math.floor(sr * 1.9), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+      var keep = Math.pow(10, -3 / (f * 2.6)), lp = 0, mean = 0, i;
+      for (i = 0; i < n; i++) { lp += (Math.random() * 2 - 1 - lp) * 0.45; d[i] = lp; mean += lp / n; }
+      for (i = 0; i < n; i++) d[i] -= mean;
+      d[n] = d[0] * keep;
+      for (i = n + 1; i < len; i++) d[i] = keep * 0.5 * (d[i - n] + d[i - n - 1]);
+      var fade = Math.floor(sr * 0.25);
+      for (i = 0; i < fade; i++) d[len - 1 - i] *= i / fade;
+      for (i = 0; i < 40; i++) d[i] *= i / 40;
+      return (pluckCache[midi] = { buffer: normalise(b), rate: f * (n + 0.5) / sr });
+    }
+
+    // --- voice helpers
+    function out(dest, pan) {
+      if (!pan || !ctx.createStereoPanner) return dest;
+      var p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      p.connect(dest);
+      return p;
+    }
+
+    // Gain node with a quick attack and exponential decay to silence.
+    function env(t, attack, decay, level, dest) {
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(level, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+      g.connect(dest);
+      return g;
+    }
+
+    function tone(type, f0, f1, t, attack, decay, level, dest) {
+      var o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + attack + decay * 0.6);
+      o.connect(env(t, attack, decay, level, dest || sfx));
+      o.start(t);
+      o.stop(t + attack + decay + 0.02);
+    }
+
+    function noise(filter, f0, f1, q, t, attack, decay, level, dest) {
+      var s = ctx.createBufferSource(), bq = ctx.createBiquadFilter();
+      s.buffer = noiseBuf;
+      s.loop = true;
+      bq.type = filter;
+      bq.Q.value = q;
+      bq.frequency.setValueAtTime(f0, t);
+      if (f1 !== f0) bq.frequency.exponentialRampToValueAtTime(f1, t + attack + decay);
+      s.connect(bq);
+      bq.connect(env(t, attack, decay, level, dest || sfx));
+      s.start(t, Math.random());
+      s.stop(t + attack + decay + 0.02);
+    }
+
+    function bell(midi, t, decay, level) {
+      var f = midiHz(midi);
+      tone('sine', f, f, t, 0.003, decay, level);
+      tone('sine', f * 2.76, f * 2.76, t, 0.002, decay * 0.45, level * 0.35);
+      tone('sine', f * 5.4, f * 5.4, t, 0.001, decay * 0.2, level * 0.15);
+    }
+
+    function pluck(midi, t, level, dest, pan) {
+      var p = pluckBuffer(midi), s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = p.buffer;
+      s.playbackRate.value = p.rate;
+      g.gain.value = level;
+      s.connect(g);
+      g.connect(out(dest, pan));
+      s.start(t);
+    }
+
+    // Soft brass/horn note.
+    function horn(midi, t, dur, level) {
+      var f = midiHz(midi), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(f * 1.5, t);
+      lp.frequency.linearRampToValueAtTime(f * 4.5, t + 0.07);
+      lp.frequency.linearRampToValueAtTime(f * 2, t + dur);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.035);
+      g.gain.setValueAtTime(level, t + dur * 0.6);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      lp.connect(g);
+      g.connect(sfx);
+      [-5, 5].forEach(function (cents) {
+        var o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.detune.value = cents;
+        o.connect(lp);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      });
+    }
+
+    // Lower the music under a fanfare, then bring it back.
+    function duck(t, dur) {
+      var g = music.gain;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(MUSIC_LEVEL * 0.08, t, 0.06);
+      g.setTargetAtTime(MUSIC_LEVEL, t + dur, 0.7);
+    }
+
+    // --- coins
+    var MAX_COIN_VOICES = 10;
+    var coinVoices = 0, lastCoin = -1, streak = 0;
+
+    function clink(semitones, t, level, limited) {
+      if (limited) {
+        if (coinVoices >= MAX_COIN_VOICES) return;
+        coinVoices++;
+      }
+      var s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = pick(coinBufs);
+      s.playbackRate.value = midiHz(87 + semitones) / COIN_BASE_HZ * rnd(0.992, 1.008);
+      g.gain.value = level;
+      s.connect(g);
+      g.connect(out(sfx, rnd(-0.35, 0.35)));
+      if (limited) s.onended = function () { coinVoices--; };
+      s.start(t);
+    }
+
+    function pentatonic(step) {
+      return 12 * Math.floor(step / 5) + PENTATONIC[step % 5];
+    }
+
+    var lastStep = -1, snoreEnds = -1, foot = 1;
+
+    var api = {
+      coin: function (n) {
+        var t = ctx.currentTime;
+        if (lastCoin >= 0 && t - lastCoin < 0.035) return;
+        streak = lastCoin >= 0 && t - lastCoin < 0.7 ? streak + 1 : 0;
+        lastCoin = t;
+        // Climb one note every second clink; once on top, wander there.
+        var step = Math.floor(streak / 2);
+        if (step > 9) step = 6 + Math.floor(Math.random() * 4);
+        var level = rnd(0.3, 0.4) * (streak > 6 ? 0.5 : 1);
+        clink(pentatonic(step), t, level, true);
+        var extra = Math.min(2, Math.floor(Math.log(count(n)) / Math.LN2));
+        for (var i = 1; i <= extra; i++) {
+          clink(pentatonic(step + i), t + i * rnd(0.018, 0.03), level * 0.55, true);
+        }
+      },
+
+      pour: function (n) {
+        var t = ctx.currentTime;
+        n = count(n);
+        var dur = clamp(0.35 + Math.sqrt(n) * 0.16, 0.45, 2.6);
+        var clinks = Math.round(clamp(4 + n * 0.6, 5, 20 * dur));
+        for (var i = 0; i < clinks; i++) {
+          var p = i / clinks;
+          clink(pentatonic(Math.floor(rnd(0, 9))), t + p * dur + rnd(0, 0.04), rnd(0.12, 0.26) * (1 - p * 0.4));
+        }
+        noise('bandpass', 5200, 3400, 0.8, t, dur * 0.2, dur * 0.9, 0.09);
+        tone('sine', 150, 80, t, 0.004, 0.2, 0.3);             // chest body
+        tone('triangle', 240, 170, t, 0.002, 0.09, 0.12);
+        bell(81, t + dur, 0.5, 0.09);
+        bell(86, t + dur + 0.08, 0.7, 0.08);
+      },
+
+      pickup: function () {
+        var t = ctx.currentTime;
+        noise('bandpass', 700, 2200, 1.2, t, 0.03, 0.12, 0.12);
+        tone('triangle', 330, 520, t, 0.005, 0.14, 0.2);
+        bell(81, t + 0.05, 0.3, 0.07);
+      },
+
+      place: function () {
+        var t = ctx.currentTime;
+        tone('sine', 190, 85, t, 0.002, 0.2, 0.55);
+        tone('triangle', 410, 330, t, 0.001, 0.07, 0.25);      // wood knock
+        noise('lowpass', 1500, 400, 0.7, t, 0.001, 0.06, 0.35);
+        bell(74, t + 0.09, 0.8, 0.13);
+        bell(81, t + 0.17, 1.0, 0.12);
+      },
+
+      wrong: function () {
+        var t = ctx.currentTime;
+        [[67, 0], [64, 0.15]].forEach(function (n) {           // friendly "uh-uh"
+          var f = midiHz(n[0]);
+          tone('sine', f, f * 0.97, t + n[1], 0.008, 0.2, 0.17);
+          tone('triangle', f * 0.5, f * 0.49, t + n[1], 0.008, 0.16, 0.08);
+        });
+      },
+
+      shelfDone: function () {
+        var t = ctx.currentTime;
+        duck(t, 1.7);
+        [[62, 0, 0.17], [66, 0.16, 0.17], [69, 0.32, 0.17]].forEach(function (n) {
+          horn(n[0], t + n[1], n[2], 0.13);
+          pluck(n[0] + 12, t + n[1], 0.16, sfx);
+        });
+        [50, 62, 66, 69, 74].forEach(function (m, i) {
+          horn(m, t + 0.48, 1.1, i === 4 ? 0.1 : 0.06);
+          pluck(m + 12, t + 0.48 + i * 0.03, 0.12, sfx);
+        });
+        [86, 90, 93, 98].forEach(function (m, i) { bell(m, t + 0.6 + i * 0.09, 0.9, 0.05); });
+      },
+
+      ability: function () {
+        var t = ctx.currentTime;
+        noise('bandpass', 900, 7000, 2, t, 0.35, 0.6, 0.13);
+        for (var i = 0; i < 11; i++) {
+          bell(74 + pentatonic(i), t + i * 0.055, 0.7, 0.07 * (1 - i * 0.05));
+        }
+        tone('sine', 220, 440, t, 0.25, 0.6, 0.12);
+      },
+
+      step: function (onCoins) {
+        var t = ctx.currentTime;
+        if (lastStep >= 0 && t - lastStep < 0.12) return;
+        lastStep = t;
+        foot = -foot;
+        if (onCoins) {
+          noise('bandpass', rnd(2600, 3400), 1800, 1, t, 0.008, 0.1, 0.13);
+          for (var i = 0; i < 3; i++) {
+            clink(pick([-5, -3, 0, 2, 4]), t + rnd(0, 0.07), rnd(0.06, 0.11), true);
+          }
+        } else {
+          noise('lowpass', rnd(420, 560) + foot * 40, 200, 0.8, t, 0.006, 0.09, 0.4);
+          tone('sine', 105 + foot * 5, 65, t, 0.004, 0.08, 0.14);
+        }
+      },
+
+      jump: function () {
+        var t = ctx.currentTime;
+        noise('bandpass', 500, 1300, 1, t, 0.03, 0.14, 0.13);
+        tone('sine', 200, 400, t, 0.01, 0.16, 0.17);
+      },
+
+      dragonSnore: function () {
+        var t = ctx.currentTime;
+        if (t < snoreEnds) return;
+        snoreEnds = t + 2.9;
+        breath(t, 1.1, 95, 125, 0.13, 23);                     // in: rattly
+        breath(t + 1.35, 1.5, 100, 62, 0.1, 13);               // out: long sigh
+        noise('bandpass', 700, 260, 0.9, t + 1.35, 0.3, 1.2, 0.08);
+      },
+
+      // One babble syllable; call it for each typed character.
+      voice: function (who, ch) {
+        var t = ctx.currentTime, v = VOICES[who] || VOICES.morgo;
+        ch = ch === undefined || ch === null ? pick(['a', 'e', 'o']) : String(ch).charAt(0).toLowerCase();
+        if (!/[a-z0-9\u00e0-\u017f]/.test(ch)) return;         // spaces and punctuation are pauses
+        if (t - lastSyllable[who] < v.gap) return;
+        lastSyllable[who] = t;
+        var code = ch.charCodeAt(0);
+        var letter = ch.normalize ? ch.normalize('NFD').charAt(0) : ch;
+        if (!VOWELS.hasOwnProperty(letter)) letter = 'aeiou'.charAt(code % 5);
+        var f = v.hz * Math.pow(2, ((code * 7) % v.spread - v.spread / 2 + rnd(-0.3, 0.3)) / 12);
+        vowel(v, letter, f, f * v.bend, t, v.dur, v.level * rnd(0.85, 1));
+      },
+
+      dragonLaugh: function () {
+        var t = ctx.currentTime, at = 0;
+        for (var i = 0; i < 6; i++) {                          // ho-ho-ho, slowing and sinking
+          var f = 118 * Math.pow(0.94, i), level = 0.62 * (1 - i * 0.12);
+          vowel(VOICES.morgo, i % 3 === 2 ? 'a' : 'o', f * 1.12, f * 0.85, t + at, 0.16, level);
+          noise('bandpass', 600, 380, 1, t + at, 0.015, 0.09, 0.05 * (1 - i * 0.12));
+          at += 0.18 + i * 0.012;
+        }
+      },
+
+      buy: function () {
+        var t = ctx.currentTime;
+        [0, 0.07, 0.15].forEach(function (d, i) {              // coins on the scales
+          clink(pentatonic(3 - i), t + d, 0.22 - i * 0.04);
+        });
+        tone('triangle', 300, 240, t + 0.2, 0.002, 0.07, 0.16);
+        bell(84, t + 0.27, 0.9, 0.14);                         // till
+        bell(91, t + 0.33, 1.1, 0.11);
+      },
+
+      skill: function () {
+        var t = ctx.currentTime;
+        tone('sine', 98, 196, t, 0.35, 0.8, 0.16);             // root swelling
+        noise('bandpass', 500, 3800, 1.5, t, 0.5, 0.7, 0.07);  // leaves
+        [50, 57, 62, 64, 69, 74, 76, 81, 86].forEach(function (m, i) {
+          var at = t + 0.62 * Math.pow(i / 8, 0.8);            // branches come faster and faster
+          pluck(m, at, 0.2 - i * 0.008, sfx, (i % 2 ? 1 : -1) * i * 0.05);
+          if (i > 3) bell(m + 12, at + 0.03, 0.9, 0.045);
+        });
+      },
+
+      levelUp: function () {
+        var t = ctx.currentTime;
+        [69, 74, 78, 81].forEach(function (m, i) {
+          var last = i === 3;
+          horn(m - 12, t + i * 0.08, last ? 0.45 : 0.1, 0.08);
+          bell(m, t + i * 0.08, last ? 0.9 : 0.3, 0.13);
+        });
+        bell(93, t + 0.32, 0.8, 0.05);
+      },
+
+      squeak: function () {
+        var t = ctx.currentTime, k = rnd(0.92, 1.08);
+        tone('sine', 1500 * k, 2300 * k, t, 0.012, 0.07, 0.11);
+        tone('sine', 1900 * k, 1500 * k, t + 0.1, 0.01, 0.09, 0.09);
+      },
+
+      bomb: function () {
+        var t = ctx.currentTime, i;
+        tone('sine', 130, 52, t, 0.008, 0.35, 0.4);            // soft puff
+        noise('lowpass', 1400, 220, 0.6, t, 0.02, 0.4, 0.3);
+        noise('bandpass', 600, 4200, 1.8, t + 0.2, 0.55, 0.12, 0.14);   // drawn inwards
+        for (i = 0; i < 10; i++) {
+          bell(79 + pentatonic(i), t + 0.2 + 0.55 * Math.pow(i / 9, 0.6), 0.3, 0.035 + i * 0.003);
+        }
+        tone('sine', 330, 660, t + 0.76, 0.004, 0.12, 0.15);   // pop
+      },
+
+      uiTap: function () {
+        var t = ctx.currentTime;
+        tone('sine', 880, 620, t, 0.002, 0.04, 0.12);
+        noise('bandpass', 2400, 2400, 1.5, t, 0.001, 0.02, 0.08);
+      },
+
+      win: function () {
+        var t = ctx.currentTime, i;
+        duck(t, 4.2);
+        [[62, 0, 0.2], [62, 0.2, 0.12], [66, 0.32, 0.2], [69, 0.52, 0.2], [67, 0.72, 0.2],
+         [71, 0.92, 0.2], [74, 1.12, 0.4], [73, 1.52, 0.2], [71, 1.72, 0.2], [74, 1.94, 1.9]
+        ].forEach(function (n) {
+          horn(n[0], t + n[1], n[2], 0.13);
+          pluck(n[0], t + n[1], 0.16, sfx);
+        });
+        [[50, 0, 0.7], [55, 0.72, 0.4], [50, 1.12, 0.4], [57, 1.52, 0.4],
+         [50, 1.94, 1.9], [62, 1.94, 1.9], [66, 1.94, 1.9], [69, 1.94, 1.9]
+        ].forEach(function (n) { horn(n[0], t + n[1], n[2], 0.06); });
+        [0, 0.72, 1.12, 1.52, 1.94].forEach(function (d) {     // hand drum
+          tone('sine', 140, 65, t + d, 0.003, 0.22, 0.32);
+        });
+        for (i = 0; i < 14; i++) bell(86 + pentatonic(i % 8), t + 2 + i * 0.1, 0.8, 0.04);
+        for (i = 0; i < 26; i++) clink(pentatonic(Math.floor(rnd(2, 11))), t + 2 + rnd(0, 1.7), rnd(0.03, 0.07));
+      }
+    };
+
+    // One sung vowel: a buzzy source through two formant filters.
+    var VOWELS = {         // first and second formant, Hz
+      a: [720, 1250], e: [500, 1750], i: [320, 2150], o: [460, 850], u: [340, 720]
+    };
+    var VOICES = {
+      morgo: { hz: 88, spread: 5, bend: 0.86, dur: 0.15, gap: 0.095, level: 0.5, type: 'sawtooth', formant: 0.75, q: 3.5, body: 0.13 },
+      bogyo: { hz: 430, spread: 9, bend: 1.12, dur: 0.06, gap: 0.045, level: 0.13, type: 'triangle', formant: 1.5, q: 0.5, body: 0.04 }
+    };
+    var lastSyllable = {};
+
+    function vowel(v, letter, f0, f1, t, dur, level) {
+      var o = ctx.createOscillator(), g = env(t, Math.min(0.025, dur * 0.25), dur, level, sfx);
+      o.type = v.type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      VOWELS[letter].forEach(function (hz, i) {
+        var bp = ctx.createBiquadFilter(), fg = ctx.createGain();
+        bp.type = 'bandpass';
+        bp.frequency.value = hz * v.formant;
+        bp.Q.value = v.q;
+        fg.gain.value = i ? 0.45 : 1;
+        o.connect(bp);
+        bp.connect(fg);
+        fg.connect(g);
+      });
+      o.start(t);
+      o.stop(t + dur + 0.05);
+      tone('sine', f0, f1, t, 0.012, dur * 0.8, v.body * level / v.level);   // round chest tone
+    }
+
+    // Low growl with a flutter; harmonics up to ~500 Hz keep it audible on phones.
+    function breath(t, dur, f0, f1, level, flutterHz) {
+      var o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), flut = ctx.createGain();
+      var lfo = ctx.createOscillator(), depth = ctx.createGain(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.linearRampToValueAtTime(f1, t + dur);
+      lp.type = 'lowpass';
+      lp.frequency.value = 380;
+      flut.gain.value = 0.6;
+      lfo.frequency.value = flutterHz;
+      depth.gain.value = 0.4;
+      lfo.connect(depth);
+      depth.connect(flut.gain);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + dur * 0.45);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      o.connect(lp);
+      lp.connect(flut);
+      flut.connect(g);
+      g.connect(sfx);
+      o.start(t); lfo.start(t);
+      o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+    }
+
+    // ----------------------------------------------------------------- music
+    var nextBar = -1, bar = 0, formPos = 0;
+
+    function pad(chord, t, dur) {
+      chord.slice(1).forEach(function (m, i) {
+        var o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.value = midiHz(m);
+        o.detune.value = (i - 1) * 5;
+        lp.type = 'lowpass';
+        lp.frequency.value = 700;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.055, t + dur * 0.45);
+        g.gain.linearRampToValueAtTime(0, t + dur * 1.35);     // overlaps the next chord
+        o.connect(lp);
+        lp.connect(g);
+        g.connect(music);
+        o.start(t);
+        o.stop(t + dur * 1.35 + 0.02);
+      });
+    }
+
+    function flute(midi, t, dur) {
+      var f = midiHz(midi), g = ctx.createGain(), vib = ctx.createOscillator(), depth = ctx.createGain();
+      vib.frequency.value = 4.8;
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.linearRampToValueAtTime(f * 0.005, t + Math.min(dur, 0.5));
+      vib.connect(depth);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.13, t + 0.07);
+      g.gain.setValueAtTime(0.13, t + dur * 0.7);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      g.connect(music);
+      [[1, 1], [2, 0.16], [3, 0.07]].forEach(function (h) {
+        var o = ctx.createOscillator(), hg = ctx.createGain();
+        o.frequency.value = f * h[0];
+        hg.gain.value = h[1];
+        depth.connect(o.frequency);
+        o.connect(hg);
+        hg.connect(g);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      });
+      vib.start(t);
+      vib.stop(t + dur + 0.02);
+    }
+
+    function improvise(chord) {
+      var notes = [];
+      [0, 2, 4].forEach(function (e) {
+        if (Math.random() < (e === 0 ? 0.65 : 0.35)) notes.push([e, pick(chord.slice(1)) + 12]);
+      });
+      return notes;
+    }
+
+    function scheduleBar(t) {
+      var phrase = PHRASES[FORM[formPos]], chord = CHORDS[phrase.chords[bar]];
+      var melody = phrase.melody ? phrase.melody[bar] : improvise(chord);
+      var human = function () { return rnd(0, 0.014); };
+
+      pluck(chord[0] + 12, t + human(), 0.42, music, -0.15);
+      [2, 3, 4, 5].forEach(function (e, i) {                   // broken chord
+        if (e % 2 && Math.random() < 0.6) return;
+        pluck(chord[1 + (i + bar) % 3], t + e * EIGHTH + human(), rnd(0.13, 0.2), music, -0.3);
+      });
+      if (bar % 2 === 0 || phrase.chords[bar] !== phrase.chords[bar - 1]) pad(chord, t, 6 * EIGHTH);
+
+      melody.forEach(function (n, i) {
+        if (n[0] > 0 && phrase.melody && Math.random() < 0.1) return;
+        var at = t + n[0] * EIGHTH + human();
+        pluck(n[1], at, rnd(0.42, 0.52), music, 0.2);
+        if (n[0] === 0 && Math.random() < 0.15) pluck(n[1] + 12, at + 0.02, 0.12, music, 0.3);
+        if (phrase.flute) {
+          var end = i + 1 < melody.length ? melody[i + 1][0] : 6;
+          flute(n[1], at, (end - n[0]) * EIGHTH * 0.95);
+        }
+      });
+
+      if (++bar === 8) { bar = 0; formPos = (formPos + 1) % FORM.length; }
+    }
+
+    api.scheduleMusic = function (until) {
+      if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + 0.15;   // first run or a stall
+      while (nextBar < until) {
+        scheduleBar(nextBar);
+        nextBar += 6 * EIGHTH;
+      }
+    };
+    api.setLevel = function (on) {
+      var t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setTargetAtTime(on ? MASTER_LEVEL : 0, t, 0.025);
+    };
+    return api;
+  }
+
+  // ------------------------------------------------------------ public object
+  var ctx = null, engine = null, muted = false, timer = 0, sleepTimer = 0;
+  var LOOKAHEAD = 1.0, TICK_MS = 250;
+
+  function audible() { return !!engine && !muted && !document.hidden; }
+
+  function tick() {
+    if (audible() && ctx.state === 'running') {
+      try { engine.scheduleMusic(ctx.currentTime + LOOKAHEAD); } catch (e) { /* keep the game alive */ }
+    }
+  }
+
+  function quiet(promise) {
+    if (promise && promise.catch) promise.catch(function () {});
+  }
+
+  // Match the audio context to muted/hidden. Suspending freezes its clock,
+  // so music simply carries on where it stopped.
+  function refresh() {
+    if (!engine) return;
+    try {
+      clearTimeout(sleepTimer);
+      var on = audible();
+      engine.setLevel(on);
+      if (on) {
+        if (ctx.state !== 'running') quiet(ctx.resume());
+        if (!timer) timer = setInterval(tick, TICK_MS);
+        tick();
+      } else {
+        clearInterval(timer);
+        timer = 0;
+        sleepTimer = setTimeout(function () {
+          if (!audible() && ctx.state === 'running') quiet(ctx.suspend());
+        }, 180);
+      }
+    } catch (e) { /* audio is optional */ }
+  }
+
+  var Sfx = {
+    init: function () {
+      if (!engine) {
+        try {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ctx = ctx || new AC();
+          engine = createEngine(ctx);
+          document.addEventListener('visibilitychange', refresh);
+        } catch (e) { engine = null; return; }
+      }
+      refresh();
+    },
+    setMuted: function (m) { muted = !!m; refresh(); },
+    _createEngine: createEngine      // for offline tests
+  };
+
+  ['coin', 'pour', 'pickup', 'place', 'wrong', 'shelfDone', 'ability', 'step', 'jump', 'dragonSnore', 'win',
+    'voice', 'dragonLaugh', 'buy', 'skill', 'levelUp', 'squeak', 'bomb', 'uiTap']
+    .forEach(function (name) {
+      Sfx[name] = function (a, b) {
+        // Nothing is queued on a stopped clock, or it would all burst out on resume.
+        if (!audible() || ctx.state !== 'running') return;
+        try { engine[name](a, b); } catch (e) { /* a missing sound must never stop the game */ }
+      };
+    });
+
+  window.Sfx = Sfx;
+})();

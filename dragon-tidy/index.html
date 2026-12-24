@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dragon Tidy</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="fonts/fonts.css">
+<meta name="description" content="Tidy a sleeping dragon's treasury: sort the coins and dig out sixty curious relics.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dragon Tidy"><meta name="theme-color" content="#0e2b2a">
+<style>button,select,input{touch-action:manipulation}#ios{margin:14px 0 0;padding:10px 14px;border-radius:10px;background:#0e2b2ad9;max-width:34rem;font-size:16px}</style>
+<style>
+:root{color-scheme:dark;--deep:#0e2b2a;--moss:#174340;--cream:#fff1d2;--gold:#ffc64a;--ember:#ff7a3c;--silver:#dfe8ee;--copper:#e58a5a;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3{font-family:"Grenze Gotisch","Palatino Linotype",serif;line-height:1.02;margin:0;font-weight:700;text-wrap:balance}
+button{font:700 18px/1.1 "Alegreya Sans",system-ui,sans-serif;color:#2b1503;background:var(--gold);border:0;border-radius:10px;min-height:48px;padding:12px 22px;cursor:pointer;box-shadow:0 4px 0 #b06a14}
+button:hover{background:#ffd674}button:active{transform:translateY(3px);box-shadow:0 1px 0 #b06a14}
+button.q{background:var(--moss);color:var(--cream);box-shadow:0 4px 0 #0a1f1e}button.q:hover{background:#1f5652}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="A sárkány kincstára, belső nézetben"></canvas>
+
+<style>
+#menu{position:fixed;inset:0;display:flex;align-items:flex-end;padding:calc(24px + var(--st)) calc(clamp(20px,6vw,80px) + var(--sr)) calc(clamp(24px,8vh,80px) + var(--sb)) calc(clamp(20px,6vw,80px) + var(--sl));background:linear-gradient(75deg,#071a19f2 0,#071a19b0 38%,#071a1900 72%);overflow:auto}
+#menu>div{max-width:31rem;margin-top:auto}
+#menu h1{font-size:clamp(40px,10.5vw,112px);color:var(--gold);text-shadow:0 4px 0 #6e3208,0 10px 40px #000a}
+#menu p{font-size:19px;margin:14px 0 22px;max-width:27rem;text-shadow:0 1px 6px #000}
+.lang{display:flex;gap:10px;align-items:center;margin-top:16px}select{font:inherit;color:var(--cream);background:var(--moss);border:2px solid #fff1d255;border-radius:10px;min-height:44px;padding:6px 12px}#prefs .lang{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+#load{min-height:26px;margin-top:14px;font-size:16px}
+@media(max-width:600px){#menu{background:linear-gradient(0deg,#071a19f5 25%,#071a1900 85%)}#menu p{font-size:17px}}
+</style>
+<main id="menu"><div>
+<h1 data-t="Sárkányrend">Dragon Tidy</h1>
+<p data-t="Morgó, a sárkány háromszáz éve nem takarított. Te vagy az új kincstáros. Gyűjtsd ládákba az érméket, ásd ki az ereklyéket, és tegyél mindent a helyére. Ha közben félálomban megszólal, válaszolj neki!">Grumble the dragon has not tidied up in three hundred years. You are the new treasurer. Sort the coins into chests, dig out the relics and put everything back where it belongs. And if he mumbles something half asleep, do answer!</p>
+<div class="row"><button id="play" disabled data-t="Kezdjük a rendrakást">Start tidying</button><button id="fresh" class="q" hidden data-t="Új játék">New game</button></div>
+<label class="lang"><span data-t="Nyelv">Language</span> <select id="lang1"></select></label><div id="load" role="status" data-t="Gyertyák meggyújtása…">Lighting the candles…</div>
+</div></main>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000,0 0 10px #000a}
+#cross{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 4px #000;transition:transform .12s,background .12s}
+#cross.on{background:var(--gold);transform:scale(1.7)}#cross.no{background:var(--ember);transform:scale(1.5)}
+#gainc{position:absolute;left:calc(50% + 22px);top:calc(50% - 34px);font:700 30px "Grenze Gotisch",serif;color:var(--gold);opacity:0}#gainc.hot{color:#7dffe0;font-size:36px}#gainc.go{animation:gain .7s ease-out}@keyframes gain{0%{opacity:1;transform:scale(1.35)}20%{transform:none}60%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+#hint{position:absolute;left:50%;top:calc(50% + 26px);transform:translateX(-50%);text-align:center;width:max-content;max-width:min(90vw,460px);font-size:18px;font-weight:700;padding:5px 14px 7px;border-radius:10px;background:#071a19b8}#hint:empty{display:none}
+#hint small{display:block;font-size:15px;font-weight:500}
+#prog{position:absolute;left:calc(18px + var(--sl));top:calc(14px + var(--st));display:grid;grid-template-columns:auto auto;gap:0 12px;align-items:baseline;font-size:17px;padding:8px 14px 10px;border-radius:12px;background:#071a19b8}
+#prog b{font:700 30px/1.05 "Grenze Gotisch",serif;color:var(--gold);text-align:right;font-variant-numeric:tabular-nums}
+#bag{position:absolute;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);width:min(340px,50vw);text-align:center;padding:4px 12px 10px;border-radius:12px;background:#071a19b8}
+#bar{height:16px;border-radius:9px;background:#061514c9;border:2px solid #fff1d255;display:flex;overflow:hidden;margin-top:4px}
+#bar i{display:block;height:100%;flex:none;transition:width .15s}
+#bar i:nth-child(1){background:var(--gold)}#bar i:nth-child(2){background:var(--silver)}#bar i:nth-child(3){background:var(--copper)}
+#bag.full #bar{border-color:var(--ember);box-shadow:0 0 14px var(--ember)}
+#bagn{font-weight:700;font-variant-numeric:tabular-nums}
+#skills{position:absolute;right:calc(18px + var(--sr));bottom:calc(16px + var(--sb));display:grid;gap:4px;text-align:right;font-size:16px;padding:8px 14px;border-radius:12px;background:#071a19b8}#skills:empty{display:none}
+#skills .wait{opacity:.5}
+#toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(88vw,520px);text-align:center;opacity:0;transition:opacity .3s;padding:10px 22px 12px;border-radius:14px;background:#071a19d0}#toast h3:empty{display:none}
+#toast.on{opacity:1}#toast h3{font-size:clamp(28px,5vw,42px);color:var(--gold)}#toast p{margin:4px 0;font-size:18px}
+#touch button{position:absolute;pointer-events:auto;border-radius:50%;padding:0;min-height:0;width:58px;height:58px;font-size:14px;background:#123b38d9;color:var(--cream);box-shadow:0 0 0 2px #fff1d266;touch-action:none}
+#touch #tA{width:92px;height:92px;right:calc(20px + var(--sr));bottom:calc(70px + var(--sb));background:#ffc64ae0;color:#2b1503;font-size:17px}
+#tX{right:calc(134px + var(--sr));bottom:calc(134px + var(--sb))}#tJ{right:calc(124px + var(--sr));bottom:calc(66px + var(--sb))}
+#magic{position:absolute;right:calc(16px + var(--sr));top:calc(80px + var(--st));display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:8px;width:112px}
+#touch #magic button{position:static;width:52px;height:52px;font-size:13px}
+#lv{grid-column:1/-1;font-size:15px;margin-top:3px}#xpb{grid-column:1/-1;display:block;height:7px;border-radius:4px;background:#061514;overflow:hidden;margin-top:3px}#xp{display:block;height:100%;background:#7dffe0;width:0}
+#ps.pop,#prog.pop #ps{animation:pop .4s}@keyframes pop{40%{transform:scale(1.35)}}
+#q2{color:#a9f5df}#quest div:empty{display:none}#quest div+div{margin-top:4px}#quest{position:absolute;left:calc(18px + var(--sl));top:calc(184px + var(--st));max-width:min(270px,44vw);font-size:16px;line-height:1.25;padding:7px 14px 8px;border-radius:12px;background:#071a19b8}
+@media(max-height:480px){#prog{font-size:14px;padding:5px 10px 7px}#prog b{font-size:21px}#lv{font-size:13px;margin:0}#quest{top:calc(130px + var(--st));font-size:14px;padding:4px 10px 5px;max-width:200px}}
+
+#touch #tP,#bP{right:calc(16px + var(--sr));top:calc(12px + var(--st))}
+#bP{position:absolute;pointer-events:auto;min-height:44px;padding:8px 14px;font-size:15px}
+#stick{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid #fff1d277;background:#0e2b2a55}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff1d2aa}
+@media(max-height:480px){#menu{align-items:flex-start;padding-top:12px;padding-bottom:12px}#menu h1{font-size:44px}#menu p{font-size:15px;margin:6px 0 12px;max-width:34rem}#menu .lang{margin-top:10px}#load{margin-top:6px}#toast{top:12px;width:min(44vw,calc(100vw - 480px));min-width:250px;padding:6px 14px 8px}#toast h3{font-size:26px}#toast p{font-size:16px;line-height:1.25}}
+@media(max-width:600px){#toast{top:290px}#touch button{font-size:12px}}
+#about p{max-width:44rem;margin:4px 0 8px}
+#touch button svg{display:block;width:34px;height:34px;margin:0 auto;pointer-events:none}#touch button span{display:block;font-size:11.5px;line-height:1;margin-top:-1px;letter-spacing:-.01em}
+#touch button:not(#tA){width:60px;height:60px;overflow:visible}#touch #tP span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#touch #tP{width:48px;height:48px}#touch #tA span{font-size:17px}
+#touch #magic{top:calc(70px + var(--st));width:128px}#touch #magic button{width:60px;height:60px;position:relative}#touch #magic button::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000a var(--cd,0%),#0000 0)}
+.istouch #skills,.istouch #bP{display:none}
+</style>
+<div id="hud" hidden>
+<div id="cross"></div><div id="gainc"></div><div id="hint"></div>
+<div id="prog"><b id="pc">0%</b><span data-t="érme a ládákban">coins in chests</span><b id="pr">0/60</b><span data-t="ereklye a polcon">relics on shelves</span><b id="ps">0</b><span data-t="pikkely">scales</span><span id="lv"></span><i id="xpb"><i id="xp"></i></i></div>
+<div id="quest" hidden><div id="q1"></div><div id="q2"></div></div>
+<div id="bag"><span id="bagn"></span><div id="bar"><i></i><i></i><i></i></div></div>
+<div id="skills"></div><div id="toast" role="status"><h3></h3><p></p></div>
+<button id="bP" class="q" data-t="Szünet (P)">Pause (P)</button>
+<div id="touch" hidden><div id="stick" hidden><i></i></div><button id="tA"><span>Collect</span></button><button id="tX" hidden data-t="Leejt">Drop</button><button id="tJ" data-t="Ugrás">Jump</button><div id="magic"><button id="tQ" hidden data-t="Látás">Vision</button><button id="tR" hidden data-t="Idézés">Summon</button><button id="tF" hidden data-t="Örvény">Vortex</button><button id="tG" hidden>Bomba</button></div><button id="tP" data-t="Szünet">Pause</button></div>
+</div>
+
+<style>
+#panel{position:fixed;inset:0;background:#071a19e8;overflow:auto;padding:calc(28px + var(--st)) calc(20px + var(--sr)) calc(28px + var(--sb)) calc(20px + var(--sl));user-select:text}
+#panel>div{max-width:980px;margin:auto}#panel h2{font-size:clamp(40px,7vw,60px);color:var(--gold)}
+#panel h3{font-size:28px;margin:28px 0 8px;color:var(--gold)}
+#ptext{font-size:19px;margin:8px 0 20px;max-width:38rem}
+#keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:4px 28px;margin:0;padding:0;list-style:none}
+#keys b{color:var(--gold)}
+#prefs{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;margin-top:18px}
+#prefs label{display:flex;gap:10px;align-items:center;min-height:44px}input{accent-color:var(--gold);width:150px}
+#ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px 28px}#ach b{display:block;color:var(--gold)}#ach span{display:block;font-size:15.5px;line-height:1.25}#ach .no{opacity:.55}
+#cat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px}
+#cat h4{margin:0 0 4px;font-size:18px;color:var(--gold)}#cat ul{margin:0;padding:0;list-style:none}#cat li{padding:3px 0;font-size:16px;line-height:1.3}#cat li.no{opacity:.5}
+</style>
+<section id="panel" hidden><div>
+<h2 id="ptitle" data-t="Szünet">Pause</h2><p id="ptext"></p>
+<div class="row"><button id="resume" data-t="Folytatás">Resume</button><button id="again" hidden>Sneeze! New round</button><button id="totree" class="q" data-t="Tudásfa">Tree of Knowing</button><button id="reset" class="q" data-t="Új játék">New game</button></div>
+<div id="prefs"><label class="lang"><span data-t="Grafika">Graphics</span> <select id="gfx"><option value="2" data-t="Magas">High</option><option value="1" data-t="Közepes">Medium</option><option value="0" data-t="Alacsony">Low</option></select></label><span id="fps" style="font-size:15px;opacity:.75"></span><label class="lang"><span data-t="Nyelv">Language</span> <select id="lang2"></select></label><label><input type="checkbox" id="mute" style="width:22px;height:22px"><span data-t="Némítás">Mute</span></label><label id="buzzl" hidden><input type="checkbox" id="buzz" checked style="width:22px;height:22px"><span data-t="Rezgés">Vibration</span></label><label><span data-t="Egér érzékenysége">Mouse sensitivity</span> <input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label></div>
+<h3 data-t="Irányítás">Controls</h3><ul id="keys"></ul>
+<h3 id="achn"></h3><div id="ach"></div>
+<h3 data-t="Leltár">Inventory</h3><div id="cat"></div>
+<div id="about" hidden><h3 data-t="Névjegy és adatvédelem">About and privacy</h3><p data-t="A mentésed a telefonodon marad, és ha be van kapcsolva, a Google biztonsági mentésébe is bekerül. Reklámot csak akkor látsz, ha te indítasz el egy videót ajándékért. A videókat a Google AdMob adja, és ehhez adatokat kezelhet.">Your save stays on your phone.</p><p><button id="adpriv" class="q" hidden data-t="Reklámok adatkezelése">Ad privacy choices</button></p><p>three.js (MIT). Alegreya Sans, Grenze Gotisch (SIL Open Font License 1.1).</p></div>
+</div></section>
+
+<style>
+#talk{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px calc(16px + var(--sr)) calc(20px + var(--sb)) calc(16px + var(--sl))}
+#box{position:relative;width:min(820px,100%);max-height:78vh;overflow:auto;background:#0b2523f2;border-radius:18px;padding:18px 24px 20px;box-shadow:0 10px 50px #000a}
+#who{font-size:32px;color:var(--gold)}
+#line{position:relative;font-size:20px;line-height:1.4;margin:4px 0 14px}#full{visibility:hidden}#say{position:absolute;inset:0}
+#opts{display:grid;gap:7px;min-height:52px}
+button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:var(--cream);box-shadow:none;font-weight:500;min-height:44px;padding:10px 14px;line-height:1.25}button.opt b{color:var(--gold)}button.opt:hover,button.opt:focus-visible{background:#24615c}
+#gain{position:absolute;left:0;right:0;bottom:calc(100% + 0px);display:grid;justify-items:center;gap:6px}
+#gain{position:fixed;top:calc(20px + var(--st));bottom:auto}#gain span{background:var(--gold);color:#2b1503;font-weight:700;padding:7px 16px;border-radius:20px}
+@media(max-height:560px){#box{padding:10px 16px 12px;max-height:88vh}#who{font-size:24px}#line{font-size:16px;margin-bottom:8px}#opts{grid-template-columns:1fr 1fr;gap:5px}button.opt{font-size:15px;padding:8px 10px}}
+</style>
+<section id="talk" hidden aria-label="Beszélgetés"><div id="box"><h2 id="who"></h2><p id="line"><span id="full" aria-live="polite"></span><span id="say" aria-hidden="true"></span></p><div id="opts"></div></div><div id="gain" role="status"></div></section>
+
+<link rel="stylesheet" href="src/panels.css">
+<section id="shop" class="over" hidden><div id="awning"></div><div id="stall"><div id="keeper">
+<div class="bar"><p id="purse" class="count" role="status"></p><button id="shopx" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
+<div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav></div>
+<div id="goods"></div></div></section>
+<section id="tree" class="over" hidden><div id="grove"><div class="top"><h2 data-t="Tudásfa">Tree of Knowing</h2><p id="pts" class="count"></p><button id="treex" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
+<div id="garden"><div id="branches"></div><div id="detail"><div id="sicon"></div><h3 id="sname"></h3><p id="smeta"></p><p id="stext" aria-live="polite"></p><button id="learn"></button></div></div></div></section>
+
+<script src="lib/three.min.js"></script>
+<script src="src/i18n.js"></script><script src="src/lang/en.js"></script><script src="src/lang/de.js"></script><script src="src/lang/es.js"></script>
+<script src="src/items.js"></script><script src="src/items2.js"></script><script src="src/room.js"></script><script src="src/audio.js"></script><script src="src/fx.js"></script><script src="src/lite.js"></script><script src="src/dialog.js"></script><script src="src/lang/dialog.en.js"></script><script src="src/lang/dialog.de.js"></script><script src="src/lang/dialog.es.js"></script><script src="src/icons.js"></script><script src="src/extras.js"></script><script src="src/game.js"></script><script src="src/ui.js"></script>
+<script>
+(() => { // only in the browser version: no page zoom, a hint for iPhones, and playing without a connection
+for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (ios && !navigator.standalone) {
+  const T = { en: 'On iPhone: tap Share, then Add to Home Screen, and start the game from its icon. It fills the screen, and your save is kept there.', hu: 'iPhone-on: Megosztás, majd Főképernyőhöz adás, és az ikonról indítsd a játékot. Így teljes képernyős, és ott őrzi a mentésedet.', de: 'Auf dem iPhone: Teilen, dann Zum Home-Bildschirm, und das Spiel über das Symbol starten. So füllt es den Bildschirm und behält deinen Spielstand.', es: 'En iPhone: Compartir, luego Añadir a pantalla de inicio, y abre el juego desde su icono. Así ocupa toda la pantalla y guarda tu partida.' };
+  const p = document.createElement('p'); p.id = 'ios'; document.getElementById('play').parentElement.after(p);
+  const put = () => { p.textContent = T[document.documentElement.lang] || T.en; }; put(); new MutationObserver(put).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+}
+let back = false; document.addEventListener('visibilitychange', () => { if (!document.hidden) back = true; }); // an iPhone lets the sound go on only after a touch
+document.addEventListener('touchend', () => { if (back && !document.getElementById('menu').offsetParent && window.Sfx) { back = false; Sfx.init(); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
+</script>
+</body></html>
