@@ -320,7 +320,15 @@
     "Szarkaijesztő": "Elsternschreck",
     "Kapj el öt szarkát.": "Fang fünf Elstern.",
     "Egészségedre!": "Gesundheit!",
-    "Kezdj új kört a rendrakás után.": "Starte nach dem Aufräumen eine neue Runde."
+    "Kezdj új kört a rendrakás után.": "Starte nach dem Aufräumen eine neue Runde.",
+    "Gombok mérete és helye": "Größe und Platz der Tasten",
+    "Húzd a gombokat oda, ahol kényelmes. Koppints egyre, ha csak azt méreteznéd át.": "Zieh die Tasten dorthin, wo sie dir passen. Tippe eine an, um nur sie zu vergrößern oder zu verkleinern.",
+    "Mind egyszerre": "Alle zusammen",
+    "Kész": "Fertig",
+    "Alaphelyzet": "Zurücksetzen",
+    "Mégse": "Abbrechen",
+    "Méret: {0}": "Größe: {0}",
+    "Méret: minden gomb": "Größe: alle Tasten"
   },
   relics: {
     hetfo_korona: ["Krone des Montagskönigs","Bis Dienstag traute sich niemand, den König darunter zu wecken."],

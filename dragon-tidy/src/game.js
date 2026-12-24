@@ -740,12 +740,14 @@ window.gameNative = (what, v) => { // news from the Android side
 $('adpriv').hidden = !shopNews.privacy; $('adpriv').onclick = () => N.privacyOptions();
 // The phone's Back: close what is open, then pause, then leave. Returns true when the game handled it.
 window.gameBack = () => {
+  if (window.Layout && Layout.close(false)) return true;
   if (mode === 'talk' || mode === 'shop' || mode === 'tree') { UI.back(); return true; }
   if (mode === 'play') { openPanel(false); return true; }
   if (mode === 'pause') { $('panel').hidden = true; mode = 'menu'; booted = { saved: true }; menuText(); $('menu').hidden = false; return true; }
   return false;
 };
 window.gamePause = () => { if (mode === 'talk' || mode === 'shop' || mode === 'tree') save(); else if (mode === 'play') openPanel(false); };
+$('arrange').hidden = !touch; $('arrange').onclick = () => { Layout.open(); Layout.done = () => openPanel(false); };
 $('mute').onchange = e => mute(e.target.checked);
 $('sens').oninput = e => { sens = +e.target.value; try { localStorage.setItem('sarkanyrend-v1-sens', sens); } catch (x) { } };
 

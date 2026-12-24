@@ -320,7 +320,15 @@
     "Szarkaijesztő": "Espantaurracas",
     "Kapj el öt szarkát.": "Atrapa cinco urracas.",
     "Egészségedre!": "¡Salud!",
-    "Kezdj új kört a rendrakás után.": "Empieza otra ronda cuando todo esté en orden."
+    "Kezdj új kört a rendrakás után.": "Empieza otra ronda cuando todo esté en orden.",
+    "Gombok mérete és helye": "Tamaño y posición de los botones",
+    "Húzd a gombokat oda, ahol kényelmes. Koppints egyre, ha csak azt méreteznéd át.": "Arrastra los botones adonde te resulte cómodo. Toca uno para cambiar solo su tamaño.",
+    "Mind egyszerre": "Todos a la vez",
+    "Kész": "Listo",
+    "Alaphelyzet": "Restablecer",
+    "Mégse": "Cancelar",
+    "Méret: {0}": "Tamaño: {0}",
+    "Méret: minden gomb": "Tamaño: todos los botones"
   },
   relics: {
     hetfo_korona: ["Corona del Rey Lunes","Hasta el martes, nadie se atrevía a despertar al rey que había debajo."],

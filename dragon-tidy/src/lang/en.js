@@ -320,7 +320,15 @@
     "Szarkaijesztő": "Scaremagpie",
     "Kapj el öt szarkát.": "Catch five magpies.",
     "Egészségedre!": "Bless You!",
-    "Kezdj új kört a rendrakás után.": "Start a new round once everything is tidy."
+    "Kezdj új kört a rendrakás után.": "Start a new round once everything is tidy.",
+    "Gombok mérete és helye": "Button size and position",
+    "Húzd a gombokat oda, ahol kényelmes. Koppints egyre, ha csak azt méreteznéd át.": "Drag the buttons to wherever suits you. Tap one to resize just that one.",
+    "Mind egyszerre": "All at once",
+    "Kész": "Done",
+    "Alaphelyzet": "Reset",
+    "Mégse": "Cancel",
+    "Méret: {0}": "Size: {0}",
+    "Méret: minden gomb": "Size: all buttons"
   },
   relics: {
     hetfo_korona: ["King Monday’s Crown","Nobody dared wake the king underneath it until Tuesday."],
