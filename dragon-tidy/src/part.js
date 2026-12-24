@@ -9,7 +9,7 @@
   const worth = d => { const L = window.RELICS2 || [], put = d.placed || [], left = [...(d.stacks || '')].reduce((a, c) => a + (parseInt(c, 36) || 0), 0) + (d.bag || []).reduce((a, b) => a + b, 0), n = {};
     for (const r of L) if (!put.includes(r.id)) n[r.cat] = 1;
     return d.stacks ? [Math.max(0, d.total - left) + put.length * 40, new Set(L.map(r => r.cat)).size - Object.keys(n).length] : [0, 0]; };
-  const P = window.PART = { n: 1, exists: !!window.RELICS2, full: !!news.supporter,
+  const P = window.PART = { n: 1, exists: !!window.RELICS2, full: !!news.supporter || !!window.WEB_FULL, // the browser version may be opened by its page
     // The save as it would be after walking through the door: this hall is put away, the other one taken out.
     swap(d, here, xp, shelves) {
       const to = here === 2 ? 1 : 2, q = { ...d, rooms: { ...(d.rooms || {}) } }, away = { xp, shelves }; for (const k of OWN) { away[k] = d[k]; delete q[k]; }
