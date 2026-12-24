@@ -158,7 +158,12 @@ L.loading('es');
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.won ? '¡Estoy despierto! ¡Y es por la mañana! Hasta salí a pasear: ida y también vuelta. No pisé nada. ¿Qué te parece, Tesorería?'
+        const say = c.part === 2 ? (c.tidy ? '¡Mira este jardín! Durante trescientos años creí que la fuente era solo un charco muy nervioso.'
+          : c.herePct >= 75 ? 'Ayer se me posó una mariposa en la nariz. No estornudé. Es mi mayor logro en trescientos años.'
+          : c.herePct >= 50 ? '¡Se vuelve a oír la fuente! Antes chapoteaba como quien cuenta dinero.'
+          : c.herePct >= 25 ? 'Debajo de una de las palmeras ha aparecido otra palmera. Las dos se han sorprendido mucho.'
+          : '¡Oh, hace sol! Solo me he tumbado cinco minutos. Avísame la semana que viene, cuando hayan pasado.')
+          : c.won ? '¡Estoy despierto! ¡Y es por la mañana! Hasta salí a pasear: ida y también vuelta. No pisé nada. ¿Qué te parece, Tesorería?'
           : c.pct >= 95 ? 'Ya solo faltan un par de tintineos. ¡Mira, tengo un ojo abierto del todo! Bueno, a medias. Pero esa mitad está muy alerta.'
           : c.pct >= 75 ? '¡Oye, Tesorería, aquí hay eco! Antes se lo tragaba el montón. Lo saludé y me devolvió el saludo. Una voz cultísima.'
           : c.pct >= 50 ? 'Hay medio orden. O medio desorden, depende de qué ojo abra. Hoy abrí el optimista.'
@@ -167,6 +172,7 @@ L.loading('es');
           : 'Hrrr… ¿eres tú, Tesorería? Algo hizo ruido. Espero que fueras tú, y no otra vez mi rodilla izquierda.';
         const tail = c.mood >= 8 ? ' Acércate, que a ti te cedo hasta mi lado calentito.'
           : c.mood <= 2 ? ' A ver, ¿qué quieres? Sé breve y, a poder ser, amable.'
+          : c.part === 2 ? ' ¿En qué puedo ayudarte? De este rincón soleado no me levanto.'
           : c.won ? ' ¿En qué puedo ayudarte? Incluso de pie.'
           : ' ¿En qué puedo ayudarte así, sin levantarme?';
         return say + tail;
@@ -176,7 +182,8 @@ L.loading('es');
         { t: '¡Cuéntame algo de ti!', to: 'temak' },
         { t: '¡Hablemos de tus tesoros!', to: 'kincsek' },
         { t: 'Quiero un acertijo, o un buen consejo.', to: 'talanyok' },
-        { t: 'Me voy. ¡Dulces sueños!', to: null }
+        { t: 'Me voy. ¡Dulces sueños!', to: null },
+        { t: '¿Qué hay detrás de la puerta?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won }
       ]
     },
 
@@ -630,7 +637,8 @@ L.loading('es');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.won ? '¡Está despierto! ¿Lo viste? Cruzó la sala y me compró un repollo. Por una moneda de oro. No tuve corazón para regatear.'
+      text: c => (c.part === 2 ? '¡Me he traído la tienda entera! La viga también, ¿de qué iba a colgarme si no? Aquí la luz del sol es más cara, pero va incluida en el precio. ¿Qué te pongo?'
+        : c.won ? '¡Está despierto! ¿Lo viste? Cruzó la sala y me compró un repollo. Por una moneda de oro. No tuve corazón para regatear.'
         : c.pct >= 50 ? '¡Desde que ordenas, se ve la entrada! Yo creía que vendía en un sótano. ¿Qué se te ofrece, distinguida clientela?'
         : c.mice > 0 ? 'Esta mañana pasó uno de tus ratoncitos. Saludó con educación, lo miró todo y no compró nada. ¡Qué modales! ¿Qué se te ofrece?'
         : c.spent > 0 ? '¡Ah, mi clientela habitual! Por ahora, la clientela eres tú, y lo habitual también. ¿Qué se te ofrece?'
@@ -746,6 +754,66 @@ L.loading('es');
     }
   };
 
+  // ===== the glass garden =====
+  Object.assign(nodes, {
+    k_ajto: {
+      who: 'morgo',
+      text: 'El Jardín de Cristal. Allí guardaba la mitad más bonita de todo, hasta que un día me apoyé en la puerta y me dormí. También hay escalones. Pequeños, pero convincentes.',
+      opts: [
+        { t: '¡Voy a verlo!', to: null },
+        { t: '¿También está desordenado?', to: 'k_ajto2' }
+      ]
+    },
+    k_ajto2: {
+      who: 'morgo',
+      text: '¿Desordenado? Qué va. Allí las cosas viven en libertad. En el doble de espacio, y nadie las ha molestado en trescientos años.',
+      opts: [
+        { t: 'Entiendo. Voy a por el saco.', to: 'hub', mood: 1 },
+        { t: 'Primero me siento un rato.', to: null }
+      ]
+    },
+    k_elso: {
+      who: 'morgo',
+      text: '¡Te he ganado! Hay un camino más corto, pero es un secreto de tamaño dragón. Te doy la bienvenida al Jardín de Cristal, Tesorería. Palmeras, una fuente, sol. Y un poquito de fortuna desparramada.',
+      opts: [
+        { t: '¡Qué bonito! ¿De dónde ha salido todo esto?', to: 'k_elso2', mood: 1 },
+        { t: '¿Un POQUITO?', to: 'k_elso3' }
+      ]
+    },
+    k_elso2: {
+      who: 'morgo',
+      text: 'Regalos. Antes tenía muchos amigos y todos sabían que coleccionaba cosas. Lo que nadie preguntó fue cuáles. Por eso tengo seis teteras y un barco que teme al agua.',
+      opts: [
+        { t: 'Encontraré sitio para todo.', to: null, do: once('kert_ismer', 60) },
+        { t: 'Una pregunta más.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_elso3: {
+      who: 'morgo',
+      text: 'La sala es el doble de grande, así que en proporción es lo mismo. Lo calculé. Luego me dormí. Pero el cálculo fue precioso. Toma un pequeño adelanto, por esa cara que pones.',
+      opts: [
+        { t: 'De acuerdo, me pongo a ello.', to: null, do: once('kert_ismer', 60) },
+        { t: 'Una pregunta más.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_vege: {
+      who: 'morgo',
+      text: 'Tesorería… es un jardín. No lloro, es el polen. Cuando llegaste creí que ibas a limpiar. Y me has devuelto la casa entera.',
+      opts: [
+        { t: 'Ha sido un placer, Gruñón.', to: 'k_vege2', mood: 1 },
+        { t: 'Pero seguirás durmiendo, ¿no?', to: 'k_vege2' }
+      ]
+    },
+    k_vege2: {
+      who: 'morgo',
+      text: 'Por las tardes, al sol. Pero dejaré la puerta abierta. Doscientas escamas, todas frescas, y una promesa: si voy a estornudar, saldré fuera. Lo intentaré.',
+      opts: [
+        { t: 'Es la promesa más bonita que me han hecho.', to: null, do: once('kert_unnep', 200, 1) },
+        { t: 'Ya veremos lo del estornudo.', to: 'hub', do: once('kert_unnep', 200, 1) }
+      ]
+    }
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -760,6 +828,8 @@ L.loading('es');
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
+      if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';
       if (!c.flag('morgo_ismer')) return 'elso';
       if (c.won && !c.flag('unnep')) return warm(c) ? 'unnep_jo1' : 'unnep_hideg1';
       return 'hub';

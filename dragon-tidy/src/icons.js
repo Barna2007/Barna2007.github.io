@@ -103,3 +103,5 @@ I.support = framed('<path d="M32 55C6 37 7 14 21 12c6-1 10 4 11 8 1-4 5-9 11-8 1
 I.stars = framed('<path d="M10 42c10 8 34 8 44 0v8c-10 8-34 8-44 0z" fill="#ffc64a"/>' + starAt(32, 23, 15, '#ffd24a') + starAt(13, 32, 9, '#7de8ff') + starAt(51, 32, 9, '#7de8ff'));
 window.ICONS = I;
 })();
+// The garden's goods are finer editions of the old ones: same drawing, another glaze.
+for (const [a, b, h] of [['bag4', 'bag3', 215], ['grab4', 'grab3', 95], ['shovel3', 'shovel2', 130], ['mouse4', 'mouse2', 60], ['mouse5', 'mouse1', 250]]) window.ICONS[a] = window.ICONS[b].replace('<svg ', `<svg style="filter:hue-rotate(${h}deg)" `);

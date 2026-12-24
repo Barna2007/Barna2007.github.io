@@ -157,7 +157,12 @@
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.won ? 'Ébren vagyok! Délelőtt! Sétálni is voltam: oda is, vissza is. Semmibe nem léptem bele. Mit szólsz hozzá, kincstáros?'
+        const say = c.part === 2 ? (c.tidy ? 'Nézd ezt a kertet! Háromszáz éve azt hittem, a szökőkút csak egy nagyon ideges pocsolya.'
+          : c.herePct >= 75 ? 'Tegnap leszállt az orromra egy lepke. Nem tüsszentettem. Háromszáz év alatt ez volt a legnagyobb teljesítményem.'
+          : c.herePct >= 50 ? 'Megint hallani a szökőkutat! Eddig úgy csobogott, mint aki pénzt számol.'
+          : c.herePct >= 25 ? 'Az egyik pálma alól előkerült egy másik pálma. Mindketten nagyon meglepődtek.'
+          : 'Ó, süt a nap! Csak öt percre dőltem le. Jövő héten szólj, ha letelt.')
+          : c.won ? 'Ébren vagyok! Délelőtt! Sétálni is voltam: oda is, vissza is. Semmibe nem léptem bele. Mit szólsz hozzá, kincstáros?'
           : c.pct >= 95 ? 'Már csak pár csörrenés van hátra. Az egyik szemem egészen nyitva van, nézd csak! Na jó, félig. De az a fele nagyon éber.'
           : c.pct >= 75 ? 'Te, kincstáros, itt visszhang van! Eddig elnyelte a kupac. Köszöntem neki, és visszaköszönt. Nagyon művelt hang.'
           : c.pct >= 50 ? 'Félig rend van. Vagy félig rendetlenség, attól függ, melyik szememet nyitom ki. Ma a derűsebbiket nyitottam ki.'
@@ -166,6 +171,7 @@
           : 'Hrrr… te vagy az, kincstáros? Valami megcsörrent. Remélem, te voltál, és nem megint a bal térdem.';
         const tail = c.mood >= 8 ? ' Gyere közelebb, neked még a meleg oldalamat is átengedem.'
           : c.mood <= 2 ? ' No, mit akarsz? Röviden, és lehetőleg kedvesen.'
+          : c.part === 2 ? ' Miben segíthetek? A napról nem kelek fel.'
           : c.won ? ' Miben segíthetek? Akár állva is.'
           : ' Miben segíthetek így, fektemben?';
         return say + tail;
@@ -175,7 +181,8 @@
         { t: 'Mesélj magadról egy kicsit!', to: 'temak' },
         { t: 'Beszéljünk a kincseidről!', to: 'kincsek' },
         { t: 'Fejtörőt kérnék, vagy egy jó tanácsot.', to: 'talanyok' },
-        { t: 'Most megyek. Szép álmokat!', to: null }
+        { t: 'Most megyek. Szép álmokat!', to: null },
+        { t: 'Mi van az ajtó mögött?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won }
       ]
     },
 
@@ -629,7 +636,8 @@
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.won ? 'Ébren van! Láttad? Átsétált a termen, és vett tőlem egy fej káposztát. Egy aranyért. Nem volt szívem alkudni vele.'
+      text: c => (c.part === 2 ? 'Áthoztam a boltot! A gerendát is, különben mire lógnék fel. Itt drágább a napfény, de az árakba belevettem. Mivel szolgálhatok?'
+        : c.won ? 'Ébren van! Láttad? Átsétált a termen, és vett tőlem egy fej káposztát. Egy aranyért. Nem volt szívem alkudni vele.'
         : c.pct >= 50 ? 'Mióta rendet raksz, idelátszik a bejárat! Eddig azt hittem, pincében árulok. Mivel szolgálhatok, kedves vevő?'
         : c.mice > 0 ? 'Erre járt reggel az egyik egérkéd. Illedelmesen köszönt, mindent megnézett, és nem vett semmit. Remek a modora! Mivel szolgálhatok?'
         : c.spent > 0 ? 'Á, a törzsvevőm! Egyelőre a törzs is te vagy, meg a vevő is. Mivel szolgálhatok?'
@@ -745,6 +753,66 @@
     }
   };
 
+  // ===== the glass garden =====
+  Object.assign(nodes, {
+    k_ajto: {
+      who: 'morgo',
+      text: 'Az Üvegkert. Ott tartottam a szebbik felét mindennek, aztán egyszer nekidőltem az ajtónak, és elaludtam. Lépcső is van. Kicsi, de meggyőző.',
+      opts: [
+        { t: 'Megnézem!', to: null },
+        { t: 'Ott is rendetlenség van?', to: 'k_ajto2' }
+      ]
+    },
+    k_ajto2: {
+      who: 'morgo',
+      text: 'Rendetlenség? Dehogy. Ott a dolgok szabadon élnek. Kétszer akkora helyen, és háromszáz éve nem zavarta őket senki.',
+      opts: [
+        { t: 'Értem. Hozom a zsákot.', to: 'hub', mood: 1 },
+        { t: 'Előbb leülök egy kicsit.', to: null }
+      ]
+    },
+    k_elso: {
+      who: 'morgo',
+      text: 'Megelőztelek! Van egy rövidebb út, de az sárkányméretű titok. Isten hozott az Üvegkertben, kincstáros. Pálmák, szökőkút, napfény. És egy kevés szétszórt vagyon.',
+      opts: [
+        { t: 'Gyönyörű! Honnan van ez a sok minden?', to: 'k_elso2', mood: 1 },
+        { t: 'Egy KEVÉS?', to: 'k_elso3' }
+      ]
+    },
+    k_elso2: {
+      who: 'morgo',
+      text: 'Ajándékok. Régen sok barátom volt, és mind tudta, hogy gyűjtök. Csak azt nem kérdezték, hogy mit. Azóta van hat teáskannám és egy hajóm, amelyik fél a víztől.',
+      opts: [
+        { t: 'Mindnek találok helyet.', to: null, do: once('kert_ismer', 60) },
+        { t: 'Kérdeznék még valamit.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_elso3: {
+      who: 'morgo',
+      text: 'Kétszer akkora terem, szóval arányaiban ugyanannyi. Számoltam. Aztán elaludtam. De a számolás szép volt. Itt egy kis előleg, mert olyan arcot vágsz.',
+      opts: [
+        { t: 'Jól van, nekilátok.', to: null, do: once('kert_ismer', 60) },
+        { t: 'Kérdeznék még valamit.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_vege: {
+      who: 'morgo',
+      text: 'Kincstáros… ez a kert. Nem sírok, ez pollen. Amikor idejöttél, azt hittem, takarítani fogsz. De te visszaadtad az egész házat.',
+      opts: [
+        { t: 'Szívesen tettem, Morgó.', to: 'k_vege2', mood: 1 },
+        { t: 'Aludni azért még fogsz?', to: 'k_vege2' }
+      ]
+    },
+    k_vege2: {
+      who: 'morgo',
+      text: 'Délutánonként, a napon. De az ajtót nyitva hagyom. Kétszáz pikkely, mind friss, és egy ígéret: ha tüsszentek, kimegyek a szabadba. Próbálok.',
+      opts: [
+        { t: 'Ez a legszebb ígéret, amit kaptam.', to: null, do: once('kert_unnep', 200, 1) },
+        { t: 'Majd meglátjuk azt a tüsszentést.', to: 'hub', do: once('kert_unnep', 200, 1) }
+      ]
+    }
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -759,6 +827,8 @@
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
+      if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';
       if (!c.flag('morgo_ismer')) return 'elso';
       if (c.won && !c.flag('unnep')) return warm(c) ? 'unnep_jo1' : 'unnep_hideg1';
       return 'hub';

@@ -5,11 +5,19 @@ const mesh = (g, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(g, new TH
 
 // ---------- cobwebs: 48 of them on shelves, pillars and walls ----------
 const spots = [];
+if (window.PART && PART.n === 2) {
+  for (const s of [-1, 1]) for (const z of [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5]) for (const e of [-1, 1]) spots.push([s * 23.08, 2.62, z + e * 1.38, -s * Math.PI / 2, e * s]);
+  for (const s of [-1, 1]) for (const z of [-10, -5, 0, 5, 10]) spots.push([s * 23.8, 2.5, z, -s * Math.PI / 2, 1]);
+  for (const s of [-1, 1]) for (const z of [-7.5, 6.5]) { spots.push([s * 9.5, 1.9, z + .3, 0, 1]); }
+  for (const s of [-1, 1]) for (const z of [-10.5, 0, 9]) spots.push([s * 16.8, 1.9, z + .3, 0, s]);
+  for (const x of [-21.5, -6, 5, 21]) spots.push([x, 2, 15.72, Math.PI, 1]);
+} else {
 for (const s of [-1, 1]) for (const z of [-9, -4.5, 0, 4.5, 9]) for (const e of [-1, 1]) spots.push([s * 15.08, 2.62, z + e * 1.38, -s * Math.PI / 2, e * s]);
 for (const s of [-1, 1]) for (const z of [-6.75, -2.25, 2.25, 6.75]) spots.push([s * 15.8, 1.8, z, -s * Math.PI / 2, 1]);
 for (const s of [-1, 1]) for (const z of [-6, 0, 6]) { spots.push([s * (8.5 - .62), 1.45, z, -s * Math.PI / 2, 1]); spots.push([s * 8.5, 2.1, z + .62, 0, -1]); }
 for (const x of [-12, -7, 7, 12]) spots.push([x, 1.9, -11.72, 0, 1]);
 for (const x of [-14.2, -7.2, 7.2, 14.2]) spots.push([x, 1.9, 11.72, Math.PI, 1]);
+}
 function webTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = 'rgba(235,240,245,.95)'; g.lineCap = 'round';
   const A = []; for (let k = 0; k < 7; k++) A.push(k / 6 * Math.PI / 2 + (k % 6 ? Math.sin(k * 5) * .05 : 0)); // spun out of the top left corner

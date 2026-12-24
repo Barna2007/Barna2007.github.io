@@ -158,7 +158,12 @@ L.loading('de');
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.won ? 'Ich bin wach! Am Vormittag! Spazieren war ich auch schon: hin und sogar zurück. Und ich bin in nichts reingetreten. Was sagst du dazu, Schatzmeisterei?'
+        const say = c.part === 2 ? (c.tidy ? 'Sieh dir diesen Garten an! Dreihundert Jahre lang hielt ich den Springbrunnen für eine sehr nervöse Pfütze.'
+          : c.herePct >= 75 ? 'Gestern ist ein Schmetterling auf meiner Nase gelandet. Ich habe nicht geniest. Das war meine größte Leistung seit dreihundert Jahren.'
+          : c.herePct >= 50 ? 'Man hört den Springbrunnen wieder! Bisher hat er geplätschert, als würde jemand Geld zählen.'
+          : c.herePct >= 25 ? 'Unter einer der Palmen ist noch eine Palme aufgetaucht. Beide waren sehr überrascht.'
+          : 'Oh, die Sonne scheint! Ich habe mich nur fünf Minuten hingelegt. Sag mir nächste Woche, wenn sie um sind.')
+          : c.won ? 'Ich bin wach! Am Vormittag! Spazieren war ich auch schon: hin und sogar zurück. Und ich bin in nichts reingetreten. Was sagst du dazu, Schatzmeisterei?'
           : c.pct >= 95 ? 'Nur noch ein paarmal Klimpern, dann ist es geschafft. Mein eines Auge ist ganz offen, schau! Na gut, halb. Aber diese Hälfte ist hellwach.'
           : c.pct >= 75 ? 'Du, Schatzmeisterei, hier gibt es ein Echo! Bisher hat es der Haufen verschluckt. Ich habe es gegrüßt, und es hat zurückgegrüßt. Eine sehr gebildete Stimme.'
           : c.pct >= 50 ? 'Es ist halb aufgeräumt. Oder halb unaufgeräumt, je nachdem, welches Auge ich aufmache. Heute habe ich das heitere genommen.'
@@ -167,6 +172,7 @@ L.loading('de');
           : 'Hrrr… bist du das, Schatzmeisterei? Da hat etwas geklirrt. Hoffentlich du und nicht schon wieder mein linkes Knie.';
         const tail = c.mood >= 8 ? ' Komm näher, dir überlasse ich sogar meine warme Seite.'
           : c.mood <= 2 ? ' Na, was willst du? Kurz und möglichst freundlich.'
+          : c.part === 2 ? ' Was kann ich für dich tun? Vom Sonnenplatz stehe ich nicht auf.'
           : c.won ? ' Wie kann ich helfen? Auf Wunsch sogar im Stehen.'
           : ' Wie kann ich helfen, so im Liegen?';
         return say + tail;
@@ -176,7 +182,8 @@ L.loading('de');
         { t: 'Erzähl mir ein bisschen von dir!', to: 'temak' },
         { t: 'Reden wir über deine Schätze!', to: 'kincsek' },
         { t: 'Ich hätte gern ein Rätsel oder einen guten Rat.', to: 'talanyok' },
-        { t: 'Ich gehe jetzt. Träum schön!', to: null }
+        { t: 'Ich gehe jetzt. Träum schön!', to: null },
+        { t: 'Was ist hinter der Tür?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won }
       ]
     },
 
@@ -630,7 +637,8 @@ L.loading('de');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.won ? 'Er ist wach! Hast du das gesehen? Er kam quer durch die Halle und hat mir einen Kohlkopf abgekauft. Für ein Goldstück. Ich habe es nicht übers Herz gebracht zu feilschen.'
+      text: c => (c.part === 2 ? 'Ich habe den ganzen Laden mitgebracht! Den Balken auch, woran sollte ich sonst hängen? Sonnenlicht ist hier teurer, aber im Preis enthalten. Was darf es sein?'
+        : c.won ? 'Er ist wach! Hast du das gesehen? Er kam quer durch die Halle und hat mir einen Kohlkopf abgekauft. Für ein Goldstück. Ich habe es nicht übers Herz gebracht zu feilschen.'
         : c.pct >= 50 ? 'Seit du aufräumst, sieht man von hier den Eingang! Bisher dachte ich, ich verkaufe in einem Keller. Was darf es sein, werte Kundschaft?'
         : c.mice > 0 ? 'Heute früh war eins deiner Mäuschen hier. Hat artig gegrüßt, alles angeschaut und nichts gekauft. Tadellose Manieren! Was darf es sein?'
         : c.spent > 0 ? 'Ah, meine Stammkundschaft! Vorläufig bist du der Stamm und die Kundschaft in einem. Was darf es sein?'
@@ -746,6 +754,66 @@ L.loading('de');
     }
   };
 
+  // ===== the glass garden =====
+  Object.assign(nodes, {
+    k_ajto: {
+      who: 'morgo',
+      text: 'Der Glasgarten. Dort hatte ich von allem die schönere Hälfte, dann lehnte ich mich an die Tür und schlief ein. Eine Treppe gibt es auch. Klein, aber überzeugend.',
+      opts: [
+        { t: 'Das sehe ich mir an!', to: null },
+        { t: 'Ist es da auch so unordentlich?', to: 'k_ajto2' }
+      ]
+    },
+    k_ajto2: {
+      who: 'morgo',
+      text: 'Unordentlich? Ach was. Dort leben die Dinge frei. Auf doppelt so viel Platz, und seit dreihundert Jahren hat sie niemand gestört.',
+      opts: [
+        { t: 'Verstehe. Ich hole den Sack.', to: 'hub', mood: 1 },
+        { t: 'Erst setze ich mich kurz hin.', to: null }
+      ]
+    },
+    k_elso: {
+      who: 'morgo',
+      text: 'Ich war schneller! Es gibt einen kürzeren Weg, aber der ist ein drachengroßes Geheimnis. Willkommen im Glasgarten, Schatzmeisterei. Palmen, Springbrunnen, Sonnenschein. Und ein klein wenig verstreutes Vermögen.',
+      opts: [
+        { t: 'Wunderschön! Woher kommt das alles?', to: 'k_elso2', mood: 1 },
+        { t: 'Ein KLEIN WENIG?', to: 'k_elso3' }
+      ]
+    },
+    k_elso2: {
+      who: 'morgo',
+      text: 'Geschenke. Früher hatte ich viele Freunde, und alle wussten, dass ich sammle. Nur was, das hat niemand gefragt. Seitdem habe ich sechs Teekannen und ein Schiff mit Angst vor Wasser.',
+      opts: [
+        { t: 'Ich finde für alles einen Platz.', to: null, do: once('kert_ismer', 60) },
+        { t: 'Ich hätte noch eine Frage.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_elso3: {
+      who: 'morgo',
+      text: 'Der Saal ist doppelt so groß, also ist es im Verhältnis gleich viel. Ich habe es ausgerechnet. Dann bin ich eingeschlafen. Aber gerechnet war es schön. Hier, ein kleiner Vorschuss, weil du so ein Gesicht machst.',
+      opts: [
+        { t: 'Na gut, ich fange an.', to: null, do: once('kert_ismer', 60) },
+        { t: 'Ich hätte noch eine Frage.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_vege: {
+      who: 'morgo',
+      text: 'Schatzmeisterei … das ist ein Garten. Ich weine nicht, das sind Pollen. Als du kamst, dachte ich, du putzt. Dabei hast du mir das ganze Haus zurückgegeben.',
+      opts: [
+        { t: 'Gern geschehen, Brummel.', to: 'k_vege2', mood: 1 },
+        { t: 'Schlafen wirst du aber trotzdem noch?', to: 'k_vege2' }
+      ]
+    },
+    k_vege2: {
+      who: 'morgo',
+      text: 'Nachmittags, in der Sonne. Aber die Tür lasse ich offen. Zweihundert Schuppen, alle frisch, und ein Versprechen: Wenn ich niesen muss, gehe ich nach draußen. Ich versuche es.',
+      opts: [
+        { t: 'Das ist das schönste Versprechen, das ich je bekommen habe.', to: null, do: once('kert_unnep', 200, 1) },
+        { t: 'Das mit dem Niesen warten wir mal ab.', to: 'hub', do: once('kert_unnep', 200, 1) }
+      ]
+    }
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -760,6 +828,8 @@ L.loading('de');
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
+      if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';
       if (!c.flag('morgo_ismer')) return 'elso';
       if (c.won && !c.flag('unnep')) return warm(c) ? 'unnep_jo1' : 'unnep_hideg1';
       return 'hub';

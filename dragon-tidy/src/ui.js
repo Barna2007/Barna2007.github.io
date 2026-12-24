@@ -9,15 +9,15 @@ const actor = who => who === 'morgo' ? G.room.dragon : G.room.merchant;
 // ---------- conversations ----------
 let who = null, node = null, nodeId = '', full = '', shown = 0, wait = 0, speaking = false, left = false;
 const ctx = {
-  get pct() { return G.given() / G.TOTAL * 100; }, get relics() { return G.placedCount(); }, get shelves() { return G.shelfCount(); },
-  placed: id => G.relics.some(r => r.data.id === id && r.where === 'shelf'), shelfDone: i => G.shelfFull(i),
+  get part() { return G.PART; }, get pct() { return G.PART === 2 ? 100 : G.given() / G.TOTAL * 100; }, get herePct() { return G.given() / G.TOTAL * 100; }, get relics() { return G.PART === 2 ? 60 : G.placedCount(); }, get shelves() { return G.PART === 2 ? 10 : G.shelfCount(); },
+  placed: id => G.PART === 2 || G.relics.some(r => r.data.id === id && r.where === 'shelf'), shelfDone: i => G.PART === 2 || G.shelfFull(i),
   flag: n => !!S.flags[n], set: n => { S.flags[n] = 1; }, get mood() { return S.mood; },
   addMood(n) { S.mood = Math.max(0, Math.min(10, S.mood + n)); note(n > 0 ? t('Morgónak ez jólesett') : t('Morgó megsértődött egy kicsit')); },
   give(n) { G.earn(n); note(t('+{0} pikkely', n)); Sfx.buy(); }, point(n) { S.extra += n; note(t('+{0} tudáspont', n)); Sfx.levelUp(); },
   quest(id) { if (!S.quests[id]) { S.quests[id] = 'on'; note(t('Új feladat: {0}', DIALOG.quests[id].title)); } },
   active: id => S.quests[id] === 'on', finish: id => { S.quests[id] = 'done'; }, finished: id => S.quests[id] === 'done',
   openShop: () => { left = true; openShop(); }, openTree: () => { left = true; openTree(); },
-  get won() { return S.won; }, get spent() { return S.spent; }, get mice() { return G.mice.length; }
+  get won() { return S.won || G.PART === 2; }, get tidy() { return S.won; }, get full() { return PART.full; }, get exists() { return PART.exists; }, get spent() { return S.spent; }, get mice() { return G.mice.length; }
 };
 function note(s) { const n = el('span', '', s); $('gain').append(n); setTimeout(() => n.remove(), 3200); }
 function talk(w) {
@@ -124,8 +124,9 @@ function drawShop() {
 }
 function redrawShop() { if (G.mode === 'shop') drawShop(); }
 function gift(id, ok) { // the answer to a video or a purchase
+  if (G.mode === 'deal' && id === 'support' && !ok) $('dnote').textContent = t('A Google Play most nem elérhető. Próbáld meg később!');
   if (G.mode !== 'shop') return; drawShop();
-  say(id === 'support' ? ok ? 'Köszönjük, hogy támogatod a játékot!' : 'A Google Play most nem elérhető. Próbáld meg később!' : ok ? 'Tessék, ez a tiéd!' : 'Most nem jött össze. Próbáld meg később!');
+  say(id === 'support' ? ok ? 'Köszönjük! Morgó ajtaja mostantól neked is nyílik.' : 'A Google Play most nem elérhető. Próbáld meg később!' : ok ? 'Tessék, ez a tiéd!' : 'Most nem jött össze. Próbáld meg később!');
   if (ok) { const row = $('good-' + id); again($('purse'), 'pop'); again($('berry'), 'yay'); if (row) again(row, 'bought'); }
 }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -242,7 +243,17 @@ addEventListener('keydown', e => {
   } else if (G.mode === 'tree' && e.code.startsWith('Arrow')) walkTree(e);
   else if ((G.mode === 'shop' || G.mode === 'tree') && !e.repeat && (e.code === 'Escape' || (e.code === 'KeyT' && G.mode === 'tree' && performance.now() - opened > 200))) back();
 });
-const spot = { morgo: { x: 1.2, y: 1.95, z: -9.8 }, awake: { x: 1.2, y: 2.9, z: -9.8 }, bogyo: { x: 10.2, y: 1.7, z: 10.9 } };
-window.UI = { gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => who === 'bogyo' ? spot.bogyo : S.won ? spot.awake : spot.morgo, options, get speaking() { return speaking; } };
+// ---------- the door that belongs to the full game ----------
+function openDeal() {
+  G.mode = 'deal'; $('hud').hidden = true; $('deal').hidden = false; const N = window.Native, can = N && N.buySupporter && PART.exists;
+  $('dtitle').textContent = t('Az Üvegkert'); $('dtext').textContent = t('Az első termet végigjátszottad. Szép munka! Az ajtó mögött a teljes játék folytatódik:');
+  $('dlist').replaceChildren(...['Egy kétszer akkora, napfényes terem', '72 új ereklye, 12 új gyűjtemény', 'Új zsák, kesztyű, ásó és két új egér', 'Minden ajándék videó nélkül jár'].map(s => el('li', '', t(s))));
+  $('dbuy').hidden = !can; $('dbuy').textContent = G.news.price ? t('Megveszem: {0}', G.news.price) : t('Megveszem'); $('dbuy').onclick = () => { Sfx.uiTap(); $('dnote').textContent = ''; N.buySupporter(); };
+  $('dnote').textContent = can ? t('Egyszeri vásárlás, előfizetés nincs. A mentésed veled jön.') : t('A teljes játék az androidos alkalmazásban nyílik meg.');
+  $('dback').textContent = t(can ? 'Most nem' : 'Rendben'); $('dback').onclick = closeDeal; $('deal').scrollTop = 0;
+}
+function closeDeal() { $('deal').hidden = true; $('hud').hidden = false; G.mode = 'play'; G.lock(); }
+function dealDone() { if (G.mode === 'deal') { closeDeal(); setTimeout(G.knock, 400); } }
+window.UI = { gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
 G.boot();
 })();

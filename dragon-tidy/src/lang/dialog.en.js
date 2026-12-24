@@ -158,7 +158,12 @@ L.loading('en');
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.won ? 'I’m awake! In the morning! I even went for a walk: there AND back. Didn’t step in a single thing. How about that, treasurer?'
+        const say = c.part === 2 ? (c.tidy ? 'Look at this garden! For three hundred years I thought the fountain was just a very nervous puddle.'
+          : c.herePct >= 75 ? 'Yesterday a butterfly landed on my nose. I did not sneeze. It was my greatest achievement in three hundred years.'
+          : c.herePct >= 50 ? 'You can hear the fountain again! It used to splash like someone counting money.'
+          : c.herePct >= 25 ? 'Another palm tree turned up underneath one of the palm trees. They were both very surprised.'
+          : 'Oh, the sun’s out! I only lay down for five minutes. Tell me next week when they’re up.')
+          : c.won ? 'I’m awake! In the morning! I even went for a walk: there AND back. Didn’t step in a single thing. How about that, treasurer?'
           : c.pct >= 95 ? 'Only a few clinks to go. Look, one of my eyes is completely open! All right, half open. But it’s a very alert half.'
           : c.pct >= 75 ? 'Treasurer, we have an echo! The pile must have been swallowing it. I said hello, and it said hello back. Very well-bred voice.'
           : c.pct >= 50 ? 'It’s half tidy. Or half messy, depending on which eye I open. Today I opened the cheerful one.'
@@ -167,6 +172,7 @@ L.loading('en');
           : 'Hrrr… is that you, treasurer? Something clinked. I do hope it was you, and not my left knee again.';
         const tail = c.mood >= 8 ? ' Come closer, you may even have my warm side.'
           : c.mood <= 2 ? ' Well, what do you want? Keep it short, and preferably kind.'
+          : c.part === 2 ? ' What can I do for you? I’m not getting up from the sunny spot.'
           : c.won ? ' What can I do for you? I could even do it standing up.'
           : ' What can I do for you, lying down?';
         return say + tail;
@@ -176,7 +182,8 @@ L.loading('en');
         { t: 'Tell me a bit about yourself!', to: 'temak' },
         { t: 'Let’s talk about your treasures!', to: 'kincsek' },
         { t: 'I’d like a riddle, or some good advice.', to: 'talanyok' },
-        { t: 'I’m off. Sweet dreams!', to: null }
+        { t: 'I’m off. Sweet dreams!', to: null },
+        { t: 'What’s behind the door?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won }
       ]
     },
 
@@ -630,7 +637,8 @@ L.loading('en');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.won ? 'The dragon’s awake! Did you see? Strolled right across the hall and bought a cabbage from me. For a gold coin. I didn’t have the heart to haggle.'
+      text: c => (c.part === 2 ? 'I brought the whole shop over! The beam too, or what would I hang from? Sunlight costs more here, but it’s included in the prices. What can I get you?'
+        : c.won ? 'The dragon’s awake! Did you see? Strolled right across the hall and bought a cabbage from me. For a gold coin. I didn’t have the heart to haggle.'
         : c.pct >= 50 ? 'Since you started tidying, I can see the front door from here! I always thought I was trading in a cellar. What can I get you, dear customer?'
         : c.mice > 0 ? 'One of your mice came by this morning. Said a polite hello, looked at everything, bought nothing. Impeccable manners! What can I get you?'
         : c.spent > 0 ? 'Ah, my loyal customer base! So far you’re the customer and also the base. What can I get you?'
@@ -746,6 +754,66 @@ L.loading('en');
     }
   };
 
+  // ===== the glass garden =====
+  Object.assign(nodes, {
+    k_ajto: {
+      who: 'morgo',
+      text: 'The Glass Garden. I kept the nicer half of everything in there, then one day I leaned on the door and fell asleep. There are steps, too. Small but convincing.',
+      opts: [
+        { t: 'I’ll take a look!', to: null },
+        { t: 'Is it messy in there too?', to: 'k_ajto2' }
+      ]
+    },
+    k_ajto2: {
+      who: 'morgo',
+      text: 'Messy? Certainly not. Things live free in there. Twice the space, and nobody has bothered them for three hundred years.',
+      opts: [
+        { t: 'I see. I’ll fetch my bag.', to: 'hub', mood: 1 },
+        { t: 'I’ll sit down for a bit first.', to: null }
+      ]
+    },
+    k_elso: {
+      who: 'morgo',
+      text: 'Beat you to it! There’s a shorter way, but it’s a dragon-sized secret. Welcome to the Glass Garden, treasurer. Palm trees, a fountain, sunshine. And a little scattered wealth.',
+      opts: [
+        { t: 'It’s beautiful! Where did all this come from?', to: 'k_elso2', mood: 1 },
+        { t: 'A LITTLE?', to: 'k_elso3' }
+      ]
+    },
+    k_elso2: {
+      who: 'morgo',
+      text: 'Presents. I once had many friends, and they all knew I collected things. They just never asked what. That’s why I own six teapots and a ship that is afraid of water.',
+      opts: [
+        { t: 'I’ll find a place for all of it.', to: null, do: once('kert_ismer', 60) },
+        { t: 'One more question.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_elso3: {
+      who: 'morgo',
+      text: 'The hall is twice as big, so it’s the same amount, relatively speaking. I did the maths. Then I fell asleep. But it was lovely maths. Here’s a small advance, because of that face you’re making.',
+      opts: [
+        { t: 'All right, I’ll get started.', to: null, do: once('kert_ismer', 60) },
+        { t: 'One more question.', to: 'hub', do: once('kert_ismer', 60) }
+      ]
+    },
+    k_vege: {
+      who: 'morgo',
+      text: 'Treasurer… it’s a garden. I’m not crying, it’s pollen. When you came, I thought you’d clean. Instead you gave me back the whole house.',
+      opts: [
+        { t: 'My pleasure, Grumble.', to: 'k_vege2', mood: 1 },
+        { t: 'You’ll still be sleeping, though?', to: 'k_vege2' }
+      ]
+    },
+    k_vege2: {
+      who: 'morgo',
+      text: 'In the afternoons, in the sun. But I’m leaving the door open. Two hundred scales, all fresh, and a promise: if I have to sneeze, I’ll go outside. I’ll try.',
+      opts: [
+        { t: 'That’s the nicest promise I’ve ever had.', to: null, do: once('kert_unnep', 200, 1) },
+        { t: 'We’ll see about that sneeze.', to: 'hub', do: once('kert_unnep', 200, 1) }
+      ]
+    }
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -760,6 +828,8 @@ L.loading('en');
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
+      if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';
       if (!c.flag('morgo_ismer')) return 'elso';
       if (c.won && !c.flag('unnep')) return warm(c) ? 'unnep_jo1' : 'unnep_hideg1';
       return 'hub';
