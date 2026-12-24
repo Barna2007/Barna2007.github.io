@@ -79,7 +79,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 #about p{max-width:44rem;margin:4px 0 8px}
 #touch button svg{display:block;width:34px;height:34px;margin:0 auto;pointer-events:none}#touch button span{display:block;font-size:11.5px;line-height:1;margin-top:-1px;letter-spacing:-.01em}
 #touch button:not(#tA){width:60px;height:60px;overflow:visible}#touch #tP span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#touch #tP{width:48px;height:48px}#touch #tA span{font-size:17px}
-#touch #magic{top:calc(70px + var(--st));width:128px}#touch #magic button{width:60px;height:60px;position:relative}#touch #magic button::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000a var(--cd,0%),#0000 0)}
+#touch #magic{top:calc(80px + var(--st));width:128px}@media(orientation:landscape){#touch #magic{width:196px}#touch #tX{right:calc(154px + var(--sr))}}@media(orientation:landscape) and (max-height:385px){#touch #magic{width:332px}}#touch #magic button{width:60px;height:60px;position:relative}#touch #magic button::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000a var(--cd,0%),#0000 0)}
+#offer{position:absolute;left:calc(12px + var(--sl));bottom:calc(14px + var(--sb));z-index:2;pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:24px;font-size:15px;max-width:min(250px,44vw);text-align:left;line-height:1.15;animation:drift .5s ease-out}#offer[hidden]{display:none}#offer svg{width:34px;height:34px;flex:none}@keyframes drift{from{transform:translateX(-110%)}}
+#tipb{display:flex;align-items:center;justify-content:center;gap:8px}#tipb[hidden]{display:none}@media(orientation:portrait){#tipb{margin:0 0 12px}}#tipb i,#tipb svg{width:20px;height:20px}
 #fade{position:fixed;inset:0;z-index:50;background:#fffdf0;opacity:0;pointer-events:none;transition:opacity .5s}#fade.on{opacity:1}
 #deal{position:fixed;inset:0;z-index:20;overflow:auto;background:#0b2423f5;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl))}#deal>div{max-width:620px;margin:auto}#deal img{display:block;width:100%;height:auto;max-height:42vh;object-fit:cover;border-radius:14px;box-shadow:0 0 0 3px #d9a03a,0 10px 24px #000a}
 #deal h2{font-size:40px;color:var(--gold);margin:14px 0 4px}#deal p{margin:4px 0 8px}#deal ul{margin:0 0 14px;padding:0 0 0 22px}#deal li{margin:3px 0}#deal li::marker{color:#7dffe0}#dnote{font-size:15px;opacity:.85;min-height:1.4em}
@@ -88,7 +90,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 #touch button{-webkit-tap-highlight-color:transparent}#arr{position:absolute;z-index:4;left:calc(12px + var(--sl));top:calc(10px + var(--st));width:min(360px,calc(100vw - 24px - var(--sl) - var(--sr)));padding:8px 14px 14px;border-radius:14px;background:#0b2423f2;box-shadow:0 0 0 2px var(--gold),0 8px 20px #0009;pointer-events:auto;transition:opacity .15s}
 #arr.dim{opacity:.18}@media(orientation:portrait){#arr{top:calc(50% - 120px)}}#arrh{margin:0 0 6px;font-size:15px;line-height:1.25;touch-action:none;cursor:grab}#arr label{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:16px}#arrp{color:var(--gold)}#arrs{width:100%;height:34px;margin:0;touch-action:none;accent-color:var(--gold)}
 #arr .row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 0}#arr .row button{min-height:44px;padding:8px 6px;font-size:16px}#arr button:disabled{opacity:.45}
-.arrange #touch button[hidden]{display:block!important}.arrange #touch button{box-shadow:0 0 0 2px #fff1d266}.arrange #touch button.sel{box-shadow:0 0 0 3px #7dffe0,0 0 16px #7dffe0aa}.arrange #touch #magic button::after{display:none}.arrange #hint,.arrange #cross,.arrange #toast{visibility:hidden}
+.arrange #touch button[hidden]{display:block!important}.arrange #touch button{box-shadow:0 0 0 2px #fff1d266}.arrange #touch button.sel{box-shadow:0 0 0 3px #7dffe0,0 0 16px #7dffe0aa}.arrange #touch #magic button::after{display:none}.istouch #touch button#tP{width:48px;height:48px}
+@media(orientation:portrait){#touch #magic{width:60px;top:calc(68px + var(--st))}#touch #tA,#tJ{bottom:calc(84px + var(--sb))}#tX{bottom:calc(152px + var(--sb))}#offer{bottom:calc(84px + var(--sb))}.istouch #toast{left:calc(12px + var(--sl));right:calc(84px + var(--sr));width:auto;transform:none}}
+.arrange #hint,.arrange #cross,.arrange #toast{visibility:hidden}
 </style>
 <div id="hud" hidden>
 <div id="cross"></div><div id="gainc"></div><div id="hint"></div>
@@ -97,7 +101,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 <div id="bag"><span id="bagn"></span><div id="bar"><i></i><i></i><i></i></div></div>
 <div id="skills"></div><div id="toast" role="status"><h3></h3><p></p></div>
 <button id="bP" class="q" data-t="Szünet (P)">Pause (P)</button>
-<div id="touch" hidden><div id="stick" hidden><i></i></div><button id="tA"><span>Collect</span></button><button id="tX" hidden data-t="Leejt">Drop</button><button id="tJ" data-t="Ugrás">Jump</button><div id="magic"><button id="tQ" hidden data-t="Látás">Vision</button><button id="tR" hidden data-t="Idézés">Summon</button><button id="tF" hidden data-t="Örvény">Vortex</button><button id="tG" hidden>Bomba</button></div><button id="tP" data-t="Szünet">Pause</button></div>
+<button id="offer" hidden></button><div id="touch" hidden><div id="stick" hidden><i></i></div><button id="tA"><span>Collect</span></button><button id="tX" hidden data-t="Leejt">Drop</button><button id="tJ" data-t="Ugrás">Jump</button><div id="magic"><button id="tQ" hidden data-t="Látás">Vision</button><button id="tR" hidden data-t="Idézés">Summon</button><button id="tF" hidden data-t="Örvény">Vortex</button><button id="tH" hidden data-t="Haza">Home</button><button id="tG" hidden>Bomba</button></div><button id="tP" data-t="Szünet">Pause</button></div>
 </div>
 
 <style>
@@ -141,7 +145,7 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 <link rel="stylesheet" href="src/panels.css">
 <section id="shop" class="over" hidden><div id="awning"></div><div id="stall"><div id="keeper">
 <div class="bar"><p id="purse" class="count" role="status"></p><button id="shopx" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
-<div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav></div>
+<div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav><button id="tipb" hidden></button></div>
 <div id="goods"></div></div></section>
 <section id="tree" class="over" hidden><div id="grove"><div class="top"><h2 data-t="Tudásfa">Tree of Knowing</h2><p id="pts" class="count"></p><button id="treex" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="garden"><div id="branches"></div><div id="detail"><div id="sicon"></div><h3 id="sname"></h3><p id="smeta"></p><p id="stext" aria-live="polite"></p><button id="learn"></button></div></div></div></section>

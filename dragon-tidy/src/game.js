@@ -16,7 +16,7 @@ const TREE = [
   ['Gyűjtögető', [['g1', 'Fürge ujjak', 1, 'Nem kell kattintgatnod: tartsd nyomva, és folyamatosan gyűjtesz.'], ['g2', 'Lapátkéz', 2, 'Szélesebben markolsz a halomba.'], ['g3', 'Nagy zsebek', 2, 'Húsz érmével több fér a zsákodba.'],
     ['g4', 'Sárkánymarok', 3, 'Másfélszer olyan gyorsan és még szélesebben gyűjtesz.'], ['g5', 'Kincsmágnes', 4, 'A közeli érmék maguktól a zsákodba ugranak.']]],
   ['Vándor', [['v1', 'Fürge láb', 1, 'Futhatsz (Shift). Telefonon mindig gyorsabban jársz.'], ['v2', 'Rugós talp', 2, 'Magasabbra ugrasz, és a halmok nem lassítanak.'], ['v3', 'Erős kar', 2, 'Egyszerre három ereklyét vihetsz.'],
-    ['v4', 'Hosszú kéz', 3, 'Jóval messzebbről eléred a dolgokat.'], ['v5', 'Hazatalálás', 4, 'A felvett ereklye magától a polcára repül.']]],
+    ['v4', 'Hosszú kéz', 3, 'Jóval messzebbről eléred a dolgokat.'], ['v5', 'Hazatalálás', 4, 'H: a kezedben lévő ereklyék maguktól a polcukra repülnek.']]],
   ['Bűbájos', [['b1', 'Kincslátás', 1, 'Q: hat másodpercig látod az eltemetett ereklyéket.'], ['b2', 'Érmeidézés', 2, 'R: a zsákod tartalma bárhonnan a ládákba repül.'], ['b3', 'Jó alkusz', 2, 'Másfélszer annyi pikkelyt kapsz a munkádért.'],
     ['b4', 'Örvény', 3, 'F: egy szempillantás alatt kitakarítja a környékedet.'], ['b5', 'Egérvezér', 4, 'A segítőid gyorsabbak, és kétszer annyit visznek.']]]];
 const SKILL = {}; TREE.forEach(b => b[1].forEach((n, i) => SKILL[n[0]] = { id: n[0], name: n[1], cost: n[2], text: n[3], after: i ? b[1][i - 1][0] : null }));
@@ -67,12 +67,14 @@ if (PART.exists) ACH.push(['a21', 'Az ajtó mögött', 'Lépj be az Üvegkertbe.
 // Inside the Android app `Native` is the bridge to the phone: a save file of its own, vibration, leaving the app.
 const N = window.Native || null, buzz = k => { if (N && $('buzz').checked) N.haptic(k); };
 // Only in the Android app: gifts for an optional video, and the one-off supporter pack.
-let shopNews = { ads: false, privacy: false, supporter: false, price: '' };
+let shopNews = { ads: false, privacy: false, supporter: false, price: '' }, inDoor = false;
 if (N && N.showAd) {
   try { shopNews = JSON.parse(N.status()); } catch (e) { }
-  SHOP.push({ id: 'gift_scales', kind: 'gift', price: 0, name: 'Talált pikkelyek', text: '{0} pikkelyt kapsz egy videóért.', n: 40 },
+  SHOP.push({ id: 'gift_scales', kind: 'gift', price: 0, name: 'Talált pikkelyek', text: '{0} pikkelyt kapsz egy videóért. Szintenként egyre többet.', get n() { return giftScales(); } },
     { id: 'gift_dream', kind: 'gift', price: 0, name: 'Morgó szép álma', text: 'Egy videóért tíz percig dupla bért kapsz.' },
-    { id: 'gift_bomb', kind: 'gift', price: 0, name: 'Talált kincsbomba', text: 'Egy videóért kapsz egy kincsbombát.' },
+    { id: 'gift_bomb', kind: 'gift', price: 0, name: 'Láda kincsbomba', text: 'Egy videóért három kincsbombát kapsz.' },
+    { id: 'gift_spark', kind: 'gift', price: 0, name: 'Friss varázserő', text: 'Egy videóért minden képességed feltöltődik, és tíz percig kétszer olyan gyorsan újratölt.' },
+    { id: 'gift_relic', kind: 'gift', price: 0, name: 'Morgó megérzése', text: 'Egy videóért egy még elveszett ereklye magától hazarepül.' },
     { id: 'support', kind: 'real', price: 0, name: 'Teljes játék', text: 'Megnyitja az ajtót az Üvegkertbe. Ráadás: csillagkorona Morgónak, és minden ajándék videó nélkül jár. Egyszeri vásárlás.' },
     { id: 'stars', kind: 'hat', price: 0, after: 'support', name: 'Csillagkorona', text: 'A teljes játék ajándéka.' });
 }
@@ -269,7 +271,7 @@ const relics = REL.map((data, n) => {
 
 // ---------- state and saving ----------
 const S = { bag: [0, 0, 0], given: [0, 0, 0], time: 0, won: false, held: [], left: TOTAL,
-  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {} };
+  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {} };
 let elsewhere = 0, shelvesElsewhere = 0; // what the other hall has already earned
 const sum = a => a[0] + a[1] + a[2];
 const given = () => sum(S.given), bagged = () => sum(S.bag);
@@ -280,6 +282,8 @@ const reach = () => .42 + (has('g2') ? .24 : 0) + (has('g4') ? .24 : 0) + (own('
 const rate = () => 4 * (has('g4') ? 1.5 : 1) * (own('shovel1') ? 1.12 : 1) * (own('shovel2') ? 1.12 : 1) * (own('shovel3') ? 1.2 : 1) * (1 + .5 * Math.min(1, swing / 2.5)); // grabs a second while holding: quicker than tapping, and it gathers pace
 const grab = () => own('grab4') ? 6 : own('grab3') ? 4 : own('grab2') ? 3 : own('grab1') ? 2 : 1; // coins in one grab
 const range = () => has('v4') ? 7 : 4.3;
+// In the free hall of the app the pay is modest and the shop is dearer: the gifts for a video are worth asking for. The hall can be finished without a single one.
+const lean = () => !!(N && N.showAd && !P2 && !shopNews.supporter), giftScales = () => Math.round((60 + level() * 15) / 10) * 10;
 // Experience and points always follow from what has been tidied, so they cannot drift apart from the save.
 const xpHere = () => given() + placedCount() * 40, xp = () => S.past + elsewhere + xpHere();
 const xpFor = n => 70 * (n - 1) + 62 * (n - 1) * (n - 2); // total needed for level n
@@ -287,9 +291,11 @@ const level = () => { let n = 1; while (xp() >= xpFor(n + 1)) n++; return n; };
 const points = () => Math.max(0, level() - 1 + shelfCount() + shelvesElsewhere + S.extra - S.skills.reduce((a, id) => a + SKILL[id].cost, 0));
 const typeTotal = [0, 0, 0]; coins.forEach(c => typeTotal[c.type]++);
 
-const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'webs', 'birds', 'past', 'round', 'rooms'];
+const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms'];
 const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => s.length.toString(36)).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
-  total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]); return d; };
+  total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]);
+  if (S.held.length) { d.pos = { ...S.pos }; const z = clamp(player.z, -HALF_Z + 4.5, HALF_Z - 4.5); for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +(kept(player.x, player.z) || Math.abs(player.z) > HALF_Z ? z : player.z).toFixed(2)]; }
+  return d; };
 const save = () => { if (resetting) return; const d = JSON.stringify(snapshot()); try { localStorage.setItem(KEY, d); } catch (e) { } if (N) N.save(d); };
 const stored = () => { if (N) try { const d = JSON.parse(N.load()); if (d) return d; } catch (e) { } try { return JSON.parse(localStorage.getItem(KEY)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { return null; } };
 // A save from the first, smaller hall: the relics stay on their shelves and as many coins count as delivered.
@@ -361,7 +367,7 @@ function movePlayer(dt) {
   const s = Math.sin(yaw), c = Math.cos(yaw), k = 1 - Math.exp(-dt * 12);
   vel.x += ((mx * c + mz * s) * speed - vel.x) * k; vel.z += ((mz * c - mx * s) * speed - vel.z) * k;
   player.x = clamp(player.x + vel.x * dt, -HALF_X + .4, HALF_X - .4); player.z += vel.z * dt;
-  { const out = Math.abs(player.z) - Math.abs(gate.z) + .4, side = player.z * gate.z > 0, through = gate.isOpen && side && Math.abs(player.x) < gate.half + (out > .3 ? 9 : 0); // the doorway and the passage behind it
+  { const out = Math.abs(player.z) - Math.abs(gate.z) + .4, side = player.z * gate.z > 0, through = gate.isOpen && side && (inDoor || Math.abs(player.x) < gate.half); inDoor = out > 0 && through; // the doorway and the passage behind it
     if (out > 0 && through) { player.x = clamp(player.x, -gate.half, gate.half); player.z = clamp(player.z, Math.min(gate.end, 0) || -HALF_Z, Math.max(gate.end, 0) || HALF_Z); if (Math.abs(player.z) > Math.abs(gate.end) - .15) walkedOut = true; }
     else player.z = clamp(player.z, -HALF_Z + .4, HALF_Z - .4); }
   for (const b of room.colliders) { // push out along the shallowest side
@@ -477,7 +483,7 @@ function shoo() { const n = 15 + level() * 2; S.birds++; bird.leave(true); earn(
 function act(dt) {
   const first = pressed; pressed = false;
   if (target && target.kind === 'coins') {
-    if (bagged() >= capacity()) { if (first || (streakFull += dt) > 2.5) { streakFull = 0; toast(t('Tele a zsák'), t('Ürítsd ki a három ládánál, a sárkánnyal szemben.')); Sfx.wrong(); } return; }
+    if (bagged() >= capacity()) { if (first || (streakFull += dt) > 2.5) { streakFull = 0; toast(t('Tele a zsák'), t(P2 ? 'Ürítsd ki a három ládánál, a bejárat mellett.' : 'Ürítsd ki a három ládánál, a sárkánnyal szemben.')); Sfx.wrong(); } return; }
     if (first && grabWait <= 0) { grabWait = .3; scoopDebt = 0; swingRest = .4; takeCoins(target.x, target.z, reach(), grab()); return; }
     if (!has('g1')) return; // at first: one click, one grab
     swing += dt; swingRest = .4; $('gainc').classList.toggle('hot', swing > 2.5);
@@ -504,7 +510,7 @@ function act(dt) {
 // Everything that reaches a chest goes through here: wages, experience, the end of the game.
 function bank(got) {
   got.forEach((n, i) => { if (n) { S.given[i] += n; room.chests[i].bounce(); work('coin' + i, n); } });
-  const pay = sum(got) * .1 * (has('b3') ? 1.5 : 1) * (S.dream > 0 ? 2 : 1) * (1 + S.round * .25) + S.wage, whole = Math.floor(pay + 1e-6); S.wage = pay - whole; earn(whole);
+  const pay = sum(got) * .1 * (lean() ? .6 : 1) * (S.skills.length < 15 ? 1 : 1 + points() * .02) * (has('b3') ? 1.5 : 1) * (S.dream > 0 ? 2 : 1) * (1 + S.round * .25) + S.wage, whole = Math.floor(pay + 1e-6); S.wage = pay - whole; earn(whole);
   fillChests(); progress();
 }
 // Small standing orders from Bogyó: always one at hand, always possible.
@@ -544,7 +550,6 @@ function pick(r) {
   if (S.held.length >= (has('v3') ? 3 : 1)) { Sfx.wrong(); toast('', t('Tele a kezed. Tedd el, vagy ejtsd le: {0}.', L.relic(S.held[0].data).name)); return; }
   r.outer.visible = true; r.where = 'hand'; delete S.pos[r.data.id]; shadeDirty = true; S.held.push(r); camera.attach(r.outer); arrange();
   shadeIn = .4; Sfx.pickup(); buzz('click'); { const x = L.relic(r.data); toast(x.name, x.desc, 3800); }; refresh();
-  if (has('v5')) { place(r); r.move.T = 1.1; }
 }
 function drop() {
   const r = S.held.pop(); if (!r || mode !== 'play') { if (r) S.held.push(r); return; }
@@ -564,7 +569,7 @@ function place(r) {
   S.held.splice(S.held.indexOf(r), 1); r.where = 'shelf'; scene.attach(r.outer);
   const g = room.shelves[r.data.cat]; g.updateWorldMatrix(true, false);
   r.move = { p0: r.outer.position.clone(), p1: SLOT(r.slot).applyMatrix4(g.matrixWorld), q0: r.outer.quaternion.clone(), q1: g.quaternion.clone(), m0: r.model.rotation.clone(), s: 1, s0: r.outer.scale.x, t: 0, T: .45 };
-  arrange(); shadeIn = has('v5') ? 1.2 : .5; Sfx.place(); buzz('click'); earn((has('b3') ? 15 : 10) * (S.dream > 0 ? 2 : 1)); work('relic', 1);
+  arrange(); shadeIn = .5; Sfx.place(); buzz('click'); earn((has('b3') ? 15 : 10) * (S.dream > 0 ? 2 : 1)); work('relic', 1);
   const i = r.data.cat;
   if (!doneLamp[i] && shelfFull(i)) {
     doneLamp[i] = true; room.setShelfDone(i); earn(50); setTimeout(() => { Sfx.shelfDone(); buzz('heavy'); FX.pulse('gold', 1.2); }, 350);
@@ -573,11 +578,20 @@ function place(r) {
   progress();
 }
 let shadeIn = 0; // relic shadows are redrawn once a relic has moved
-let vision = 0, visionWait = 0, summonWait = 0, vortexWait = 0, compass = 0;
+let vision = 0, visionWait = 0, summonWait = 0, vortexWait = 0, homeWait = 0, bombWait = 0, compass = 0;
 function useVision() { if (mode === 'play' && has('b1') && visionWait <= 0) { vision = 6; visionWait = 14; Sfx.ability(); FX.pulse('magic', 1); } }
 function summon() {
   if (mode !== 'play' || !has('b2') || summonWait > 0 || !bagged()) return;
   summonWait = 12; [0, 1, 2].forEach(i => deliver(i, camera.position.clone().add(V(0, -.4, 0)))); Sfx.ability();
+}
+function sendHome() { // the relics in hand fly to their shelves by themselves
+  if (mode !== 'play' || !has('v5') || homeWait > 0) return;
+  if (!S.held.length) { toast('', t('Előbb vegyél fel egy ereklyét.')); return; }
+  homeWait = 25; for (const r of S.held.slice()) { place(r); r.move.T = 1.1; } shadeIn = 1.3; Sfx.ability(); FX.pulse('magic', 1);
+}
+function relicHome() { // the gift: a relic still lost finds its own way back
+  const r = relics.filter(r => r.where === 'floor').sort((a, b) => smoothHeight(b.pos.x, b.pos.z) - smoothHeight(a.pos.x, a.pos.z))[0]; if (!r) return;
+  r.outer.visible = true; delete S.pos[r.data.id]; shadeDirty = true; S.held.push(r); place(r); r.move.T = 1.6; shadeIn = 1.8; toast(L.relic(r.data).name, t('Magától hazatalált.'), 3500);
 }
 function vortex() {
   if (mode !== 'play' || !has('b4') || vortexWait > 0) return;
@@ -585,10 +599,10 @@ function vortex() {
   if (takeCoins(player.x, player.z, 3, 40)) { vortexWait = 25; Sfx.bomb(); FX.pulse('magic', 1); }
 }
 function bomb() {
-  if (mode !== 'play' || !own('bomb')) return;
+  if (mode !== 'play' || !own('bomb') || bombWait > 0) return;
   let x = player.x - Math.sin(yaw) * 2.5, z = player.z - Math.cos(yaw) * 2.5; if (target && target.kind === 'coins') { x = target.x; z = target.z; }
   const got = lift3(x, z, 2.2, 50, inChest, 1); if (!sum(got)) { toast('', t('Itt nincs mit felrobbantani.')); return; }
-  S.items.bomb--; Sfx.bomb(); setTimeout(() => { Sfx.pour(80); bank(got); }, 900); refresh();
+  bombWait = 2.5; S.items.bomb--; Sfx.bomb(); setTimeout(() => { Sfx.pour(80); bank(got); }, 900); refresh();
 }
 
 // ---------- helper mice ----------
@@ -676,8 +690,8 @@ function refresh() {
   put('bagn', t('Zsák: {0} / {1}', n, cap)); $('bag').classList.toggle('full', n >= cap);
   [...$('bar').children].forEach((e, i) => e.style.width = S.bag[i] / cap * 100 + '%');
   put('ps', String(S.scales)); const l = level(), p = points();
-  put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (p ? ' · ' + t('{0} tudáspont', p) : '')); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
-  $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tG').hidden = !own('bomb'); label('tG', t('Bomba {0}', own('bomb')));
+  put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (!p ? '' : ' · ' + (S.skills.length < 15 ? t('{0} tudáspont', p) : t('Mester: +{0}% bér', p * 2)))); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
+  $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tH').hidden = !has('v5'); $('tG').hidden = !own('bomb'); label('tG', t('Bomba {0}', own('bomb')));
   $('tX').hidden = !S.held.length;
   const q = window.UI && UI.questLine(); const j = jobLine(); $('quest').hidden = !q && !j; put('q1', q || ''); put('q2', j);
 }
@@ -700,9 +714,9 @@ function hints() {
   $('cross').className = cls;
   const key = a + '|' + b; if (hints.last !== key) { hints.last = key; const h = $('hint'); h.textContent = a; if (b) { const s = document.createElement('small'); s.textContent = b; h.append(s); } }
   if (touch) label('tA', t({ relic: 'Felvesz', web: 'Söpör', bird: 'Elkap', gate: room.gate.isOpen ? 'Átmegy' : 'Nyit', chest: 'Beönt', shelf: S.held.length ? 'Letesz' : 'Gyűjt', npc: target && target.who === 'tree' ? 'Megnéz' : 'Beszél' }[target && target.kind] || 'Gyűjt'));
-  if (touch) for (const [id, w, T] of [['tQ', visionWait, 14], ['tR', summonWait, 12], ['tF', vortexWait, 25]]) { const v = w > 0 ? Math.round(w / T * 100) : 0, e = $(id); if (e.dataset.cd !== String(v)) { e.dataset.cd = v; e.style.setProperty('--cd', v + '%'); } }
-  const near = compass > 0 && nearestRelic(), w = [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], S.held.length && [t('X: ereklye leejtése'), 0],
-    near && [t('Iránytű: {0} m', Math.round(near.dist)), 0], S.dream > 0 && [t('Dupla bér: {0} perc', Math.ceil(S.dream / 60)), 0]].filter(Boolean).map(([s, c]) => [s + (c > 0 ? ` (${Math.ceil(c)})` : ''), c > 0]);
+  if (touch) for (const [id, w, T] of [['tQ', visionWait, 14], ['tR', summonWait, 12], ['tF', vortexWait, 25], ['tH', homeWait, 25], ['tG', bombWait, 2.5]]) { const v = w > 0 ? Math.round(w / T * 100) : 0, e = $(id); if (e.dataset.cd !== String(v)) { e.dataset.cd = v; e.style.setProperty('--cd', v + '%'); } }
+  const near = compass > 0 && nearestRelic(), w = [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], has('v5') && [t('H: hazatalálás'), homeWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], S.held.length && [t('X: ereklye leejtése'), 0],
+    near && [t('Iránytű: {0} m', Math.round(near.dist)), 0], S.dream > 0 && [t('Dupla bér: {0} perc', Math.ceil(S.dream / 60)), 0], S.zest > 0 && [t('Friss varázserő: {0} perc', Math.ceil(S.zest / 60)), 0]].filter(Boolean).map(([s, c]) => [s + (c > 0 ? ` (${Math.ceil(c)})` : ''), c > 0]);
   const sig = JSON.stringify(w); if (hints.sig !== sig) { hints.sig = sig; $('skills').replaceChildren(...w.map(([t, off]) => { const d = document.createElement('div'); d.textContent = t; if (off) d.className = 'wait'; return d; })); }
 }
 const label = (id, s) => { const e = $(id).querySelector('span') || $(id); if (e.textContent !== s) e.textContent = s; };
@@ -727,10 +741,10 @@ function openPanel(win) {
   $('ach').replaceChildren(...ACH.map(([id, name, how]) => { const d = el2(S.ach[id] ? '' : 'no'); d.append(Object.assign(document.createElement('b'), { textContent: t(name) }), Object.assign(document.createElement('span'), { textContent: t(how) })); return d; }));
   put('achn', t('Mérföldkövek: {0}/{1}', Object.keys(S.ach).length, ACH.length));
   put('fps', `${Math.round(fps)} FPS, ${renderer.domElement.width} × ${renderer.domElement.height}`);
-  $('hop').hidden = !(PART.exists && PART.full && (P2 || S.flags.ajto || shopNews.test)); put('hop', t(P2 ? 'Vissza a kincstárba' : 'Az Üvegkertbe'));
+  $('hop').hidden = !(PART.exists && PART.full); put('hop', t(P2 ? 'Vissza a kincstárba' : 'Az Üvegkertbe'));
   $('panel').hidden = false; $('panel').scrollTop = 0; $('hud').hidden = true; $('resume').focus({ preventScroll: true }); save();
 }
-function startPlay() {
+function startPlay() { arrived = false;
   Sfx.init(); UI.close(); $('menu').hidden = $('panel').hidden = true; $('hud').hidden = false; mode = 'play'; document.activeElement?.blur();
   lock(); if (S.won && !P2 && !room.gate.shown) { room.aside(true); npcAside(); setTimeout(() => toast(t('Morgó odébb cammog'), t('Mögötte egy nagy ajtó volt. Háromszáz éve rajta feküdt.'), 6000), 2600); Sfx.dragonLaugh(); }
   else if (S.time < 1 && P2) toast(t('Az Üvegkert'), t('Kétszer akkora terem, 72 új ereklye. Menj le a lépcsőn, és láss neki!'), 6000);
@@ -742,14 +756,16 @@ function mute(v) { $('mute').checked = v; Sfx.setMuted(v); try { localStorage.se
 $('play').onclick = $('resume').onclick = startPlay; $('hop').onclick = travel;
 $('bP').onclick = $('tP').onclick = () => openPanel(false);
 $('fresh').onclick = $('reset').onclick = e => {
-  if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = 1; e.target.textContent = t('Biztos? Minden elvész'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
+  if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = Date.now(); e.target.textContent = t('Biztos? Minden elvész'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
+  if (Date.now() - e.target.dataset.sure < 700) return; // a double tap is not a decision
   resetting = true; if (N) N.save('{}'); try { localStorage.setItem(KEY, '{}'); localStorage.removeItem(OLD); } catch (x) { }
   window.claude?.hot?.snapshot?.(() => null); location.reload();
 };
 // The next round: Morgó sneezes, and everything lies about again. What has been learned and bought stays.
 $('again').onclick = e => {
-  if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = 1; e.target.textContent = t('Biztos? Kezdődik elölről'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
-  const d = snapshot(); d.past = S.past + xpHere(); d.extra += shelfCount(); d.round = S.round + 1; d.won = false; d.time = 0; d.bag = [0, 0, 0]; d.placed = []; d.pos = {}; d.webs = {}; d.job = {}; d.ach = { ...S.ach, a20: 1 };
+  if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = Date.now(); e.target.textContent = t('Biztos? Kezdődik elölről'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
+  if (Date.now() - e.target.dataset.sure < 700) return;
+  const d = snapshot(); d.past = S.past + xpHere(); d.extra += shelfCount(); d.round = S.round + 1; d.won = false; d.time = 0; d.bag = [0, 0, 0]; d.placed = []; d.pos = {}; d.webs = {}; d.job = {};
   d.stacks = fullStacks.map(s => s.length.toString(36)).join('');
   const j = JSON.stringify(d); resetting = true; if (N) N.save(j); try { localStorage.setItem(KEY, j); } catch (x) { }
   window.claude?.hot?.snapshot?.(() => d); location.reload();
@@ -760,14 +776,24 @@ try { $('buzz').checked = localStorage.getItem('sarkanyrend-buzz') !== '0'; } ca
 $('buzz').onchange = e => { try { localStorage.setItem('sarkanyrend-buzz', e.target.checked ? '1' : '0'); } catch (x) { } buzz('click'); };
 // Gifts: at most five of each a day, by the phone's own calendar.
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-function giftsLeft(id) { if (S.gifts.day !== today()) S.gifts = { day: today() }; return GIFTS - (S.gifts[id] || 0); }
+function giftsLeft(id) { if (id === 'gift_relic' && placedCount() + S.held.length >= relics.length) return 0; if (S.gifts.day !== today()) S.gifts = { day: today() }; return GIFTS - (S.gifts[id] || 0); }
 function askGift(id) { if (giftsLeft(id) <= 0) return; if (shopNews.supporter) giveGift(id); else if (shopNews.ads) N.showAd(id); }
 function giveGift(id) {
   if (giftsLeft(id) <= 0) return;
   S.gifts[id] = (S.gifts[id] || 0) + 1;
-  if (id === 'gift_scales') earn(40); else if (id === 'gift_dream') S.dream += 600; else if (id === 'gift_bomb') S.items.bomb = own('bomb') + 1;
+  if (id === 'gift_scales') earn(giftScales()); else if (id === 'gift_dream') S.dream += 600; else if (id === 'gift_bomb') S.items.bomb = own('bomb') + 3;
+  else if (id === 'gift_spark') { S.zest += 600; visionWait = summonWait = vortexWait = homeWait = 0; } else if (id === 'gift_relic') relicHome();
   Sfx.buy(); refresh(); save(); UI.gift(id, true);
 }
+// Now and then a small ribbon reminds that a gift is waiting; it only opens the shop, the video starts there and only if asked for.
+let offerIn = 150, offerFor = 0;
+function offer(dt) {
+  if (offerFor > 0) { if ((offerFor -= dt) <= 0) $('offer').hidden = true; return; }
+  if (!shopNews.ads || !lean() || S.won || given() < 250 || (offerIn -= dt) > 0) return; offerIn = 240;
+  const id = [[!S.dream, 'gift_dream'], [!own('bomb'), 'gift_bomb'], [!S.zest && (has('b2') || has('b4')), 'gift_spark'], [placedCount() > 12, 'gift_relic'], [true, 'gift_scales']].filter(([ok, id]) => ok && giftsLeft(id) > 0).map(q => q[1]); if (!id.length) return;
+  const i = SHOP.find(q => q.id === id[Math.floor(Math.random() * id.length)]); $('offer').innerHTML = ICONS[i.id] || ''; const s = document.createElement('span'); s.textContent = t('Ajándék vár: {0}', t(i.name)); $('offer').append(s); $('offer').hidden = false; offerFor = 22;
+}
+$('offer').onclick = () => { offerFor = 0; $('offer').hidden = true; if (mode === 'play') UI.openShop(3); };
 function supporterNow(on) {
   shopNews.supporter = on; S.items.support = S.items.stars = on ? 1 : 0;
   if (!on && S.hat === 'stars') { S.hat = ''; room.dragon.setHat('nightcap'); }
@@ -802,7 +828,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
-  if (e.code === 'Space') jump(); if (e.code === 'KeyQ') useVision(); if (e.code === 'KeyR') summon(); if (e.code === 'KeyF') vortex(); if (e.code === 'KeyG') bomb(); if (e.code === 'KeyX') drop(); if (e.code === 'KeyT') UI.openTree();
+  if (e.code === 'Space') jump(); if (e.code === 'KeyQ') useVision(); if (e.code === 'KeyR') summon(); if (e.code === 'KeyF') vortex(); if (e.code === 'KeyG') bomb(); if (e.code === 'KeyH') sendHome(); if (e.code === 'KeyX') drop(); if (e.code === 'KeyT') UI.openTree();
   if (e.code === 'KeyE') { acting = pressed = true; }
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') acting = false; });
@@ -840,14 +866,14 @@ const lift = e => {
 $('c').addEventListener('pointerup', lift); $('c').addEventListener('pointercancel', lift);
 if (touch) {
   document.body.classList.add('istouch'); $('touch').hidden = false;
-  const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tG: ICONS.bomb, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
+  const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tH: ICONS.v5, tG: ICONS.bomb, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
   for (const id in art) { const b = $(id), sp = document.createElement('span'); if (b.dataset.t) { sp.dataset.t = b.dataset.t; delete b.dataset.t; } sp.textContent = b.textContent; b.innerHTML = art[id]; b.append(sp); }
   const st = document.querySelector('[data-t="Egér érzékenysége"]'); st.dataset.t = 'Körülnézés érzékenysége';
   const a = $('tA'); let ax = 0, ay = 0; // the big button also steers the view while it is held
   a.addEventListener('pointerdown', e => { a.setPointerCapture(e.pointerId); ax = e.clientX; ay = e.clientY; acting = pressed = true; });
   a.addEventListener('pointermove', e => { if (acting) { turn(e.clientX - ax, e.clientY - ay, .0062); ax = e.clientX; ay = e.clientY; } });
   for (const n of ['pointerup', 'pointercancel']) a.addEventListener(n, () => acting = false);
-  $('tJ').addEventListener('pointerdown', jump); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop);
+  $('tJ').addEventListener('pointerdown', jump); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tH').addEventListener('pointerdown', sendHome); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop);
 }
 
 let quality = 1, slow = 0, baseFov = 70;
@@ -887,7 +913,7 @@ function step(dt) {
   if (mode !== 'menu') runMice(dt, t);
   UI.tick(dt);
   if (mode === 'play') {
-    S.time += S.won ? 0 : dt; vision -= dt; if (shadeIn > 0 && (shadeIn -= dt) <= 0) room.refreshShadows(); visionWait -= dt; summonWait -= dt; S.dream = Math.max(0, S.dream - dt); vortexWait -= dt; grabWait -= dt; compass -= dt;
+    S.time += S.won ? 0 : dt; vision -= dt; if (shadeIn > 0 && (shadeIn -= dt) <= 0) room.refreshShadows(); { const q = S.zest > 0 ? dt * 2 : dt; visionWait -= q; summonWait -= q; vortexWait -= q; homeWait -= q; } bombWait -= dt; S.dream = Math.max(0, S.dream - dt); S.zest = Math.max(0, S.zest - dt); offer(dt); grabWait -= dt; compass -= dt;
     if (!S.job.kind && given() > 40 && !S.won && (jobIn -= dt) < 0) { jobIn = 10; newJob(); }
     if (winIn > 0 && (winIn -= dt) <= 0) return openPanel(true);
     movePlayer(dt); camera.updateMatrixWorld(); if (tapped) { look(...tapped); tapped = null; pressed = true; act(dt); if (mode !== 'play') return; } look(); if (acting || pressed) act(dt); else { scoopDebt = 0; streakFull = 0; }
@@ -952,12 +978,19 @@ function menuText() {
 }
 function language() { L.page(); room.relabel(); drawKeys(); hints.last = hints.sig = null; refresh(); menuText(); for (const id of ['lang1', 'lang2']) $(id).value = L.lang; }
 for (const id of ['lang1', 'lang2']) { $(id).innerHTML = Object.entries(L.names).map(([k, v]) => `<option value="${k}" lang="${k}">${v}</option>`).join(''); $(id).onchange = e => { L.lang = e.target.value; language(); if (mode === 'pause') openPanel(S.won); }; }
+// The preview app begins where the first hall ends: everything is in place, and the door stands open.
+const tidied = () => ({ ...snapshot(), stacks: '0'.repeat(stacks.length), placed: relics.map(r => r.data.id), bag: [0, 0, 0], time: 6600, won: true, scales: 600, flags: { morgo_ismer: 1, ajto: 1 },
+  skills: ['g1', 'g2', 'g3', 'g4', 'v1', 'v2', 'v3', 'b1', 'b2'], items: { bag1: 1, bag2: 1, bag3: 1, grab1: 1, grab2: 1, grab3: 1, shovel1: 1, shovel2: 1, mouse1: 1, mouse2: 1 } });
 function boot(data) {
-  const d = data && data.v ? data : stored();
-  const moved = setup(d); resize(); language();
+  const first = data && data.v ? data : stored(), d = first || (shopNews.open && !P2 ? tidied() : null);
+  const moved = setup(d); if (shopNews.open && !P2 && S.won) room.gate.open(true, true);
+  if (!first && d) for (const [id, , , ok] of ACH) if (ok()) S.ach[id] = 1; // reached before the preview begins
+  resize(); language();
   let m = false; try { m = !!localStorage.getItem('sarkanyrend-v1-mute'); sens = +localStorage.getItem('sarkanyrend-v1-sens') || 1; $('sens').value = sens; } catch (e) { }
   mute(m); { let q = null; try { q = localStorage.getItem('sarkanyrend-gfx2'); } catch (e) { } setGfx(q !== null ? clamp(+q || 0, 0, 2) : touch ? 1 : 2, q !== null); }
   booted = { saved: !!(d && S.time > 1), moved }; menuText();
+  if (N && N.showAd) try { const now = JSON.parse(N.status()); for (const k of ['ads', 'privacy', 'price']) shopNews[k] = now[k]; $('adpriv').hidden = !now.privacy; if (!!now.supporter !== PART.full) gameNative('supporter', !!now.supporter); } catch (e) { }
+  if (arrived && !P2 && S.won) { room.gate.open(true, true); player.set(0, room.stepAt(0, -8), -8); yaw = Math.PI; } // back through the open door
   $('play').disabled = false; window.claude?.hot?.snapshot?.(snapshot);
   if (!window.TEST) requestAnimationFrame(frame);
 }
@@ -965,7 +998,7 @@ const nearCoinAt = (x, z) => { for (let a = -3; a <= 3; a++) for (let b = -3; b 
 window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL, step, act, pick, place, deliver, takeCoins, summon, useVision, snapshot, setup, coins,
   get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { acting = false; stick.x = stick.y = 0; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); } },
   PART: P2 ? 2 : 1, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo') return P2 ? { x: -11, y: 1.7, z: HALF_Z - 1.1 } : { x: 10.2, y: 1.7, z: 10.9 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },
-  CATS, TREE, SKILL, SHOP, ACH, drop, rate, grab, xp, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, mice, startCompass() { compass = 120; },
+  CATS, TREE, SKILL, SHOP, ACH, drop, rate, grab, xp, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
   get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };
 window.Game.boot = () => { if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data); };
 })();

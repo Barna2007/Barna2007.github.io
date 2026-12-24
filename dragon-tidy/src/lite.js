@@ -60,7 +60,7 @@ function twin(m, merged) {
   if (twins.has(m)) return twins.get(m);
   const t = new THREE.MeshBasicMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.userData.solid ? THREE.FrontSide : m.side, alphaTest: m.alphaTest, depthWrite: m.depthWrite, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits });
   t.color = m.color; // the same object: later changes show at once
-  const floor = m.userData.floor, baked = !!m.userData.flick, emit = { value: new THREE.Color(0, 0, 0) }, two = m.side === THREE.DoubleSide && !m.userData.solid;
+  const floor = m.userData.floor, baked = !!m.userData.flick, emit = { value: new THREE.Color(0, 0, 0) }, two = m.side === THREE.DoubleSide && !m.userData.solid && !m.userData.leaf;
   t.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uCam: cam, uFlick: m.userData.flick || flickOne, uMetal: { value: m.metalness > .3 ? m.metalness : 0 }, uEmit: emit });
     if (floor) sh.uniforms.floorMap = floor;

@@ -54,10 +54,10 @@ function tick(dt) {
 $('talk').addEventListener('click', e => { if (speaking && !e.target.closest('button')) options(); });
 function questLine() {
   // the first few minutes: one next step at a time
-  if (!G.given()) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket, egyenként ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
-  if (!ctx.relics && !S.held.length) return t('Vegyél fel egy ereklyét');
-  if (!ctx.relics) return t('Vidd az ereklyét a polcára');
-  if (!S.flags.morgo_ismer) return t('Beszélj Morgóval, a sárkánnyal');
+  if (!G.given() && G.PART === 1 && !S.round) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket, egyenként ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
+  if (!ctx.relics && !S.round && !S.held.length) return t('Vegyél fel egy ereklyét');
+  if (!ctx.relics && !S.round) return t('Vidd az ereklyét a polcára');
+  if (!S.flags[G.PART === 2 ? 'kert_ismer' : 'morgo_ismer']) return t('Beszélj Morgóval, a sárkánnyal');
   if (!G.has('g1') && G.points()) return t('Tanuld meg a Tudásfánál: {0}', t('Fürge ujjak'));
   const id = Object.keys(S.quests).find(q => S.quests[q] === 'on' && DIALOG.quests[q]); if (!id) return '';
   const q = DIALOG.quests[id]; return q.done(ctx) ? t('Kész: {0}. Szólj Morgónak!', q.title) : t('Feladat: {0}', q.title);
@@ -67,15 +67,15 @@ function questLine() {
 const icon = (id, tag = 'i') => { const e = el(tag); e.innerHTML = ICONS[id] || ''; return e; };
 const again = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
 const counter = (box, id, n, text) => { box.className = 'count'; box.replaceChildren(icon(id), el('b', '', n), el('span', '', text)); box.firstChild.setAttribute('aria-hidden', 'true'); };
-const price = i => Math.round(i.price * (S.mood >= 7 ? .9 : 1));
+const listed = i => G.lean() && (i.kind === 'use' || i.kind === 'once') ? Math.round(i.price * (i.kind === 'use' ? 1.6 : 1.25) / 5) * 5 : i.price, price = i => Math.round(listed(i) * (S.mood >= 7 ? .9 : 1));
 const AISLES = [['Zsákok és szerszámok', 'bag1', i => i.kind === 'once' && !i.id.startsWith('mouse')], ['Segítők és kellékek', 'mouse1', i => i.id.startsWith('mouse') || i.kind === 'use'], ['Dísz és divat', 'party', i => (i.kind === 'hat' || i.kind === 'carpet') && i.id !== 'stars']];
 if (window.Native && Native.showAd) AISLES.push(['Ajándékok', 'gift_scales', i => i.kind === 'gift' || i.kind === 'real' || i.id === 'stars']);
 const QUIPS = ['Nézelődj csak! Fejjel lefelé minden olcsóbbnak látszik.', 'Minden portékám használt, de csak háromszáz éve.', 'A gyertyák nem eladók. Nélkülük meglátnád a port.'];
 const SOLD = ['Kiváló választás! Becsomagolnám, de akkor elengedném a gerendát.', 'Eladva! Az árát ne említsd Morgónak.'];
 let drawn = -1, stallLang = '', quips = 0, sold = 0;
 const say = s => { $('quip').textContent = t(s); };
-function openShop() {
-  hush(); $('hud').hidden = true; G.mode = 'shop'; $('shop').hidden = false; drawShop(); $('shop').scrollTop = 0; aisle();
+function openShop(n) {
+  hush(); $('hud').hidden = true; G.mode = 'shop'; $('shop').hidden = false; drawShop(); $('shop').scrollTop = 0; if (n > 0 && $('aisle' + n)) $('aisle' + n).scrollIntoView({ block: 'start' }); aisle();
   say(S.scales < 27 ? 'Kevés a pikkely? Morgó érméi nem rendezik el magukat.' : QUIPS[quips++ % QUIPS.length]);
 }
 // The shelves are built once per language and then only updated, so scroll and focus stay put while wages trickle in.
@@ -93,7 +93,7 @@ function buildShop() {
   }));
 }
 function drawShop() {
-  if (stallLang !== L.lang) buildShop();
+  if (stallLang !== L.lang) buildShop(); drawTip();
   drawn = S.scales; const off = S.mood >= 7;
   counter($('purse'), 'scale', S.scales, off ? t('Morgó barátainak tíz százalék engedmény jár.') : t('pikkely')); $('purse').lastChild.className = off ? 'off' : '';
   G.SHOP.forEach(i => {
@@ -102,12 +102,13 @@ function drawShop() {
     const on = deco && has && (i.kind === 'hat' ? S.hat === i.id : S.carpet === i.value), kept = i.kind === 'once' && has;
     const pop = row.classList.contains('bought');
     row.className = 'item' + (on ? ' on owned' : deco && has ? ' owned' : kept ? ' owned kept' : locked ? ' locked' : (poor ? ' poor' : ' buyable') + (has ? ' stock' : '')) + (pop ? ' bought' : '');
-    const mark = locked ? ICONS.lock : on || kept ? ICONS.check : has && !deco ? '×' + has : ''; if (flag.dataset.k !== mark) { flag.dataset.k = mark; flag.innerHTML = mark; }
+    const mark = locked ? ICONS.lock : on || kept || (has && i.kind === 'real') ? ICONS.check : has && !deco ? '×' + has : ''; if (flag.dataset.k !== mark) { flag.dataset.k = mark; flag.innerHTML = mark; }
     em.textContent = locked ? t('Előbb: {0}', t(G.SHOP.find(o => o.id === i.after).name)) : on ? t('Használatban') : '';
     let label;
     if (i.kind === 'gift') {
+      if (i.n) row.querySelector('p span').textContent = t(i.text, i.n);
       const n = G.giftsLeft(i.id), free = G.news.supporter, ok = n > 0 && (free || G.news.ads);
-      row.className = 'item' + (ok ? ' buyable' : ' poor'); label = n <= 0 ? t('Holnap újra') : free ? t('Kérem') : ok ? t('Videó') : t('Most nincs videó');
+      row.className = 'item' + (ok ? ' buyable' : ' poor'); label = n <= 0 ? i.id === 'gift_relic' && G.placedCount() + S.held.length >= G.relics.length ? t('Kész!') : t('Holnap újra') : free ? t('Kérem') : ok ? t('Videó') : t('Most nincs videó');
       b.replaceChildren(...(ok && !free ? [icon('play')] : []), el('span', '', label)); b.disabled = !ok; b.onclick = () => { Sfx.uiTap(); G.askGift(i.id); }; b.style.setProperty('--p', '100%');
       em.textContent = n > 0 ? t('Ma még {0} jár', n) : '';
     } else if (i.kind === 'real') {
@@ -116,18 +117,22 @@ function drawShop() {
     } else if (deco && has) { label = on ? t('Leveszem') : t('Felteszem'); b.textContent = label; b.disabled = false; b.onclick = () => { wear(i, !on); drawShop(); }; }
     else if (kept) { label = t('Megvan'); b.textContent = label; b.disabled = true; }
     else {
-      label = t('{0} pikkely', p); b.replaceChildren(icon('scale'), el('span', '', p)); if (p !== i.price && !locked) b.append(el('s', '', i.price));
-      b.style.setProperty('--p', Math.min(100, S.scales / p * 100) + '%'); b.disabled = !!locked || poor; b.onclick = () => buy(i);
+      label = t('{0} pikkely', p); b.replaceChildren(icon('scale'), el('span', '', p)); if (p !== listed(i) && !locked) b.append(el('s', '', listed(i)));
+      b.style.setProperty('--p', Math.min(100, S.scales / p * 100) + '%'); b.disabled = !!locked || poor || (i.id === 'compass' && !G.lost); b.onclick = () => buy(i);
     }
     b.setAttribute('aria-label', t(i.name) + (i.kind === 'use' && has ? ` (${has})` : '') + ': ' + label);
   });
+}
+function drawTip() { // beside the purse: scales for a video, for those who are short of them
+  const b = $('tipb'), i = G.SHOP.find(q => q.id === 'gift_scales'); b.hidden = !i || G.news.supporter || !G.news.ads || G.giftsLeft('gift_scales') <= 0; if (b.hidden) return;
+  b.replaceChildren(icon('play'), el('span', '', t('+{0} pikkely', i.n))); b.setAttribute('aria-label', t('Videó') + ': ' + t('+{0} pikkely', i.n)); b.onclick = () => { Sfx.uiTap(); G.askGift('gift_scales'); };
 }
 function redrawShop() { if (G.mode === 'shop') drawShop(); }
 function gift(id, ok) { // the answer to a video or a purchase
   if (G.mode === 'deal' && id === 'support' && !ok) $('dnote').textContent = t('A Google Play most nem elérhető. Próbáld meg később!');
   if (G.mode !== 'shop') return; drawShop();
   say(id === 'support' ? ok ? 'Köszönjük! Morgó ajtaja mostantól neked is nyílik.' : 'A Google Play most nem elérhető. Próbáld meg később!' : ok ? 'Tessék, ez a tiéd!' : 'Most nem jött össze. Próbáld meg később!');
-  if (ok) { const row = $('good-' + id); again($('purse'), 'pop'); again($('berry'), 'yay'); if (row) again(row, 'bought'); }
+  if (ok) { const row = $('good-' + id); again($('purse'), 'pop'); again($('berry'), 'yay'); if (row) { again(row, 'bought'); confetti(row); } }
 }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function aisle() { // the tab of the shelf now in view
@@ -137,6 +142,18 @@ function aisle() { // the tab of the shelf now in view
 }
 $('shop').addEventListener('scroll', aisle, { passive: true });
 function wear(i, on) { Sfx.uiTap(); if (i.kind === 'hat') { S.hat = on ? i.id : ''; G.room.dragon.setHat(S.hat || 'nightcap'); } else { S.carpet = on ? i.value : 0; G.room.setCarpet(S.carpet); } G.save(); }
+// Paper bits burst out from behind the item. Three bursts at most, however fast the player buys.
+const bursts = [], PAPER = ['#ffc64a', '#7dffe0', '#ff7f6e', '#d9a2ff', '#fff0cf', '#8fe6b0'];
+const sweep = box => { const n = bursts.indexOf(box); if (n >= 0) bursts.splice(n, 1); box.remove(); };
+function confetti(row) {
+  if (calm()) return; while (bursts.length > 2) sweep(bursts[0]);
+  const box = el('span', 'confetti'), flip = Math.random() * 6 | 0, R = (a, b) => a + Math.random() * (b - a); box.setAttribute('aria-hidden', 'true');
+  for (let k = 0; k < 16; k++) {
+    const a = Math.PI * (.98 + k / 15 * 1.04) + R(-.09, .09), far = k % 2 ? R(76, 88) : R(56, 66), b = el('b');
+    b.style.cssText = `--c:${PAPER[(k + flip) % 6]};--x:${Math.cos(a) * far | 0}px;--y:${Math.sin(a) * far * .76 | 0}px;--r:${R(120, 300) * (k % 2 ? 1 : -1) | 0}deg;--d:${R(0, .05).toFixed(3)}s`; box.append(b);
+  }
+  row.firstChild.prepend(box); bursts.push(box); setTimeout(sweep, 1000, box);
+}
 function buy(i) {
   const p = price(i); if (S.scales < p || (i.kind !== 'use' && G.own(i.id))) return;
   S.scales -= p; S.spent += p; Sfx.buy();
@@ -145,7 +162,7 @@ function buy(i) {
   G.syncMice(); G.refresh(); G.save(); drawShop();
   const row = $('good-' + i.id), b = $('buy-' + i.id); (b.disabled ? row : b).focus({ preventScroll: true });
   say(SOLD[sold++ % SOLD.length]); again($('purse'), 'pop'); again($('berry'), 'yay'); again(row, 'bought');
-  if (!calm()) for (let k = 0; k < 9; k++) { const s = icon(k % 3 ? 'scale' : 'point'), a = Math.PI * (1.08 + k * .105); s.className = 'spark'; s.style.setProperty('--x', Math.cos(a) * 78 + 'px'); s.style.setProperty('--y', Math.sin(a) * 82 + 'px'); row.firstChild.append(s); setTimeout(() => s.remove(), 900); }
+  confetti(row);
 }
 
 // ---------- skill tree ----------

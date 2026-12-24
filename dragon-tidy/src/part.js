@@ -5,6 +5,10 @@
   let d = null, news = {};
   if (N) { try { const x = JSON.parse(N.load()); if (x && x.v) d = x; } catch (e) { } try { news = JSON.parse(N.status()); } catch (e) { } }
   if (!d) try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v) d = x; } catch (e) { }
+  // what a put-away hall was worth, worked out from its save alone
+  const worth = d => { const L = window.RELICS2 || [], put = d.placed || [], left = [...(d.stacks || '')].reduce((a, c) => a + (parseInt(c, 36) || 0), 0) + (d.bag || []).reduce((a, b) => a + b, 0), n = {};
+    for (const r of L) if (!put.includes(r.id)) n[r.cat] = 1;
+    return d.stacks ? [Math.max(0, d.total - left) + put.length * 40, new Set(L.map(r => r.cat)).size - Object.keys(n).length] : [0, 0]; };
   const P = window.PART = { n: 1, exists: !!window.RELICS2, full: !!news.supporter,
     // The save as it would be after walking through the door: this hall is put away, the other one taken out.
     swap(d, here, xp, shelves) {
@@ -15,6 +19,6 @@
     } };
   if (d && d.part === 2) {
     if (P.exists && P.full) P.n = 2;
-    else { const x = d.rooms && d.rooms[1]; const q = P.swap(d, 2, 0, 0); if (x) { d = q; const j = JSON.stringify(d); if (N) N.save(j); try { localStorage.setItem(KEY, j); } catch (e) { } } } // the purchase was taken back
+    else { const x = d.rooms && d.rooms[1]; const q = P.swap(d, 2, ...worth(d)); if (x) { d = q; const j = JSON.stringify(d); if (N) N.save(j); try { localStorage.setItem(KEY, j); } catch (e) { } } } // the purchase was taken back
   }
 })();

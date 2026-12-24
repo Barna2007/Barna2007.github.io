@@ -2,7 +2,12 @@
  * window.Sfx: call init() in a user gesture; every other method is a silent
  * no-op before that, while muted, while the tab is hidden, or without WebAudio.
  *
- * Signal path: sfx + music + reverb -> master gain -> compressor -> soft clipper -> out
+ * Signal path: sfx + reverb -> master gain -> compressor -> soft clipper -> out
+ *              music -> score gain ------------------------^  (so effects never push it down)
+ *
+ * Every effect call goes through play(): it gets its own bus, a minimum spacing,
+ * a maximum of overlapping copies and a share of a common voice budget. The
+ * audio thread of a phone can not be flooded, however fast the game calls.
  */
 (function () {
   'use strict';
@@ -15,6 +20,21 @@
 
   var MASTER_LEVEL = 0.8;
   var MUSIC_LEVEL = 0.24;
+  var SCORE_LEVEL = MASTER_LEVEL * 1.592; // 1.592 = what the compressor below adds to quiet sounds
+  var VOICES_MAX = 90;                       // sources of effects alive at once
+
+  // Effect: [seconds between two starts, copies at once, rank].
+  // Rank 0 is skipped when there is no room, 1 and 2 replace the oldest sound
+  // of the same or a lower rank, 3 always plays and is never replaced.
+  var RULES = {
+    coin: [0.035, 10, 0], step: [0.12, 2, 0], jump: [0.08, 2, 0], squeak: [0.1, 2, 0], uiTap: [0.04, 2, 0],
+    pickup: [0.06, 3, 1], wrong: [0.12, 2, 1], voice: [0, 4, 1], dragonSnore: [0, 1, 1],
+    place: [0.08, 3, 2], pour: [0.09, 3, 2], bomb: [0.09, 4, 2], ability: [0.15, 2, 2], buy: [0.08, 3, 2],
+    skill: [0.2, 2, 2], levelUp: [0.2, 2, 2], dragonLaugh: [0.4, 1, 2], shelfDone: [0.4, 2, 3], win: [2, 1, 3]
+  };
+  // Effects made of dozens of voices are rendered once in the background and
+  // then played as one recording: [argument, seconds, channels].
+  var BAKED = { bomb: [undefined, 1.15, 1], pour: [80, 2.65, 2], ability: [undefined, 1.3, 1] };
   var PENTATONIC = [0, 2, 4, 7, 9];
 
   // ---------------------------------------------------------------- music data
@@ -56,7 +76,9 @@
 
   // ------------------------------------------------------------------- engine
   // Works on any BaseAudioContext, so tests can run it offline.
-  function createEngine(ctx) {
+  // `shared` is given for the bare engine that records an effect: no reverb, no
+  // compressor, effects go straight to the output.
+  function createEngine(ctx, shared) {
     var sr = ctx.sampleRate;
 
     // --- busses
@@ -72,16 +94,19 @@
     clip.curve = softClipCurve();
     master.connect(comp);
     comp.connect(clip);
-    clip.connect(ctx.destination);
+    if (!shared) clip.connect(ctx.destination);
 
     var sfx = ctx.createGain();
-    sfx.connect(master);
+    sfx.connect(shared ? ctx.destination : master);
     var music = ctx.createGain();
     music.gain.value = MUSIC_LEVEL;
-    music.connect(master);
+    var score = ctx.createGain();
+    score.gain.value = SCORE_LEVEL;
+    music.connect(score);
+    score.connect(clip);
 
     var hall = ctx.createConvolver();
-    hall.buffer = hallImpulse();
+    if (!shared) hall.buffer = hallImpulse();
     var hallReturn = ctx.createGain();
     hallReturn.gain.value = 0.5;
     hall.connect(hallReturn);
@@ -96,8 +121,8 @@
     musicSend.connect(hall);
 
     // --- shared buffers
-    var noiseBuf = noiseBuffer(1.5);
-    var coinBufs = [
+    var noiseBuf = shared ? shared.noise : noiseBuffer(1.5);
+    var coinBufs = shared ? shared.coins : [
       coinBuffer([1, 1.51, 2.13, 2.87], 0.16),
       coinBuffer([1, 1.43, 2.31, 3.05], 0.2),
       coinBuffer([1, 1.62, 2.04, 2.66], 0.13)
@@ -172,6 +197,74 @@
       return (pluckCache[midi] = { buffer: normalise(b), rate: f * (n + 0.5) / sr });
     }
 
+    // --- one bus per effect call
+    var bus = sfx, current = null, groups = [], lastStart = {}, lastSize = {}, tapes = {};
+
+    // Remember a started source, and let go of its nodes once it has ended.
+    function track(source, end, tail) {
+      var g = current;
+      if (shared) return;
+      if (g) { g.left++; g.sources.push(source); g.end = Math.max(g.end, end); }
+      source.onended = function () {
+        source.onended = null;
+        if (!g) tail.disconnect();
+        else if (!--g.left) g.bus.disconnect();
+      };
+    }
+
+    function fadeOut(g, t) {
+      groups.splice(groups.indexOf(g), 1);
+      g.bus.gain.setValueAtTime(g.level, t);
+      g.bus.gain.linearRampToValueAtTime(0, t + 0.06);
+      g.sources.forEach(function (s) { try { s.stop(t + 0.07); } catch (e) { /* already over */ } });
+    }
+
+    function play(name, recipe, a, b) {
+      var t = ctx.currentTime, rule = RULES[name], copies, used = 0, size = lastSize[name] || 1;
+      groups = groups.filter(function (g) { return g.left && g.end > t; });
+      copies = groups.filter(function (g) { return g.name === name; });
+      if (t - lastStart[name] < rule[0]) {
+        // Three chests filled in one go: the biggest pour is the one to hear.
+        if (name !== 'pour' || !copies.length || !(a > copies[copies.length - 1].arg)) return;
+        fadeOut(copies.pop(), t);
+      }
+      if (copies.length >= rule[1]) {
+        if (!rule[2]) return;
+        fadeOut(copies.shift(), t);
+      }
+      if (rule[2] < 3) {
+        var rivals = groups.filter(function (g) { if (g.rank < 3) used += g.sources.length; return g.rank <= rule[2]; });
+        rivals.sort(function (x, y) { return x.rank - y.rank || x.start - y.start; });
+        while (used + size > VOICES_MAX && rivals.length) {
+          if (!rule[2]) return;
+          used -= rivals[0].sources.length;
+          fadeOut(rivals.shift(), t);
+        }
+        if (used && used + size > VOICES_MAX) return;
+      }
+      var g = { name: name, arg: a, rank: rule[2], start: t, end: 0, left: 0, sources: [], bus: ctx.createGain(),
+        level: rule[2] > 1 ? 1 / (1 + 0.15 * copies.length) : 1 };       // copies on top of each other are softer
+      g.bus.gain.value = g.level;
+      g.bus.connect(sfx);
+      current = g;
+      bus = g.bus;
+      try {
+        var tape = tapes[name];
+        if (tape && (BAKED[name][0] === undefined || BAKED[name][0] === a)) {
+          var s = ctx.createBufferSource();
+          s.buffer = tape;
+          if (name === 'pour') s.playbackRate.value = rnd(0.975, 1.025);  // no two alike
+          s.connect(bus);
+          s.start(t);
+          track(s, t + tape.duration * 1.03);
+        } else recipe(a, b);
+      } finally { current = null; bus = sfx; }
+      if (!g.left) return g.bus.disconnect();                             // it chose to be silent
+      groups.push(g);
+      lastStart[name] = t;
+      lastSize[name] = g.sources.length;
+    }
+
     // --- voice helpers
     function out(dest, pan) {
       if (!pan || !ctx.createStereoPanner) return dest;
@@ -196,9 +289,10 @@
       o.type = type;
       o.frequency.setValueAtTime(f0, t);
       if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + attack + decay * 0.6);
-      o.connect(env(t, attack, decay, level, dest || sfx));
+      o.connect(env(t, attack, decay, level, dest || bus));
       o.start(t);
       o.stop(t + attack + decay + 0.02);
+      track(o, t + attack + decay + 0.02);
     }
 
     function noise(filter, f0, f1, q, t, attack, decay, level, dest) {
@@ -210,9 +304,10 @@
       bq.frequency.setValueAtTime(f0, t);
       if (f1 !== f0) bq.frequency.exponentialRampToValueAtTime(f1, t + attack + decay);
       s.connect(bq);
-      bq.connect(env(t, attack, decay, level, dest || sfx));
+      bq.connect(env(t, attack, decay, level, dest || bus));
       s.start(t, Math.random());
       s.stop(t + attack + decay + 0.02);
+      track(s, t + attack + decay + 0.02);
     }
 
     function bell(midi, t, decay, level) {
@@ -228,8 +323,10 @@
       s.playbackRate.value = p.rate;
       g.gain.value = level;
       s.connect(g);
-      g.connect(out(dest, pan));
+      var tail = out(dest, pan);
+      g.connect(tail);
       s.start(t);
+      track(s, t + p.buffer.duration / p.rate, tail === dest ? g : tail);
     }
 
     // Soft brass/horn note.
@@ -244,7 +341,7 @@
       g.gain.setValueAtTime(level, t + dur * 0.6);
       g.gain.linearRampToValueAtTime(0, t + dur);
       lp.connect(g);
-      g.connect(sfx);
+      g.connect(bus);
       [-5, 5].forEach(function (cents) {
         var o = ctx.createOscillator();
         o.type = 'sawtooth';
@@ -253,6 +350,7 @@
         o.connect(lp);
         o.start(t);
         o.stop(t + dur + 0.02);
+        track(o, t + dur + 0.02);
       });
     }
 
@@ -266,21 +364,23 @@
 
     // --- coins
     var MAX_COIN_VOICES = 10;
-    var coinVoices = 0, lastCoin = -1, streak = 0;
+    var coinEnds = [], lastCoin = -1, streak = 0;
 
     function clink(semitones, t, level, limited) {
       if (limited) {
-        if (coinVoices >= MAX_COIN_VOICES) return;
-        coinVoices++;
+        coinEnds = coinEnds.filter(function (end) { return end > ctx.currentTime; });
+        if (coinEnds.length >= MAX_COIN_VOICES) return;
       }
       var s = ctx.createBufferSource(), g = ctx.createGain();
       s.buffer = pick(coinBufs);
       s.playbackRate.value = midiHz(87 + semitones) / COIN_BASE_HZ * rnd(0.992, 1.008);
       g.gain.value = level;
       s.connect(g);
-      g.connect(out(sfx, rnd(-0.35, 0.35)));
-      if (limited) s.onended = function () { coinVoices--; };
+      g.connect(out(bus, rnd(-0.35, 0.35)));
       s.start(t);
+      var end = t + s.buffer.duration / s.playbackRate.value;
+      if (limited) coinEnds.push(end);
+      track(s, end);
     }
 
     function pentatonic(step) {
@@ -352,11 +452,11 @@
         duck(t, 1.7);
         [[62, 0, 0.17], [66, 0.16, 0.17], [69, 0.32, 0.17]].forEach(function (n) {
           horn(n[0], t + n[1], n[2], 0.13);
-          pluck(n[0] + 12, t + n[1], 0.16, sfx);
+          pluck(n[0] + 12, t + n[1], 0.16, bus);
         });
         [50, 62, 66, 69, 74].forEach(function (m, i) {
           horn(m, t + 0.48, 1.1, i === 4 ? 0.1 : 0.06);
-          pluck(m + 12, t + 0.48 + i * 0.03, 0.12, sfx);
+          pluck(m + 12, t + 0.48 + i * 0.03, 0.12, bus);
         });
         [86, 90, 93, 98].forEach(function (m, i) { bell(m, t + 0.6 + i * 0.09, 0.9, 0.05); });
       },
@@ -441,7 +541,7 @@
         noise('bandpass', 500, 3800, 1.5, t, 0.5, 0.7, 0.07);  // leaves
         [50, 57, 62, 64, 69, 74, 76, 81, 86].forEach(function (m, i) {
           var at = t + 0.62 * Math.pow(i / 8, 0.8);            // branches come faster and faster
-          pluck(m, at, 0.2 - i * 0.008, sfx, (i % 2 ? 1 : -1) * i * 0.05);
+          pluck(m, at, 0.2 - i * 0.008, bus, (i % 2 ? 1 : -1) * i * 0.05);
           if (i > 3) bell(m + 12, at + 0.03, 0.9, 0.045);
         });
       },
@@ -486,7 +586,7 @@
          [71, 0.92, 0.2], [74, 1.12, 0.4], [73, 1.52, 0.2], [71, 1.72, 0.2], [74, 1.94, 1.9]
         ].forEach(function (n) {
           horn(n[0], t + n[1], n[2], 0.13);
-          pluck(n[0], t + n[1], 0.16, sfx);
+          pluck(n[0], t + n[1], 0.16, bus);
         });
         [[50, 0, 0.7], [55, 0.72, 0.4], [50, 1.12, 0.4], [57, 1.52, 0.4],
          [50, 1.94, 1.9], [62, 1.94, 1.9], [66, 1.94, 1.9], [69, 1.94, 1.9]
@@ -510,7 +610,7 @@
     var lastSyllable = {};
 
     function vowel(v, letter, f0, f1, t, dur, level) {
-      var o = ctx.createOscillator(), g = env(t, Math.min(0.025, dur * 0.25), dur, level, sfx);
+      var o = ctx.createOscillator(), g = env(t, Math.min(0.025, dur * 0.25), dur, level, bus);
       o.type = v.type;
       o.frequency.setValueAtTime(f0, t);
       o.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -526,6 +626,7 @@
       });
       o.start(t);
       o.stop(t + dur + 0.05);
+      track(o, t + dur + 0.05);
       tone('sine', f0, f1, t, 0.012, dur * 0.8, v.body * level / v.level);   // round chest tone
     }
 
@@ -549,9 +650,10 @@
       o.connect(lp);
       lp.connect(flut);
       flut.connect(g);
-      g.connect(sfx);
+      g.connect(bus);
       o.start(t); lfo.start(t);
       o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+      track(o, t + dur + 0.02); track(lfo, t + dur + 0.02);
     }
 
     // ----------------------------------------------------------------- music
@@ -573,6 +675,7 @@
         g.connect(music);
         o.start(t);
         o.stop(t + dur * 1.35 + 0.02);
+        track(o, 0, g);
       });
     }
 
@@ -599,6 +702,7 @@
       });
       vib.start(t);
       vib.stop(t + dur + 0.02);
+      track(vib, 0, g);
     }
 
     function improvise(chord) {
@@ -635,6 +739,23 @@
       if (++bar === 8) { bar = 0; formPos = (formPos + 1) % FORM.length; }
     }
 
+    if (shared) return api;                                    // the recording engine plays recipes bare
+    Object.keys(api).forEach(function (name) {
+      var recipe = api[name];
+      api[name] = function (a, b) { play(name, recipe, a, b); };
+    });
+
+    // Record the heavy effects, one after the other. Until then they play live.
+    api.warm = function () {
+      var OAC = window.OfflineAudioContext;
+      return Object.keys(BAKED).reduce(function (before, name) {
+        return before.then(function () {
+          var b = BAKED[name], off = new OAC(b[2], Math.ceil(b[1] * sr), sr);
+          createEngine(off, { noise: noiseBuf, coins: coinBufs })[name](b[0]);
+          return off.startRendering();
+        }).then(function (tape) { tapes[name] = tape; });
+      }, Promise.resolve()).catch(function () { /* live playing goes on */ });
+    };
     api.scheduleMusic = function (until) {
       if (nextBar < ctx.currentTime) nextBar = ctx.currentTime + 0.15;   // first run or a stall
       while (nextBar < until) {
@@ -646,6 +767,8 @@
       var t = ctx.currentTime;
       master.gain.cancelScheduledValues(t);
       master.gain.setTargetAtTime(on ? MASTER_LEVEL : 0, t, 0.025);
+      score.gain.cancelScheduledValues(t);
+      score.gain.setTargetAtTime(on ? SCORE_LEVEL : 0, t, 0.025);
     };
     return api;
   }
@@ -694,8 +817,9 @@
         try {
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
-          ctx = ctx || new AC();
+          ctx = ctx || new AC({ latencyHint: 'balanced' });    // a little more slack while a phone is busy drawing
           engine = createEngine(ctx);
+          setTimeout(engine.warm, 1200);
           document.addEventListener('visibilitychange', refresh);
         } catch (e) { engine = null; return; }
       }

@@ -99,6 +99,8 @@ I.play = framed('<path d="M20 12l32 20-32 20z" fill="#2b1503" stroke="none"/>');
 I.gift_scales = framed('<path d="M10 28h44v28H10z" fill="#7a3560"/><path d="M6 19h52v11H6z" fill="#96467a"/><path d="M27 19h10v37H27z" fill="#ffc64a"/><path d="M32 19C20 3 10 12 32 19C54 12 44 3 32 19z" fill="#ffc64a"/>');
 I.gift_dream = framed('<path d="M42 8a22 22 0 1 0 14 32A19 19 0 0 1 42 8z" fill="#ffd978"/><path d="M40 16h10l-10 11h10" fill="none" stroke="#7dffe0" stroke-width="4"/><path d="M53 30h7l-7 8h7" fill="none" stroke="#7dffe0" stroke-width="3"/>');
 I.gift_bomb = I.bomb;
+I.gift_relic = I.v5;
+I.gift_spark = framed('<path d="M37 5L15 35h13l-5 24 25-33H34z" fill="#7dffe0"/><path d="M37 5L15 35h6L40 9z" fill="#d8fff5"/><path d="M52 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM11 45l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z" fill="#ffc64a"/>');
 I.support = framed('<path d="M32 55C6 37 7 14 21 12c6-1 10 4 11 8 1-4 5-9 11-8 14 2 15 25-11 43z" fill="#e4566a"/>' + starAt(32, 32, 11, '#ffd24a'));
 I.stars = framed('<path d="M10 42c10 8 34 8 44 0v8c-10 8-34 8-44 0z" fill="#ffc64a"/>' + starAt(32, 23, 15, '#ffd24a') + starAt(13, 32, 9, '#7de8ff') + starAt(51, 32, 9, '#7de8ff'));
 window.ICONS = I;

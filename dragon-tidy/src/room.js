@@ -382,7 +382,7 @@
   }
 
   /* A tube that can be re-posed every frame without allocating (tail and neck). */
-  function BendyTube(rings, segs, count, radius, colour) {
+  function BendyTube(rings, segs, count, radius, colour, grain) {
     var n = (rings + 1) * (segs + 1), idx = [], col = [], uv = [], c = new THREE.Color();
     this.rings = rings; this.segs = segs; this.radius = radius;
     this.pts = new Float32Array(count * 3); this.count = count;
@@ -391,9 +391,10 @@
     this.P = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.N = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
     for (var i = 0; i <= rings; i++) for (var j = 0; j <= segs; j++) {
-      colour(i / rings, j / segs, c); col.push(c.r, c.g, c.b); uv.push(j / segs * 2, i / rings * 5);
-      if (i < rings && j < segs) { var a = i * (segs + 1) + j, b = a + segs + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+      colour(i / rings, j / segs, c); col.push(c.r, c.g, c.b); uv.push(j / segs * 3, i / rings * grain);
+      if (i < rings && j < segs) { var a = i * (segs + 1) + j, b = a + segs + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } // wound so that the outside is the front
     }
+    for (j = 1; j < segs - 1; j++) { a = rings * (segs + 1); idx.push(0, j, j + 1, a, a + j + 1, a + j); }    // both ends closed
     g.setAttribute('position', this.P); g.setAttribute('normal', this.N);
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     this.cos = new Float32Array(segs + 1); this.sin = new Float32Array(segs + 1);
@@ -500,8 +501,8 @@
     /* tail */
     var tail = new BendyTube(34, 12, 8, function (u) { return u > 0.985 ? 0.012 : 0.06 + 0.33 * Math.pow(1 - u, 1.15); }, function (u, v, c) {
       c.copy(CORAL).lerp(DEEP, 0.65 * smooth(0.3, 1, Math.sin(v * TAU)) + 0.25 * (Math.sin(u * 60) > 0.55 ? 1 : 0));
-      if (Math.sin(v * TAU) < -0.35) c.lerp(CREAM, 0.85);
-    });
+      c.lerp(CREAM, 0.85 * smooth(-0.2, -0.6, Math.sin(v * TAU)) * smooth(0.06, 0.3, u));
+    }, -7);
     var tailMesh = mesh(tail.geo, skin); tailMesh.frustumCulled = false;
     var TAIL = [[-1.35, 0.42, -0.5], [-1.92, 0.38, -0.3], [-2.08, 0.31, 0.25], [-1.76, 0.25, 0.74], [-1.25, 0.2, 1.0], [-0.78, 0.16, 1.16], [-0.42, 0.2, 1.2], [-0.24, 0.36, 1.2]];
     var tip = new THREE.Group(); root.add(tip); // a plump leaf-shaped tip
@@ -513,7 +514,7 @@
     var neck = new BendyTube(14, 16, 5, function (u) { return 0.44 - 0.11 * Math.sin(u * Math.PI * 0.8); }, function (u, v, c) {
       var s = Math.sin(v * TAU); c.copy(CORAL).lerp(DEEP, smooth(0.2, 1, s) * 0.7);
       if (s < -0.1) c.lerp(CREAM, smooth(-0.1, -0.5, s) * (Math.sin(u * 46) > -0.5 ? 0.9 : 0.6));
-    });
+    }, 3);
     var neckMesh = mesh(neck.geo, skin); neckMesh.frustumCulled = false;
 
     /* back spikes ride on body, tail and neck */
@@ -537,6 +538,7 @@
       function bone(a, r) { a.forEach(function (v) { v[2] = 0.16 * Math.sin(v[0] * 2.6) - 0.045; }); wingB.add(tube(a, r, 10, 6), 0xb23a2a); }
       bone([[0, 0, 0], [0.1, 0.4, 0], [0.08, 0.72, 0]], 0.05); bone([[0.08, 0.72, 0], [0.5, 0.77, 0], [0.98, 0.62, 0]], 0.032);
       bone([[0.08, 0.72, 0], [0.45, 0.58, 0], [0.76, 0.3, 0]], 0.024); bone([[0.08, 0.72, 0], [0.32, 0.42, 0], [0.46, 0.08, 0]], 0.022);
+      var sown = seed; [[0.98, 0.62, 0.032], [0.76, 0.3, 0.024], [0.46, 0.08, 0.022]].forEach(function (v) { wingB.add(ball(v[2] * 1.12, 7, 5), 0xb23a2a, mat4(v[0], v[1], 0.16 * Math.sin(v[0] * 2.6) - 0.045)); }); seed = sown;
       wingB.add(ball(0.065, 8, 6), 0xb23a2a, mat4(0.08, 0.72, -0.01)); wingB.add(new THREE.ConeGeometry(0.04, 0.15, 6), 0xfff0d0, mat4(0.06, 0.82, 0, 0, 0, 0.2));
     })();
     var wg = wingB.geo(), wingL = new THREE.Group(), wingR = new THREE.Group();
@@ -546,31 +548,62 @@
 
     /* head: faces +z, origin in the middle of the skull */
     var head = new THREE.Group(); root.add(head);
-    var JAW = prim(0, -0.23, 0.4, 0.32, 0.13, 0.35, 0.05), faceP = [
+    var JAW = prim(0, -0.19, 0.4, 0.3, 0.185, 0.33, 0.12), PEACH = P2 ? new THREE.Color(2.15, 1.1, 0.56) : new THREE.Color(1.9, 1.2, 0.85), // over-bright on purpose: the chin only ever gets the dim light from the floor
+      faceP = [
       prim(0, 0.1, -0.02, 0.53, 0.46, 0.47, 0.1), prim(-0.3, -0.08, 0.2, 0.27, 0.25, 0.27, 0.16), prim(0.3, -0.08, 0.2, 0.27, 0.25, 0.27, 0.16),
       prim(0, -0.05, 0.5, 0.36, 0.215, 0.34, 0.16),
       prim(-0.17, 0.09, 0.71, 0.105, 0.085, 0.1, 0.09), prim(0.17, 0.09, 0.71, 0.105, 0.085, 0.1, 0.09),
       prim(-0.26, 0.4, 0.32, 0.19, 0.06, 0.1, 0.07, 0.35, -0.3, -0.1), prim(0.26, 0.4, 0.32, 0.19, 0.06, 0.1, 0.07, 0.35, 0.3, 0.1) // heavy grumpy brows
-    ], hs = sdfOf(faceP.concat([JAW])), upper = sdfOf(faceP);
-    var headGeo = clay(upper, function (x, y, z, nx, ny, nz, c) {
+    ], hs = sdfOf(faceP.concat([JAW])), skull = sdfOf(faceP);
+    // the mouth is one curve, a slight smile: the head ends just below it, the lower jaw is a cup that closes around the head from below
+    function lipY(x) { return -0.182 + 0.86 * Math.pow(Math.min(Math.abs(x), 0.42), 2.1) + 0.012 * Math.exp(-x * x * 150); }
+    function upper(x, y, z) { var w = Math.max(smooth(0.3, 0.38, Math.abs(x)), smooth(0.34, 0.2, z)), s = w < 1 ? skull(x, y, z) : 0; if (w > 0) s += (hs(x, y, z) - s) * w; return Math.max(s, lipY(x) - 0.05 - 0.5 * Math.max(smooth(0.42, 0.12, z), smooth(0.31, 0.38, Math.abs(x))) - y); }
+    function lower(x, y, z) { return Math.max(hs(x, y, z) + 0.022 - 0.036 * smooth(0.46, 0.34, Math.abs(x)) * smooth(0.1, 0.3, z), y - lipY(x) + 0.12 * smooth(0.335, 0.4, Math.abs(x))); }
+    function face(x, y, z, nx, ny, nz, c) {
       var ax = Math.abs(x);
       c.copy(CORAL).lerp(DEEP, 0.6 * smooth(0.2, 0.55, y) * smooth(0.45, 0.05, z));
       c.lerp(DEEP, 0.65 * smooth(0.37, 0.43, y) * smooth(0.2, 0.32, z));
-      c.lerp(CREAM, 0.42 * smooth(0.45, 0.72, z) * smooth(0.2, 0.05, y)); c.lerp(CREAM, 0.95 * smooth(-0.14, -0.2, y) * smooth(-0.1, 0.2, z)); if (z > 0.3) c.lerp(MAW, smooth(-0.86, -0.96, ny));
+      c.lerp(CREAM, 0.42 * smooth(0.45, 0.72, z) * smooth(0.2, 0.05, y)); c.lerp(PEACH, 0.95 * smooth(-0.1, -0.95, ny) * smooth(-0.08, -0.3, y) * smooth(-0.3, 0.6, z) * (1 - 0.45 * smooth(0.08, 0.34, ax)));
       c.lerp(BLUSH, 0.75 * smooth(0.2, 0.08, Math.hypot(ax - 0.45, y + 0.02, z - 0.33)));
       [[0.1, 0.17, 0.62], [0.03, 0.2, 0.54], [0.15, 0.21, 0.5]].forEach(function (s) { if (Math.hypot(ax - s[0], y - s[1], z - s[2]) < 0.034) c.lerp(DEEP, 0.7); });
-    }, [-0.72, -0.5, -0.62], [0.72, 0.68, 1.0], low ? 0.058 : 0.049);
+    }
+    var headGeo = clay(upper, function (x, y, z, nx, ny, nz, c) { face(x, y, z, nx, ny, nz, c); c.lerp(MAW, smooth(0.004, -0.02, y - lipY(x)) * smooth(0.35, 0.31, Math.abs(x)) * smooth(0.3, 0.4, z)); }, [-0.72, -0.5, -0.62], [0.72, 0.68, 1.0], low ? 0.058 : 0.049);
     var headM = rim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48 }), 0xffa060, 0.28); if (scaleN) { headM.normalMap = scaleN.clone(); headM.normalMap.repeat.set(1.7, 1.7); headM.normalScale.set(0.22, 0.22); }
     mesh(headGeo, headM, head);
     // lower jaw: its own piece, hinged below the ears, so Morgó can talk
     var jaw = new THREE.Group(), JY = -0.13, JZ = 0.08; jaw.position.set(0, JY, JZ); head.add(jaw);
-    var jawB = new Batch('keep'), jawGeo = clay(sdfOf([prim(0, -0.212, 0.385, 0.345, 0.15, 0.36, 0.05)]), function (x, y, z, nx, ny, nz, c) { c.copy(CREAM).lerp(MAW, smooth(0.3, 0.5, ny)); }, [-0.4, -0.42, -0.02], [0.4, -0.04, 0.82], low ? 0.06 : 0.05);
-    jawB.add(jawGeo, 0xffffff, mat4(0, -JY, -JZ)); jawB.add(ball(1, 12, 8), 0xe8636a, mat4(0, -0.118 - JY, 0.46 - JZ, 0, 0, 0, 0.15, 0.035, 0.2));
-    function onFace(x, y, lift) { var z = 1.1; while (hs(x, y, z) > 0 && z > -0.2) z -= 0.006; return new THREE.Vector3(x, y, z + (lift || 0)); }
+    var jawB = new Batch('keep'), jawGeo = clay(lower, function (x, y, z, nx, ny, nz, c) { slope(_v.set(x, y, z), _v); face(x, y, z, _v.x, _v.y, _v.z, c); c.lerp(MAW, smooth(0.45, 0.8, ny) * smooth(-0.03, -0.012, y - lipY(x)) * smooth(0.34, 0.29, Math.abs(x))); }, [-0.5, -0.46, -0.06], [0.5, 0.04, 0.92], low ? 0.054 : 0.048), jp = jawGeo.attributes.position, jn = jawGeo.attributes.normal;
+    jawB.add(ball(1, 12, 8), 0xe8636a, mat4(0, -0.165 - JY, 0.52 - JZ, 0, 0, 0, 0.17, 0.045, 0.19));
+    function onFace(x, y, lift) { var z = 1.1, d; while ((d = hs(x, y, z)) > 0 && z > -0.2) z -= Math.max(0.004, d * 0.5); return new THREE.Vector3(x, y, z + (lift || 0)); }
 
-    var hb = new Batch('keep'), mouth = [];
-    for (i = -10; i <= 10; i++) { var mx = i / 10 * 0.37, my = -0.185 + 0.125 * Math.pow(Math.abs(i / 10), 2.2) + 0.022 * Math.exp(-i * i / 5); mouth.push(onFace(mx, my, 0.0)); }
-    hb.add(tube(mouth, 0.0135, 44, 6), 0x54141a);
+    // a point on the closed face, lifted off along the surface normal
+    function onSkin(x, y, lift) {
+      var p = onFace(x, y); return p.addScaledVector(slope(p, new THREE.Vector3()), lift);
+    }
+    function slope(p, to) { var x = p.x, y = p.y, z = p.z, e = 0.02; return to.set(hs(x + e, y, z) - hs(x - e, y, z), hs(x, y + e, z) - hs(x, y - e, z), hs(x, y, z + e) - hs(x, y, z - e)).normalize(); }
+    function rope(pts, n, sides, r, tint) { // a tube with its own thickness (and colour) at every point
+      var c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, n, 1, sides), p = g.attributes.position, o = new THREE.Vector3(), col = [];
+      for (var k = 0; k < p.count; k++) {
+        var u = Math.floor(k / (sides + 1)) / n; c.getPointAt(u, o); var w = r(u, o);
+        p.setXYZ(k, o.x + (p.getX(k) - o.x) * w, o.y + (p.getY(k) - o.y) * w, o.z + (p.getZ(k) - o.z) * w); _col.set(0xffffff); if (tint) tint(u, _col); col.push(_col.r, _col.g, _col.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+    }
+    for (i = 0; i < jp.count; i++) if (jp.getY(i) < lipY(jp.getX(i)) - 0.004) { _v.set(jp.getX(i), jp.getY(i), jp.getZ(i)); slope(_v, _v); jn.setXYZ(i, _v.x, _v.y, _v.z); } // the cut must not show in the shading of the chin
+    var hb = new Batch('keep'), mouth = [], lip = [], FANGS = [[0.195, 0.148, 0.046], [-0.215, 0.085, 0.031]], sown;
+    sown = seed; for (i = -12; i <= 12; i++) { var mx = i / 12 * 0.385; mouth.push(onSkin(mx, lipY(mx) + 0.02 + 0.03 * Math.pow(Math.abs(i / 12), 12), 0.004)); if (Math.abs(i) < 12) lip.push(onSkin(mx, lipY(mx) - 0.009, 0.011)); }
+    hb.add(rope(mouth, 40, 6, function (u) { return 0.004 + 0.016 * Math.pow(Math.sin(Math.PI * u), 0.35); }), 0x54141a);
+    jawB.add(jawGeo, 0xffffff, mat4(0, -JY, -JZ));
+    // lower lip, swollen where a fang grows out of it
+    jawB.add(rope(lip, 36, 6, function (u, o) { var w = 0.004 + 0.02 * Math.pow(Math.sin(Math.PI * u), 0.35); FANGS.forEach(function (f) { var d = (o.x - f[0]) / f[2] / 1.4; w += f[2] * 0.52 * Math.exp(-d * d); }); return w; }), 0xdb5f3c, mat4(0, -JY, -JZ));
+    FANGS.forEach(function (f) { // the snaggle tooth and its little brother grow from the lower jaw and lie over the upper lip
+      var y = lipY(f[0]) - 0.004, q = [];
+      for (var k = 0; k <= 4; k++) q.push(onSkin(f[0] + Math.sign(f[0]) * f[1] * 0.18 * k * k / 16, y + f[1] * k / 4, f[2] * (0.05 + 0.5 * Math.sin(k / 4 * Math.PI) + 0.08 * k)));
+      var g = rope(q, 8, 9, function (u) { return f[2] * Math.pow(1 - u, 0.72) * (0.6 + 0.4 * smooth(0, 0.16, u) + 0.36 * u) + 0.0015; }, function (u, c) { c.setRGB(1.12, 1.04 + 0.03 * u, 0.8 + 0.16 * u); }), n = g.attributes.normal;
+      for (k = 0; k < n.count; k++) n.setXYZ(k, n.getX(k), n.getY(k) + 0.45, n.getZ(k) + 0.2); // catches the light from above, also when seen from below
+      jawB.add(g, 0xffffff, mat4(0, -JY, -JZ));
+    });
+    seed = sown; for (i = 0; i < 6; i++) rnd(); // the hall behind him is built from the same dice
     [-1, 1].forEach(function (s) {
       hb.add(ball(0.045, 10, 7), 0x4a1218, mat4(s * 0.175, 0.105, 0.795, 0.1, s * 0.35, s * 0.4, 1, 0.68, 0.45));                               // nostrils
       hb.add(tube([[s * 0.3, 0.38, -0.12], [s * 0.41, 0.6, -0.2], [s * 0.53, 0.75, -0.36], [s * 0.56, 0.8, -0.52]], 0.075, 12, 8), 0xffe6b8);  // horns
@@ -580,8 +613,9 @@
       var eg = new THREE.ShapeGeometry(es, 6), ep = eg.attributes.position; for (var k = 0; k < ep.count; k++) ep.setZ(k, 0.1 * Math.sin(ep.getX(k) * 5)); eg.computeVertexNormals();
       hb.add(eg, 0xffa04e, mat4(s * 0.47, 0.14, -0.08, 0, s > 0 ? 0.35 : Math.PI - 0.35, s > 0 ? -0.25 : -0.25));
       hb.add(tube([[0, 0.1, 0], [0.24, 0.19, 0.09], [0.5, 0.12, 0.06]], 0.028, 8, 6), 0xb23a2a, mat4(s * 0.47, 0.14, -0.08, 0, s > 0 ? 0.35 : Math.PI - 0.35, -0.25));
+      sown = seed; hb.add(ball(0.031, 7, 5), 0xb23a2a, mat4(s * 0.47, 0.14, -0.08, 0, s > 0 ? 0.35 : Math.PI - 0.35, -0.25).multiply(mat4(0.5, 0.12, 0.06))); seed = sown;
     });
-    var fp = onFace(0.2, -0.165, -0.012); jawB.add(new THREE.ConeGeometry(0.036, 0.105, 7), 0xfffaf0, mat4(fp.x, -0.115 - JY, fp.z + 0.034 - JZ, -0.08, 0, -0.1)); mesh(jawB.geo(), plain, jaw); // with the snaggle tooth
+    mesh(jawB.geo(), plain, jaw);
     mesh(hb.geo(), plain, head);
 
     /* eyes: ball, painted iris, lower lid, rotating upper lid */
@@ -599,7 +633,7 @@
     lidB.add(new THREE.SphereGeometry(ER * 1.1, 20, 8, 0, TAU, 0, Math.PI / 2), 0xcc4d28);
     var lash = []; for (i = 0; i <= 16; i++) { an = Math.PI * (0.04 + 0.92 * i / 16); lash.push([Math.cos(an) * ER * 1.11, 0, Math.sin(an) * ER * 1.11]); }
     lidB.add(tube(lash, 0.0145, 24, 6), 0x4a1218);
-    lowB.add(new THREE.SphereGeometry(ER * 1.07, 20, 8, 0, TAU, Math.PI / 2, Math.PI / 2), 0xcf5630, mat4(0, 0, 0, 0.3));
+    lowB.add(new THREE.SphereGeometry(ER * 1.07, 20, 8, 0, TAU, Math.PI / 2, Math.PI / 2), 0xee7048, mat4(0, 0, 0, 0.3));
     var lids = [], eyeballs = [], lidG = lidB.geo(), lowG = lowB.geo();
     [-1, 1].forEach(function (s) {
       var e = new THREE.Group(); e.position.set(s * 0.262, 0.185, 0.32); e.rotation.set(-0.06, s * 0.3, s * -0.05); head.add(e);
@@ -743,6 +777,7 @@
     var room = new THREE.Group(); room.name = 'room'; scene.add(room);
     var colliders = [];
     function solid(x, z, w, d) { colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 }); }
+    var later = { off: [], on: [], due: false }, POT = [23.36, 15.34]; // garden: the coins are laid out around the colliders in `off`; on the first step those in `on` take their place
 
     /* ---- materials */
     var stoneT = tex(grainCanvas(false), true), woodT = tex(grainCanvas(true), true), glowT = tex(glowCanvas());
@@ -871,7 +906,8 @@
     }
     // arch made of wedge stones, on plane F
     function voussoirs(F, cx, cy, r, n, w, d, col, squash) {
-      for (var k = 0; k < n; k++) { var a = Math.PI * (k + 0.5) / n, key = n % 2 && k === (n - 1) / 2; stone.add(slab(Math.PI * r / n * 0.97, w * (key ? 1.35 : 1), d * (key ? 1.35 : 1), 0.03), key ? STONE_L : col, F.clone().multiply(mat4(cx + Math.cos(a) * r, cy + Math.sin(a) * r * (squash || 1), 0, 0, 0, a - Math.PI / 2)), 0.1); }
+      var q = squash || 1; // a flattened arch: every wedge follows the curve and is cut to its own length
+      for (var k = 0; k < n; k++) { var a = Math.PI * (k + 0.5) / n, key = n % 2 && k === (n - 1) / 2; stone.add(slab(Math.PI * r / n * 0.97 * Math.hypot(Math.sin(a), Math.cos(a) * q), w * (key ? 1.35 : 1), d * (key ? 1.35 : 1), 0.03), key ? STONE_L : col, F.clone().multiply(mat4(cx + Math.cos(a) * r, cy + Math.sin(a) * r * q, 0, 0, 0, Math.atan2(Math.sin(a), Math.cos(a) * q) - Math.PI / 2)), 0.1); }
     }
     var PX = [-8.5, 8.5], PZ = [-6, 0, 6];
     if (!P2) {
@@ -898,15 +934,45 @@
     }
     /* ================================================================= THE GLASS GARDEN
        Marble, copper gone green, palms, water and afternoon sun: everything the first hall is not. */
-    var alive = null, rugC2 = null;
+    var alive = null, rugC2 = null, leafy = new Batch('keep'), mLeaf = null;
     function garden() {
       var k, a, i, VY = 4.2, VH = 6.4, COP = 0x4a9c86, COP_D = 0x2f7564, LEAF = [0x4f9a4a, 0x6fb455, 0x3f8048, 0x8cc763], BLOOM = [0xff7fae, 0xffd257, 0xffffff, 0xb58cff, 0xff8a5a, 0x7ac4ff];
-      // ---- a panorama that wraps the glass: hills, a lake, clouds
-      var sky = tex(canvas(1024, 512, function (g, W, H) {
-        var q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#4fa8dc'); q.addColorStop(0.5, '#93d0ee'); q.addColorStop(0.8, '#ffe9c4'); q.addColorStop(1, '#ffdca0'); g.fillStyle = q; g.fillRect(0, 0, W, H);
-        for (k = 0; k < 46; k++) { var x = rnd() * W, y = 60 + rnd() * 250, s = rr(14, 46); for (i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(x + (i - 2.5) * s * 0.6, y - Math.sin(i) * s * 0.16, s * 0.62, s * 0.3, 0, 0, TAU); g.fill(); } }
-        [['#9cc7d8', 372, 26], ['#79b39a', 408, 22], ['#5d9e6c', 446, 18], ['#477f4c', 482, 12]].forEach(function (h, n) { g.fillStyle = h[0]; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += 8) { var u = x / W * TAU; g.lineTo(x, h[1] - h[2] * Math.sin(u * (2 + n) + n) - h[2] * 0.5 * Math.sin(u * (5 + n * 2) + n * 2)); } g.lineTo(W, H); g.fill(); });
-      }), true); sky.wrapS = THREE.RepeatWrapping;
+      // ---- the country outside: one picture, looked up by the direction of view, so that all panes show the same distant hills.
+      // The horizon is at eye level (v = .34); above and below it the elevation is spread so that most of the picture is near the horizon.
+      var sky = tex(canvas(2048, 512, function (g, W, H) {
+        function Y(deg) { var t = deg / 90; return H * (1 - (0.34 + 0.66 * 3 * t / (t > 0 ? 1 + 2 * t : 1))); }
+        function wave(x, f, p) { return Math.sin(x / W * TAU * f + p); }
+        function ridge(col, f) { g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += 4) g.lineTo(x, Y(f(x))); g.lineTo(W, H); g.fill(); }
+        function round(x, f) { for (var o = -W; o <= W; o += W) { g.save(); g.translate(x + o, 0); f(); g.restore(); } } // things on the seam are drawn on both sides
+        var q = g.createLinearGradient(0, 0, 0, Y(0)); q.addColorStop(0, '#3f97d8'); q.addColorStop(0.45, '#66b6e6'); q.addColorStop(0.75, '#a8dbf0'); q.addColorStop(0.93, '#fbeccb'); q.addColorStop(1, '#ffe6b8'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+        for (k = 0; k < 15; k++) { // heaps of fair-weather cloud, flat below; drawn in degrees, because the picture is squeezed higher up
+          var e = 14 + 34 * Math.pow(rnd(), 1.4), s = rr(2.6, 6.4) * (0.8 + e / 60), cx = rnd() * W, puffs = [], KX = W / 180 / Math.cos(e * Math.PI / 180), KY = Y(e) - Y(e + 1);
+          for (i = 0; i < 11; i++) { var u = i < 7 ? (i - 3) / 3 : (i - 8.5) / 3.4; puffs.push([u * s * 1.6 + rr(-0.3, 0.3), i < 7 ? 0.1 * s : s * rr(0.3, 0.5) * (1 - u * u), s * (0.26 + 0.24 * (1 - u * u))]); }
+          round(cx, function () { g.save(); g.translate(0, Y(e)); g.scale(KX, KY); [['rgba(206,226,238,.9)', 0, 1], ['#f4f9fb', 0.13, 0.93], ['#fffdf4', 0.3, 0.68]].forEach(function (c) { puffs.forEach(function (p) { g.fillStyle = c[0]; g.beginPath(); g.ellipse(p[0] - s * c[1] * 0.3, -p[1] - s * c[1] * 0.3, p[2] * 1.25 * c[2], p[2] * 0.8 * c[2], 0, 0, TAU); g.fill(); }); }); g.restore(); });
+        }
+        ridge('#a9cfdf', function (x) { return 9.5 + 3.2 * wave(x, 3, 0.4) + 1.8 * wave(x, 7, 2) + 0.7 * wave(x, 17, 1); });
+        ridge('#8fc0c4', function (x) { return 6.4 + 2.4 * wave(x, 4, 2.6) + 1.3 * wave(x, 9, 0.5) + 0.4 * wave(x, 23, 1); });
+        ridge('#84b98f', function (x) { return 3.8 + 1.8 * wave(x, 3, 4.1) + 1.0 * wave(x, 8, 1.7); });
+        ridge('#6fab72', function (x) { return 1.5 + 1.4 * wave(x, 5, 0.9) + 0.6 * wave(x, 11, 3); });
+        // the lake: from the far shore down to the near one, with light lying on it
+        q = g.createLinearGradient(0, Y(-0.2), 0, Y(-7)); q.addColorStop(0, '#d9f0f2'); q.addColorStop(0.35, '#8fcfe2'); q.addColorStop(1, '#4e9dc4');
+        g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (var x = 0; x <= W; x += 4) g.lineTo(x, Y(-0.35 - 2.6 * smooth(0.1, 0.9, -wave(x, 2, 0.6)))); g.lineTo(W, H); g.fill();
+        for (k = 0; k < 150; k++) { g.fillStyle = k % 3 ? 'rgba(255,255,255,.28)' : 'rgba(60,130,120,.16)'; var ly = -0.8 - 6 * Math.pow(rnd(), 1.5); g.fillRect(rnd() * W, Y(ly), rr(12, 60), 1 + -ly * 0.4); }
+        // trees along the shores, near ones larger; then the meadow under the windows
+        function trees(n, deg, size, cols) { for (var t = 0; t < n; t++) { var tx = rnd() * W, ty = Y(deg(tx)) + size * 0.3, r = size * rr(0.6, 1.2), c = cols[t % cols.length], tall = rnd() < 0.3; round(tx, function () { g.fillStyle = c; g.beginPath(); if (tall) g.ellipse(0, ty - r * 1.2, r * 0.42, r * 1.6, 0, 0, TAU); else { g.arc(0, ty - r * 0.7, r, 0, TAU); g.arc(-r * 0.9, ty - r * 0.3, r * 0.65, 0, TAU); g.arc(r * 0.9, ty - r * 0.35, r * 0.7, 0, TAU); } g.fill(); if (!tall) { g.fillStyle = 'rgba(255,250,190,.16)'; g.beginPath(); g.arc(-r * 0.25, ty - r * 0.95, r * 0.55, 0, TAU); g.fill(); } }); } }
+        trees(110, function (x) { return -0.2 - 2.6 * smooth(0.1, 0.9, -wave(x, 2, 0.6)); }, 5, ['#4f9160', '#5b9d66', '#438457']);
+        var near = function (x) { return -5.2 + 1.5 * wave(x, 3, 1.2) + 0.7 * wave(x, 7, 0.3); };
+        trees(34, function (x) { return near(x) - 0.2; }, 17, ['#4c8f4a', '#3f8048', '#5fa550']); ridge('#7dbb5c', near); ridge('#6bab50', function (x) { return -8.5 + 1.1 * wave(x, 4, 3) + 0.5 * wave(x, 9, 1); }); ridge('#5d9c48', function (x) { return -12 + 0.8 * wave(x, 5, 0.7); });
+        for (k = 0; k < 420; k++) { var md = -6.5 - 8.5 * rnd(), r1 = 0.8 - md * 0.13; g.fillStyle = ['#ffffff', '#ffe27a', '#ffb0cc', '#8cc763', '#4f8f42', '#8cc763'][k % 6]; g.beginPath(); g.ellipse(rnd() * W, Y(md), r1 * 1.4, r1, 0, 0, TAU); g.fill(); }
+      })); sky.wrapS = THREE.RepeatWrapping; sky.wrapT = THREE.ClampToEdgeWrapping; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter;
+      var outside = new THREE.MeshBasicMaterial({ map: sky, color: new THREE.Color(1.12, 1.12, 1.1), fog: false, side: THREE.DoubleSide });
+      outside.onBeforeCompile = function (sh) {
+        sh.vertexShader = 'varying vec3 vOut;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvOut = (modelMatrix * vec4(transformed, 1.0)).xyz - cameraPosition;');
+        sh.fragmentShader = 'varying vec3 vOut;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'vec3 dir = normalize(vOut); float el = asin(clamp(dir.y, -1.0, 1.0)) / 1.5707963;\n' +
+          'diffuseColor *= texture2D(map, vec2(atan(dir.x, -dir.z) / 3.14159265, clamp(0.34 + 1.98 * el / (1.0 + 2.0 * max(el, 0.0)), 0.003, 0.997)));\n' +
+          'float sn = max(dot(dir, vec3(-0.281, 0.812, 0.512)), 0.0); diffuseColor.rgb += vec3(1.0, 0.80, 0.42) * (0.10 * pow(sn, 8.0) + 0.30 * pow(sn, 50.0) + 0.7 * smoothstep(0.9950, 0.9992, sn));'); // the sun stands where the light comes from
+      };
+      outside.customProgramCacheKey = function () { return 'outside'; };
       var glassB = new Batch('keep');
       (function () { // the vault, seen from inside
         var nz = 8, na = 20, p = [], n = [], u = [], ix = []; for (var b = 0; b <= na; b++) for (var c = 0; c <= nz; c++) { var t = b / na * Math.PI, z = -HZ + c / nz * HZ * 2; p.push(Math.cos(t) * HX, VY + Math.sin(t) * VH, z); n.push(-Math.cos(t), -Math.sin(t), 0); u.push((b * 2 < na ? c / nz : 1.5 - c / nz) * 1.3, Math.sin(t)); }
@@ -915,7 +981,7 @@
         [-1, 1].forEach(function (s) { var h = new THREE.Shape(); h.moveTo(-HX, 0); h.lineTo(HX, 0); h.absellipse(0, 0, HX, VH, 0, Math.PI); var q = new THREE.ShapeGeometry(h, 24), P = q.attributes.position, U = q.attributes.uv; for (k = 0; k < P.count; k++) U.setXY(k, P.getX(k) / HX * 0.9 + s, P.getY(k) / VH); glassB.add(q, 0xffffff, mat4(0, VY, s * HZ, 0, s > 0 ? Math.PI : 0, 0)); });
         // tall windows in the north wall, either side of Morgó
         [-20, -15.6, -11.2, -6.8, 6.8, 11.2, 15.6, 20].forEach(function (x) { var h = new THREE.Shape(); h.moveTo(-1.3, 0); h.lineTo(1.3, 0); h.lineTo(1.3, 1.5); h.absellipse(0, 1.5, 1.3, 1.1, 0, Math.PI); var q = new THREE.ShapeGeometry(h, 12), P = q.attributes.position, U = q.attributes.uv; for (k = 0; k < P.count; k++) U.setXY(k, (x + P.getX(k)) / HX * 0.9, P.getY(k) / 2.6 * 0.42); glassB.add(q, 0xffffff, mat4(x, 1.25, -HZ + 0.03)); var F = mat4(x, 1.25, -HZ); voussoirs(F, 0, 1.5, 1.42, 9, 0.24, 0.26, STONE_L, 0.86); [-1, 1].forEach(function (s) { for (var b = 0; b < 4; b++) stone.add(slab(0.24, 0.4, 0.24, 0.04), b % 2 ? STONE : STONE_L, F.clone().multiply(mat4(s * 1.42, 0.2 + b * 0.41, 0)), 0.08); }); stone.add(cbox(3.2, 0.16, 0.42, 0.04), STONE_L, F.clone().multiply(mat4(0, -0.06, 0.1))); metal.add(cbox(0.07, 2.55, 0.07, 0.01), COP, F.clone().multiply(mat4(0, 1.3, 0.05))); metal.add(cbox(2.6, 0.07, 0.07, 0.01), COP, F.clone().multiply(mat4(0, 1.45, 0.05))); });
-        var gm = add(new THREE.Mesh(glassB.geo(), new THREE.MeshBasicMaterial({ map: sky, color: new THREE.Color(1.12, 1.12, 1.1), vertexColors: true, fog: false, side: THREE.DoubleSide }))); gm.renderOrder = 4; gm.frustumCulled = false;
+        var gm = add(new THREE.Mesh(glassB.geo(), outside)); gm.renderOrder = 4; gm.frustumCulled = false;
       })();
       // ---- ribs and bars
       function rib(z, r) { var p = []; for (k = 0; k <= 12; k++) { a = k / 12 * Math.PI; p.push([Math.cos(a) * (HX - 0.1), VY + Math.sin(a) * (VH - 0.1), z]); } metal.add(tube(p, r, low ? 22 : 40, low ? 4 : 6), COP); }
@@ -928,7 +994,39 @@
         (w[1] === HZ ? [[-L / 2, -D0, 0, VY], [D0, L / 2, 0, VY], [-D0, D0, DOOR.top, VY]] : [[-L / 2, L / 2, 0, VY]]).forEach(function (q) { var W = q[1] - q[0], g = new THREE.PlaneGeometry(W, q[3] - q[2], Math.max(1, Math.round(W / (low ? 2 : 1))), 4).translate((q[0] + q[1]) / 2, (q[2] + q[3]) / 2, 0), P = g.attributes.position, c = []; for (k = 0; k < P.count; k++) { var y = P.getY(k) / VY, s = 0.74 + 0.26 * smooth(0, 0.3, y); c.push(s, s, s * 0.98); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); wall.add(g, 0xffffff, F); });
         var n = Math.round(L / 2); for (k = 0; k < n; k++) { var x = -L / 2 + (k + 0.5) * L / n; if (w[1] !== HZ || Math.abs(x) > 2) on(slab(L / n - 0.02, 0.36, 0.2, 0.05), STONE_D, x, 0.18, 0.05, 0.06); on(slab(L / n - 0.015, 0.2, 0.34, 0.06), STONE_L, x, VY, 0.08, 0.05); on(slab(L / n - 0.015, 0.12, 0.24, 0.04), STONE, x, VY - 0.18, 0.06, 0.05); }
       });
-      // ---- plants
+      // ---- plants. One picture holds sprigs, ivy, grass, flowers and a butterfly's wing; everything leafy is cut out of it as flat cards
+      var AW = 1024, AH2 = 512, TINT = [0xffffff, 0xe2f2c8, 0xcfe8cf, 0xf6ffd8], CELL = [[0, 0, 256, 256], [256, 0, 256, 256], [512, 0, 256, 256], [768, 0, 256, 256], [768, 256, 256, 256], [512, 256, 256, 256]]; for (k = 0; k < 8; k++) CELL.push([(k % 4) * 128, 256 + (k >> 2) * 128, 128, 128]);
+      var atlas = (function () {
+        var c = canvas(AW, AH2, function (g) {
+          function at(n, f) { var q = CELL[n]; g.save(); g.beginPath(); g.rect(q[0] + 2, q[1] + 2, q[2] - 4, q[3] - 4); g.clip(); g.translate(q[0], q[1]); f(q[2]); g.restore(); }
+          function leaf(x, y, l, w, a, c1, c2) { g.save(); g.translate(x, y); g.rotate(a); var q = g.createLinearGradient(0, 0, 0, -l); q.addColorStop(0, c1); q.addColorStop(1, c2); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -l * 0.25, w * 0.8, -l * 0.7, 0, -l); g.bezierCurveTo(-w * 0.8, -l * 0.7, -w, -l * 0.25, 0, 0); g.fill(); g.fillStyle = 'rgba(0,30,10,.13)'; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -l * 0.25, w * 0.8, -l * 0.7, 0, -l); g.fill(); g.strokeStyle = 'rgba(235,255,190,.5)'; g.lineWidth = Math.max(1.5, w * 0.1); g.beginPath(); g.moveTo(0, -l * 0.05); g.lineTo(0, -l * 0.85); g.stroke(); g.restore(); }
+          function ivy(x, y, s, a, c1, c2) { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); var q = g.createLinearGradient(0, 0, 0, -1); q.addColorStop(0, c1); q.addColorStop(1, c2); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(0.3, 0.12, 0.52, -0.08); g.quadraticCurveTo(0.42, -0.3, 0.36, -0.36); g.quadraticCurveTo(0.44, -0.5, 0.5, -0.6); g.quadraticCurveTo(0.26, -0.62, 0.2, -0.64); g.quadraticCurveTo(0.12, -0.86, 0, -1); g.quadraticCurveTo(-0.12, -0.86, -0.2, -0.64); g.quadraticCurveTo(-0.26, -0.62, -0.5, -0.6); g.quadraticCurveTo(-0.44, -0.5, -0.36, -0.36); g.quadraticCurveTo(-0.42, -0.3, -0.52, -0.08); g.quadraticCurveTo(-0.3, 0.12, 0, 0); g.fill(); g.strokeStyle = 'rgba(225,250,190,.55)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -0.8); g.moveTo(0, -0.08); g.lineTo(0.34, -0.14); g.moveTo(0, -0.08); g.lineTo(-0.34, -0.14); g.moveTo(0, -0.3); g.lineTo(0.32, -0.52); g.moveTo(0, -0.3); g.lineTo(-0.32, -0.52); g.stroke(); g.restore(); }
+          function flower(x, y, r, n, w, col, tip, eye) { for (var p = 0; p < n; p++) { g.save(); g.translate(x, y); g.rotate(p / n * TAU); var q = g.createLinearGradient(0, 0, 0, -r); q.addColorStop(0.15, col); q.addColorStop(1, tip); g.fillStyle = q; g.beginPath(); g.ellipse(0, -r * 0.58, r * w, r * 0.42, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(70,20,50,.22)'; g.lineWidth = r * 0.03; g.stroke(); g.restore(); } g.fillStyle = eye[0]; g.beginPath(); g.arc(x, y, r * 0.27, 0, TAU); g.fill(); g.fillStyle = eye[1]; g.beginPath(); g.arc(x, y, r * 0.15, 0, TAU); g.fill(); }
+          var n, u;
+          at(0, function () { for (n = 0; n < 30; n++) { u = n / 29; var sd = n % 2 ? 1 : -1, an = sd * (1.35 - 1.3 * u) + rr(-0.12, 0.12); leaf(128 + sd * rr(0, 62) * (1 - u * 0.5), 250 - u * 26, rr(120, 165) + 62 * (1 - Math.abs(an) / 1.5), rr(26, 36), an, ['#1f5a2e', '#2f7a3a', '#3a8a40'][Math.min(2, u * 3 | 0)], ['#3c8a40', '#62ad4e', '#93cf62'][Math.min(2, u * 3 | 0)]); } });
+          at(1, function () { for (n = 0; n < 150; n++) { u = n / 149; var an = rr(-1.5, 1.5), d = Math.pow(rnd(), 0.6) * 200, bx = 128 + Math.sin(an) * d * 0.58, by = 246 - Math.cos(an) * d; leaf(bx, by, rr(32, 48), rr(12, 17), an * 0.8 + rr(-0.7, 0.7), ['#1d5230', '#2c7038', '#478f3e'][Math.min(2, u * 3 | 0)], ['#2f7a3c', '#57a04a', '#a5d46a'][Math.min(2, u * 3 | 0)]); } });
+          at(2, function () { g.strokeStyle = '#5a4526'; g.lineWidth = 5; g.beginPath(); g.moveTo(128, 256); g.bezierCurveTo(90, 170, 170, 100, 122, 24); g.stroke(); for (n = 0; n < 11; n++) { u = n / 10; ivy(128 + (n % 2 ? 1 : -1) * rr(18, 56) * (1 - u * 0.4), 236 - u * 168, rr(74, 96) * (1 - u * 0.25), (n % 2 ? 1 : -1) * rr(0.3, 1.1), ['#1f5a30', '#2f7436'][n % 2], ['#4d9a45', '#82bb50'][n * 7 % 2]); } });
+          at(3, function () { for (n = 0; n < 34; n++) { u = n / 33; var bx = 128 + rr(-78, 78), a2 = (bx - 128) / 78 * 0.55 + rr(-0.25, 0.25); leaf(bx, 254, rr(110, 235) * (1 - Math.abs(a2) * 0.35), rr(9, 14), a2, u < 0.5 ? '#3f8a3c' : '#58a044', u < 0.5 ? '#79b850' : '#b6dc70'); } });
+          at(4, function () { g.strokeStyle = '#4a6a30'; g.lineWidth = 6; g.beginPath(); g.moveTo(128, 0); g.bezierCurveTo(150, 80, 106, 170, 128, 256); g.stroke(); for (n = 0; n < 15; n++) { u = n / 14; ivy(128 + (n % 2 ? 1 : -1) * rr(12, 44), 14 + u * 204, rr(56, 78), Math.PI + (n % 2 ? -1 : 1) * rr(0.4, 1.2), '#2f7a3a', ['#6cb14c', '#9acb5c'][n % 2]); } for (n = 0; n < 4; n++) flower(80 + n % 2 * 96, 50 + n * 52, 24, 5, 0.4, '#ff9fc4', '#ffe0ec', ['#ffd257', '#f0a030']); });
+          at(5, function () { // the right wing, seen from above: body on the left, head up; white takes the colour of each butterfly
+            function wing(col, w) { g.fillStyle = col; g.strokeStyle = col; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); g.moveTo(6, 108); g.bezierCurveTo(60, 20, 170, 4, 232, 22); g.bezierCurveTo(250, 60, 214, 120, 150, 140); g.bezierCurveTo(100, 150, 40, 140, 6, 108); g.fill(); if (w) g.stroke(); g.beginPath(); g.moveTo(6, 116); g.bezierCurveTo(60, 128, 140, 140, 176, 156); g.bezierCurveTo(196, 200, 150, 236, 112, 232); g.bezierCurveTo(70, 236, 30, 170, 6, 116); g.fill(); if (w) g.stroke(); }
+            wing('#3a2620', 14); wing('#ffffff', 0); g.save(); g.translate(20, 22); g.scale(0.78, 0.78); wing('#c9b9a8', 0); g.translate(14, 14); g.scale(0.8, 0.8); wing('#ffffff', 0); g.restore();
+            g.strokeStyle = 'rgba(58,38,32,.75)'; g.lineWidth = 4; [[214, 50], [190, 96], [150, 128], [150, 196], [108, 214]].forEach(function (p) { g.beginPath(); g.moveTo(8, 112); g.quadraticCurveTo(p[0] * 0.5, p[1] * 0.5 + 50, p[0], p[1]); g.stroke(); }); g.fillStyle = '#3a2620'; g.beginPath(); g.moveTo(236, 18); g.quadraticCurveTo(190, 14, 172, 24); g.quadraticCurveTo(214, 60, 214, 100); g.quadraticCurveTo(246, 60, 236, 18); g.fill(); g.fillStyle = '#fff6e0'; [[212, 38, 7], [224, 60, 5], [160, 206, 7], [136, 220, 5]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); });
+            g.strokeStyle = '#3a2620'; g.lineWidth = 6; g.beginPath(); g.moveTo(3, 70); g.quadraticCurveTo(8, 30, 34, 12); g.stroke(); g.beginPath(); g.arc(35, 12, 6, 0, TAU); g.fillStyle = '#3a2620'; g.fill(); g.fillRect(2, 236, 18, 18); });
+          [['#ffffff', '#f4f0ff', 9, 0.2, ['#f7b733', '#e08a1e']], ['#ff7fb0', '#ffc4dc', 6, 0.33, ['#ffe08a', '#e8a030']], ['#ffcf3f', '#fff0a0', 8, 0.24, ['#a8571e', '#6e3412']], ['#a87bf0', '#e0ccff', 5, 0.42, ['#fff3b0', '#f0b030']], ['#ff8a4a', '#ffd0a0', 7, 0.28, ['#7a2f1c', '#4a1a10']], ['#58a8f0', '#cfeaff', 5, 0.4, ['#fff6c8', '#ffc83a']], ['#ff5f6d', '#ffa8a0', 6, 0.36, ['#4a2020', '#ffd257']], ['#ffffff', '#ffd6e6', 5, 0.44, ['#ffd257', '#f09a2a']]].forEach(function (f, n) { at(6 + n, function () { flower(64, 64, 59, f[2], f[3], f[0], f[1], f[4]); }); });
+        });
+        // the empty part of the picture gets the colour of its surroundings: no dark seams around the leaves
+        var im = c.getContext('2d').getImageData(0, 0, AW, AH2), d = im.data; for (var y = 0; y < AH2; y++) for (var x = 0; x < AW; x++) { var o = (y * AW + x) * 4; if (d[o + 3] < 8) { var w = y > 255 && x < 512 ? [240, 200, 200] : y > 255 && x < 768 ? [80, 60, 50] : [70, 130, 66]; d[o] = w[0]; d[o + 1] = w[1]; d[o + 2] = w[2]; d[o + 3] = 0; } }
+        var t = new THREE.DataTexture(new Uint8Array(d.buffer), AW, AH2); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+      })();
+      mLeaf = baked(std({ map: atlas, vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.9 }));
+      mLeaf.userData.leaf = true; (function (first) { // a leaf seen from behind is as bright as from the front
+        mLeaf.onBeforeCompile = function (sh) { first(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; mLeaf.customProgramCacheKey = function () { return 'bakedLeaf'; };
+      })(mLeaf.onBeforeCompile);
+      var cardG = CELL.map(function (q) { var c = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), U = c.attributes.uv; for (var n = 0; n < 4; n++) U.setXY(n, (q[0] + 2 + U.getX(n) * (q[2] - 4)) / AW, (q[1] + 2 + (1 - U.getY(n)) * (q[3] - 4)) / AH2); return c; });
+      // a card standing on (x, y, z), facing `yaw`, its top leaning forward by `tilt`. Lit like the surface of a round bush, not like a board
+      function card(n, x, y, z, yaw, tilt, w, h, col, roll, up) { leafy.add(cardG[n], col, mat4(x, y, z, tilt, yaw, roll || 0, w, h, 1), 0.08); var N = leafy.n, o = N.length - 12, U = up === undefined ? 1 : up, l = Math.hypot(1, U); for (var e = 0; e < 4; e++) { N[o + e * 3] = Math.sin(yaw) / l; N[o + e * 3 + 1] = U / l; N[o + e * 3 + 2] = Math.cos(yaw) / l; } }
+      function bloom(n, x, y, z, yaw, tilt, s) { card(6 + n % 8, x, y, z, yaw, tilt, s, s, 0xffffff, 0, 1.4); }
       function leafCard(b, m, w, l, bend, col) { // a leaf folded along its spine, drooping towards the tip
         var p = [], c = [], ix = [], N = 4; _col.set(col); for (k = 0; k <= N; k++) { var u = k / N, y = Math.sin(u * bend) * l * 0.6, z = u * l * (1 - 0.22 * u * bend / 2), q = w * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.9)), d = -u * u * bend * l * 0.34, sh = 0.7 + 0.45 * u; p.push(-q, y + d - q * 0.35, z, 0, y + d, z, q, y + d - q * 0.35, z); for (i = 0; i < 3; i++) c.push(sh * (i === 1 ? 0.86 : 1), sh, sh * 0.9); if (k) { var o = (k - 1) * 3; ix.push(o, o + 1, o + 3, o + 1, o + 4, o + 3, o + 1, o + 2, o + 4, o + 2, o + 5, o + 4); } }
         var g = new THREE.BufferGeometry(), un = []; for (k = 0; k < p.length / 3; k++) un.push(0, 0); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(un, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); b.add(g, col, m);
@@ -938,18 +1036,42 @@
         cloth.add(ball(0.62, 9, 5), 0x5a4030, mat4(x, 0.72, z, 0, 0, 0, 1, 0.16, 1)); var lean = rr(-0.5, 0.5), dir = rnd() * TAU, X = x, Z = z, seg = 7;
         for (q = 0; q < seg; q++) { var u = q / seg, nx = x + Math.sin(dir) * lean * u * u, nz = z + Math.cos(dir) * lean * u * u; wood.add(cyl(0.2 - u * 0.07, 0.15 - u * 0.05, h / seg + 0.05, 7), q % 2 ? 0xc29a6c : 0xa8804f, mat4(nx, 0.75 + (q + 0.5) * h / seg, nz, 0, q)); X = nx; Z = nz; }
         var top = 0.75 + h; for (q = 0; q < 11; q++) leafCard(cloth, mat4(X, top, Z, 0, q * 2.4, 0).multiply(mat4(0, 0, 0, -0.55 + (q % 3) * 0.22)), 0.26, rr(1.9, 2.6), rr(1.2, 1.7), LEAF[q % 4]); for (q = 0; q < 3; q++) wood.add(ball(0.12, 7, 5), 0x7a4a28, mat4(X + Math.sin(q * 2.1) * 0.18, top - 0.12, Z + Math.cos(q * 2.1) * 0.18));
-        for (q = 0; q < 5; q++) { a = q * 1.3 + x; cloth.add(new THREE.OctahedronGeometry(0.09, 0), BLOOM[(q + (x > 0 ? 2 : 0)) % 6], mat4(x + Math.sin(a) * 0.5, 0.86, z + Math.cos(a) * 0.5, q, q, 0)); }
+        for (q = 0; q < 7; q++) { a = q * TAU / 7 + x; card(q % 2, x + Math.sin(a) * 0.36, 0.7, z + Math.cos(a) * 0.36, a, 0.45, 0.52, 0.36, TINT[q % 4]); }
+        for (q = 0; q < 6; q++) { a = q * TAU / 6 + x + 0.4; bloom((q % 2 ? 2 : 5) + (x > 0 ? 1 : 0), x + Math.sin(a) * 0.56, 0.86 + 0.06 * (q % 3), z + Math.cos(a) * 0.56, a, -0.6, 0.17); }
       }
       [[-9.5, -7.5], [9.5, -7.5], [-9.5, 6.5], [9.5, 6.5], [-16.8, -10.5], [16.8, -10.5], [-16.8, 0], [16.8, 0], [-16.8, 9], [16.8, 9]].forEach(function (p, n) { palm(p[0], p[1], [3.9, 4.6, 3.4][n % 3]); });
-      function bush(x, z, s, n) { cloth.add(new THREE.IcosahedronGeometry(0.5 * s, 1), LEAF[n % 4], mat4(x, 0.32 * s, z, n, n, 0, 1, 0.85, 0.9), 0.1); for (var q = 0; q < 6; q++) { a = q * 2.4 + n; cloth.add(new THREE.OctahedronGeometry(0.075 * s, 0), BLOOM[(n + (q % 2)) % 6], mat4(x + Math.sin(a) * 0.36 * s, (0.42 + 0.3 * (q % 3) / 2) * s, z + Math.cos(a) * 0.36 * s, q, q, 0)); } }
+      // a stone trough along a wall: soil, a low dark cushion of leaves, three rows of sprigs and some flowers, all inside the stone. F: its middle on the floor, +z into the hall
+      function bed(F, L, D, H, n) {
+        stone.add(cbox(L, H, D, 0.05), STONE_L, F.clone().multiply(mat4(0, H / 2, 0))); stone.add(new THREE.PlaneGeometry(L - 0.16, D - 0.16).rotateX(-Math.PI / 2), 0x5a4030, F.clone().multiply(mat4(0, H + 0.004, 0)));
+        cloth.add(new THREE.SphereGeometry(1, 8, 3, 0, TAU, 0, Math.PI / 2), 0x2c6a34, F.clone().multiply(mat4(0, H, -D * 0.1, 0, 0, 0, L * 0.43, 0.27, D * 0.27)));
+        var yaw = Math.atan2(F.elements[8], F.elements[10]), m = Math.round(L * 4), p = new THREE.Vector3(), r, q, x;
+        for (r = 0; r < 3; r++) for (q = 0; q < m; q++) { x = ((q + 0.5) / m - 0.5) * (L - 0.42) + rr(-0.05, 0.05); p.set(x, H - 0.03, [-0.2, 0.04, 0.2][r] * D).applyMatrix4(F); card((q + r + n) % 3 === 1 ? 1 : 0, p.x, p.y, p.z, yaw + x / L * 1.5 + rr(-0.3, 0.3), [-0.05, 0.15, 0.4][r], rr(0.44, 0.56), [0.5, 0.42, 0.3][r] * rr(0.88, 1.08), TINT[(q + r * 2 + n) % 4]); }
+        [-1, 1].forEach(function (s) { p.set(s * (L / 2 - 0.2), H - 0.03, 0).applyMatrix4(F); card(1, p.x, p.y, p.z, yaw + s * 1.4, 0.2, D * 0.62, 0.32, TINT[n % 4]); });
+        m = Math.round(L * 3); for (q = 0; q < m; q++) { x = ((q + 0.5) / m - 0.5) * (L - 0.34); p.set(x, H + [0.22, 0.32, 0.12][(q + n) % 3], [0.3, 0.16, 0.42][(q + n) % 3] * D).applyMatrix4(F); bloom(n * 3 + (q % 2) * 2, p.x, p.y, p.z, yaw + x / L * 0.9, -0.35, rr(0.13, 0.17)); }
+      }
       // beds between the shelves and along the north wall
-      for (k = 0; k < NS - 1; k++) [-1, 1].forEach(function (s) { var z = (SHELF_Z[k] + SHELF_Z[k + 1]) / 2, x = s * (HX - 0.42); stone.add(cbox(0.72, 0.3, 1.3, 0.05), STONE_L, mat4(x, 0.15, z)); bush(x, z - 0.3, 0.95, i = i + 1); bush(x, z + 0.32, 0.8, i = i + 1); });
-      [-1, 1].forEach(function (s) { [6.4, 9.2, 12, 14.8, 17.6].forEach(function (x) { stone.add(cbox(2.5, 0.34, 0.8, 0.05), STONE_L, mat4(s * x, 0.17, -HZ + 0.5)); for (var q = -1; q < 2; q++) bush(s * x + q * 0.78, -HZ + 0.5, 1 + 0.12 * (q & 1), i = i + 1); }); solid(s * 12, -HZ + 0.45, 14, 0.9); });
-      [[-21.6, -13.4], [21.6, -13.4], [21.8, HZ - 1.2], [-21.9, HZ - 1.2]].forEach(function (p, n) { stone.add(lathe([[0.3, 0], [0.42, 0.1], [0.5, 0.42], [0.56, 0.5], [0.44, 0.5], [0.001, 0.46]], 10), n % 2 ? 0xc87048 : 0x4a8fb0, mat4(p[0], 0, p[1])); for (var q = 0; q < 9; q++) leafCard(cloth, mat4(p[0], 0.45, p[1], 0, q * 2.4, 0).multiply(mat4(0, 0, 0, -0.9 + (q % 3) * 0.2)), 0.16, rr(1, 1.5), 1.2, LEAF[(q + n) % 4]); solid(p[0], p[1], 0.9, 0.9); });
-      // vines trailing from the ribs
-      for (k = 0; k < (low ? 14 : 24); k++) { a = rr(0.12, 0.88) * Math.PI; var vx = Math.cos(a) * (HX - 0.3), vy = VY + Math.sin(a) * (VH - 0.2), vz = -HZ + 0.1 + (k % 8 + 0.5 + (k % 2) * 0.5) * (HZ * 2 - 0.2) / 8, vl = rr(1.2, 2.6), nl = low ? 9 : 14; if (Math.abs(vx) < 3) vx += 6; for (var q = 0; q < nl; q++) { var u = q / nl; cloth.add(new THREE.OctahedronGeometry(0.13, 0), LEAF[(q + k) % 4], mat4(vx + 0.1 * Math.sin(q * 1.9 + k), vy - u * vl, vz + 0.1 * Math.cos(q * 2.3), 0.4, q * 1.7, 0, 1.2, 0.35, 0.8)); if (q % 5 === 4) cloth.add(new THREE.OctahedronGeometry(0.08, 0), BLOOM[k % 6], mat4(vx, vy - u * vl, vz + 0.12)); } }
-      // Morgó's sunny hillock
-      cloth.add(ball(1, 26, 9), 0x6fae50, mat4(0, 0, -HZ + 2, 0, 0, 0, 4.2, 0.62, 1.75)); for (k = 0; k < 26; k++) { a = k * 2.4; var hr = 0.62 + 0.36 * ((k * 7) % 10) / 10; cloth.add(new THREE.OctahedronGeometry(0.07, 0), BLOOM[k % 6], mat4(Math.sin(a) * 4.1 * hr, 0.62 * Math.sqrt(1 - hr * hr) + 0.05, -HZ + 2 + Math.cos(a) * 1.72 * hr, k, k, 0)); }
+      for (k = 0; k < NS - 1; k++) [-1, 1].forEach(function (s) { bed(mat4(s * (HX - 0.4), 0, (SHELF_Z[k] + SHELF_Z[k + 1]) / 2, 0, -s * Math.PI / 2), 1.36, 0.7, 0.3, k + (s > 0 ? 5 : 0)); });
+      [-1, 1].forEach(function (s) { [6.4, 9.2, 12, 14.8, 17.6].forEach(function (x, n) { bed(mat4(s * x, 0, -HZ + 0.5), 2.5, 0.8, 0.34, n + (s > 0 ? 3 : 0)); }); solid(s * 12, -HZ + 0.45, 14, 0.9); });
+      // a potted plant and ivy in every corner. The coins still keep clear of where the pots used to stand
+      [[-21.6, -13.4], [21.6, -13.4], [21.8, HZ - 1.2], [-21.9, HZ - 1.2]].forEach(function (p, n) {
+        solid(p[0], p[1], 0.9, 0.9); later.off.push(colliders[colliders.length - 1]); var sx = p[0] < 0 ? -1 : 1, sz = p[1] < 0 ? -1 : 1, x = sx * POT[0], z = sz * POT[1], out = Math.atan2(-sx, -sz), q;
+        stone.add(lathe([[0.3, 0], [0.42, 0.1], [0.5, 0.42], [0.56, 0.5], [0.44, 0.5], [0.001, 0.46]].map(function (v) { return [v[0] * 0.76, v[1] * 0.86]; }), 12), n % 2 ? 0xc87048 : 0x4a8fb0, mat4(x, 0, z));
+        for (q = 0; q < 10; q++) { a = out + (q - 4.5) * 0.36 * (q % 2 ? 1 : -1); leafCard(cloth, mat4(x, 0.38, z, 0, a, 0).multiply(mat4(0, 0, 0, -1.28 + (q % 3) * 0.13)), 0.13, rr(0.95, 1.4), 0.55, LEAF[(q + n) % 4]); }
+        for (q = 0; q < 5; q++) { a = out + (q - 2) * 0.75; card(1, x + Math.sin(a) * 0.17, 0.36, z + Math.cos(a) * 0.17, a, 0.3, 0.36, 0.26, TINT[q % 4]); }
+        // one stem up each wall, rooted in the floor behind the pot and thinning out below the moulding
+        [[0.42, 0.62, 0.3, 0.72, 0.5, 3.75, 0], [0.5, 0.95, 0.6, 1.25, 0.85, 3.3, 1]].forEach(function (v) {
+          var pts = [], j; for (j = 0; j < 5; j++) { var d = v[j], y = j / 4 * v[5]; pts.push(new THREE.Vector3(v[6] ? sx * (HX - d) : sx * (HX - 0.05), y, v[6] ? sz * (HZ - 0.05) : sz * (HZ - d))); }
+          var cv = new THREE.CatmullRomCurve3(pts), w = v[6] ? (sz < 0 ? 0 : Math.PI) : -sx * Math.PI / 2, N = 24, P = new THREE.Vector3(); wood.add(new THREE.TubeGeometry(cv, 12, 0.02, 3), 0x5a4526);
+          for (j = 0; j < N; j++) { var u = (j + 0.4) / N, s = rr(0.42, 0.56) * (1 - 0.5 * u), side = (j % 2 ? 1 : -1) * rr(0.03, 0.3) * (1 - 0.7 * u); cv.getPointAt(u, P); if (v[6]) P.x += side; else P.z += side; var ro = (j % 2 ? 1 : -1) * rr(0.2, 0.9), off = 0.05 + 0.03 * (j % 3); card(2, P.x + (v[6] ? 0 : -sx * off) , P.y - 0.12, P.z + (v[6] ? -sz * off : 0), w, rr(0.05, 0.22), s, s, TINT[j % 4], ro, 0.5); }
+        });
+      });
+      // vines hanging from the ribs
+      for (k = 0; k < (low ? 14 : 24); k++) { a = rr(0.12, 0.42) * Math.PI; if (k % 2) a = Math.PI - a; var vx = Math.cos(a) * (HX - 0.12), vy = VY + Math.sin(a) * (VH - 0.12), vz = -HZ + 0.1 + (1 + k % 7) * (HZ * 2 - 0.2) / 8, nl = 2 + k * 3 % 4; for (var q = 0; q < nl; q++) for (i = 0; i < 2; i++) card(4, vx, vy - (q + 1) * 0.62, vz, k + i * Math.PI / 2, 0, 0.46 * (1 - q * 0.13), 0.64, TINT[(q + k) % 4], 0, 0.6); }
+      // Morgó's sunny hillock: grass and flowers round the edge, where the cushion leaves room
+      (function () {
+        var hg = ball(1, 26, 9), P = hg.attributes.position, c = []; for (k = 0; k < P.count; k++) { var s = 0.86 + 0.1 * Math.sin(P.getX(k) * 9 + P.getZ(k) * 5) + 0.12 * P.getY(k); c.push(s, s, s * 0.9); } hg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); cloth.add(hg, 0x6fae50, mat4(0, 0, -HZ + 2, 0, 0, 0, 4.2, 0.62, 1.75));
+        for (k = 0; k < 46; k++) { a = (k * 0.618 % 1 - 0.5) * 4.4; var hr = 0.83 + 0.15 * (k * 0.37 % 1), y = 0.62 * Math.sqrt(1 - hr * hr), x = Math.sin(a) * 4.2 * hr, z = -HZ + 2 + Math.cos(a) * 1.75 * hr, w = Math.atan2(Math.sin(a) / 4.2, Math.cos(a) / 1.75); card(3, x, y - 0.03, z, w + rr(-0.4, 0.4), 0.18, rr(0.3, 0.44), rr(0.15, 0.26), TINT[k % 4], 0, 1.6); if (k % 2) bloom(k * 5 % 8, x + 0.1, y + 0.1 + 0.05 * (k % 3), z + Math.cos(w) * 0.05, w, -0.45, rr(0.12, 0.16)); }
+      })();
       // ---- the fountain in the middle, on a round mosaic
       solid(0, 0, 5, 2.6); solid(0, 0, 2.6, 5); solid(0, 0, 4.1, 4.1);
       stone.add(lathe([[2.3, 0], [2.5, 0.06], [2.5, 0.16], [2.36, 0.22], [2.36, 0.5], [2.52, 0.56], [2.52, 0.68], [2.2, 0.68], [2.16, 0.2], [0.001, 0.2]], low ? 20 : 32), STONE_L, mat4(0, 0, 0)); stone.add(lathe([[0.5, 0.2], [0.34, 0.4], [0.24, 0.9], [0.3, 1.25], [1.1, 1.5], [1.18, 1.62], [1.04, 1.62], [0.2, 1.42], [0.15, 1.9], [0.22, 2.1], [0.5, 2.22], [0.54, 2.3], [0.001, 2.2]], low ? 14 : 22), STONE, mat4(0, 0, 0));
@@ -959,10 +1081,17 @@
       var wm = std({ color: 0x6fd0e6, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.78 }), water = add(new THREE.Mesh(new THREE.CircleGeometry(2.2, 28).rotateX(-Math.PI / 2), wm)), water2 = add(new THREE.Mesh(new THREE.CircleGeometry(1.06, 18).rotateX(-Math.PI / 2).translate(0, 1.57, 0), wm)); water.position.y = 0.56;
       var ND = low ? 90 : 220, dp = new Float32Array(ND * 3), dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); var drops = add(new THREE.Points(dg, new THREE.PointsMaterial({ size: 0.13, map: glowT, color: 0xe8fbff, transparent: true, opacity: 0.85, depthWrite: false }))); drops.frustumCulled = false;
       // ---- butterflies
-      var NB = low ? 10 : 18, wing = new THREE.PlaneGeometry(0.13, 0.17).rotateX(-Math.PI / 2).translate(0.065, 0, 0), fly = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), NB * 2), O = new THREE.Object3D(), W = new THREE.Object3D(); fly.frustumCulled = false; O.add(W); for (k = 0; k < NB * 2; k++) fly.setColorAt(k, _col.set([0xff9a3c, 0x5ab8ff, 0xffe04a, 0xff7fb0, 0xffffff][(k >> 1) % 5])); add(fly);
+      var NB = low ? 10 : 18, wing = new Batch('keep'), O = new THREE.Object3D(), W = new THREE.Object3D(), wc = CELL[5], wq = new THREE.BufferGeometry(), bd = new THREE.ConeGeometry(0.0085, 0.05, 4).rotateX(Math.PI / 2).translate(0, 0, 0.032), bt = new THREE.ConeGeometry(0.007, 0.075, 4).rotateX(-Math.PI / 2).translate(0, 0, -0.03);
+      function wu(x, y) { return [(wc[0] + x) / AW, (wc[1] + y) / AH2]; } [bd, bt].forEach(function (g) { var U = g.attributes.uv, d = wu(10, 246); for (k = 0; k < U.count; k++) U.setXY(k, d[0], d[1]); });
+      wq.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.075, 0.12, 0, 0.075, 0, 0, -0.06, 0.12, 0, -0.06], 3)); wq.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); wq.setAttribute('uv', new THREE.Float32BufferAttribute([].concat(wu(3, 3), wu(253, 3), wu(3, 235), wu(253, 235)), 2)); wq.setIndex([0, 1, 2, 1, 3, 2]); wing.add(wq).add(bd).add(bt); // a wing and the body it is hinged to
+      var fly = new THREE.InstancedMesh(wing.geo(), new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.42, side: THREE.DoubleSide }), NB * 2); fly.frustumCulled = false; O.add(W); for (k = 0; k < NB * 2; k++) fly.setColorAt(k, _col.set([0xff9a3c, 0x5ab8ff, 0xffd83a, 0xff7fb0, 0xf4f0ff][(k >> 1) % 5])); add(fly);
+      function flyX(t, s) { return Math.sin((t * 0.16 + s) * 1.3 + s) * 17 + Math.sin(t * 0.9 + s) * 0.6; } function flyZ(t, s) { return Math.cos(t * 0.16 + s * 3) * 11 + Math.cos(t * 0.7 + s) * 0.6; }
       alive = function (dt, t) {
         water.position.y = 0.56 + 0.012 * Math.sin(t * 1.7); for (k = 0; k < ND; k++) { var tier = k % 3, l = (t * (tier ? 0.9 : 0.75) + k * 0.618) % 1, an = k * 2.4, r0 = tier === 0 ? 0.05 : tier === 1 ? 0.52 : 1.14, y0 = tier === 0 ? 2.5 : tier === 1 ? 2.28 : 1.6, rr0 = r0 + l * (tier === 0 ? 0.42 : tier === 1 ? 0.45 : 0.7); dp[k * 3] = Math.sin(an) * rr0; dp[k * 3 + 2] = Math.cos(an) * rr0; dp[k * 3 + 1] = tier === 0 ? y0 + l * 1.9 - l * l * 2.1 : y0 + l * 0.2 - l * l * (tier === 1 ? 0.95 : 1.25); } dg.attributes.position.needsUpdate = true;
-        for (k = 0; k < NB; k++) { var s = k * 13.7, u = t * 0.16 + s; O.position.set(Math.sin(u * 1.3 + s) * 17 + Math.sin(t * 0.9 + s) * 0.6, 1.5 + 0.9 * Math.sin(u * 2.9) + 0.18 * Math.sin(t * 5 + s), Math.cos(u + s * 2) * 11 + Math.cos(t * 0.7 + s) * 0.6); O.rotation.y = u * 6 + s; var fl = Math.sin(t * 17 + s) * 0.95; for (var q = 0; q < 2; q++) { W.rotation.z = q ? Math.PI - fl : fl; O.updateMatrixWorld(); fly.setMatrixAt(k * 2 + q, W.matrixWorld); } } fly.instanceMatrix.needsUpdate = true;
+        for (k = 0; k < NB; k++) {
+          var s = k * 13.7, x1 = flyX(t + 0.15, s), z1 = flyZ(t + 0.15, s), u = t * 0.16 + s; O.position.set(flyX(t, s), 1.7 + 0.9 * Math.sin(u * 2.9) + 0.14 * Math.sin(t * 5 + s), flyZ(t, s));
+          O.rotation.y = Math.atan2(x1 - O.position.x, z1 - O.position.z); O.rotation.x = -0.25; var fl = 0.35 + Math.sin(t * 15 + s) * 0.85; for (var q = 0; q < 2; q++) { W.rotation.z = q ? Math.PI - fl : fl; O.updateMatrixWorld(); fly.setMatrixAt(k * 2 + q, W.matrixWorld); }
+        } fly.instanceMatrix.needsUpdate = true;
       };
       // ---- sunbeams
       [[-14, -9], [-4, -4], [7, -8], [14, 3], [-10, 5], [3, 8]].forEach(function (p) { shaftFrom(mat4(p[0], 0, p[1], 0, -0.6, 0), 9.4, 3, 2.4, 4.6, 9.39, 0xffe0a8); });
@@ -1079,7 +1208,12 @@
     /* ---- dais */
     solid(0, -HZ + 2, 8.1, 3.3); var daisCol = colliders[colliders.length - 1], dais = [[8, 3.2, 0.2, 0, STONE_D, 10], [7.5, 2.95, 0.2, 0.2, STONE, 9], [7.0, 2.75, 0.17, 0.4, STONE_L, 8]];
     function steps(zc, back) { dais.forEach(function (d) { for (var i = 0; i < d[5]; i++) stone.add(cbox(d[0] / d[5] - 0.015, d[2], d[1], 0.04), d[4], mat4(-d[0] / 2 + (i + 0.5) * d[0] / d[5], d[3] + d[2] / 2, zc + back * (3.2 - d[1]) / 2), 0.1); }); stone.add(cbox(3.2, DOOR.y, 0.6, 0.03), STONE_L, mat4(0, DOOR.y / 2, zc + back * 1.85), 0.1); }
-    if (P2) { colliders.pop(); steps(HZ - 2, 1); solid(0, -HZ + 2, 8.1, 3.5); }
+    if (P2) {
+      colliders.pop(); steps(HZ - 2, 1); solid(0, -HZ + 2, 8.1, 3.5); later.off.push(colliders[colliders.length - 1]);
+      later.on.push({ minX: -4.7, maxX: 4.7, minZ: -HZ - 2, maxZ: -HZ + 4.25 }); // Morgó and his hillock, back to the wall
+      for (i = 0; i < NS - 1; i++) [-1, 1].forEach(function (s) { later.on.push({ minX: s > 0 ? HX - 0.8 : -HX - 2, maxX: s > 0 ? HX + 2 : -HX + 0.8, minZ: SHELF_Z[i] + 1.7, maxZ: SHELF_Z[i + 1] - 1.7 }); }); // the beds between the shelves
+      [-1, 1].forEach(function (s) { [-1, 1].forEach(function (q) { later.on.push({ minX: s > 0 ? POT[0] - 0.42 : -HX - 2, maxX: s > 0 ? HX + 2 : -POT[0] + 0.42, minZ: q > 0 ? POT[1] - 0.42 : -HZ - 2, maxZ: q > 0 ? HZ + 2 : -POT[1] + 0.42 }); }); }); // the pots in the corners
+    }
     else {
     steps(-HZ + 2, -1);
     [-1, 1].forEach(function (s) { for (var k = 0; k < 4; k++) metal.add(new THREE.OctahedronGeometry(0.075, 0), GOLD, mat4(s * (0.9 + k * 0.85), 0.1, -8.39, 0, 0, 0, 1.3, 0.8, 0.5)); });
@@ -1195,8 +1329,9 @@
       var t = tex(signCanvas(768, 256, c.bg, c.fg, c.fg, c.bg, function (q, x, y, s) { q.fillStyle = c.fg; q.beginPath(); q.arc(x + s / 2, y + s / 2, s / 2, 0, TAU); q.fill(); q.strokeStyle = c.bg; q.lineWidth = s * 0.05; q.beginPath(); q.arc(x + s / 2, y + s / 2, s * 0.39, 0, TAU); q.stroke(); q.fillStyle = c.bg; q.beginPath(); var X = x + s / 2, Y = y + s / 2; q.moveTo(X, Y - s * 0.27); q.bezierCurveTo(X + s * 0.05, Y - s * 0.08, X + s * 0.25, Y, X + s * 0.17, Y + s * 0.14); q.bezierCurveTo(X + s * 0.1, Y + s * 0.3, X - s * 0.1, Y + s * 0.3, X - s * 0.17, Y + s * 0.14); q.bezierCurveTo(X - s * 0.2, Y, X - s * 0.02, Y - s * 0.02, X, Y - s * 0.27); q.fill(); }, c.n));
       var sign = new THREE.Mesh(new THREE.PlaneGeometry(2.06, 0.687), std({ map: t, roughness: 0.75, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.55 })); sign.position.set(0, sy, -0.672); g.add(sign);
       // coloured drape in a wall niche
-      var F = mat4(c.x, 0, HZ - 0.06, 0, Math.PI, 0); voussoirs(F, 0, 3.0, 1.42, 13, 0.3, 0.26, STONE); [-1, 1].forEach(function (s) { for (k = 0; k < 6; k++) stone.add(slab(0.3, 0.42, 0.26, 0.04), STONE, F.clone().multiply(mat4(s * 1.42, 0.62 + k * 0.45, 0)), 0.12); });
-      cloth.add(new THREE.CircleGeometry(1.3, 24, 0, Math.PI), c.cloth, F.clone().multiply(mat4(0, 3.0, -0.035))); cloth.add(new THREE.PlaneGeometry(2.6, 3), c.cloth, F.clone().multiply(mat4(0, 1.5, -0.035)));
+      var F = mat4(c.x, 0, HZ - 0.06, 0, Math.PI, 0); // the garden wall is only 4.2 high: there the arch is lower and flatter, so that it ends below the moulding
+      var AY = P2 ? 2.6 : 3, AQ = P2 ? 0.8 : 1, A0 = P2 ? 0.37 : 0.42, AN = P2 ? 5 : 6, AH = (AY - A0) / AN; voussoirs(F, 0, AY, 1.42, 13, 0.3, 0.26, STONE, AQ); [-1, 1].forEach(function (s) { for (k = 0; k < AN; k++) stone.add(slab(0.3, AH - 0.012, 0.26, 0.04), STONE, F.clone().multiply(mat4(s * 1.42, A0 + (k + 0.5) * AH, 0)), 0.12); });
+      cloth.add(new THREE.CircleGeometry(1.3, 24, 0, Math.PI), c.cloth, F.clone().multiply(mat4(0, AY, -0.035, 0, 0, 0, 1, AQ, 1))); cloth.add(new THREE.PlaneGeometry(2.6, AY), c.cloth, F.clone().multiply(mat4(0, AY / 2, -0.035)));
       var s = { fill: 0, shown: -1, b: 1, box: box, lid: lid, heap: heap };
       return { group: g, setFill: function (f) { s.fill = clamp(+f || 0, 0, 1); }, bounce: function () { s.b = 0; }, _s: s };
     });
@@ -1234,7 +1369,7 @@
       m.add(lathe([[0.001, 0.115], [0.04, 0.11], [0.065, 0.05], [0.085, 0.02], [0.085, 0]], 12), GOLD, mat4(0.62, 1.0, 0.56)); m.add(ball(0.016, 6, 5), GOLD, mat4(0.62, 1.125, 0.56));
       w.add(cyl(0.02, 0.09, 0.2, 8), OAK_D, mat4(0.98, 1.1, 0.42)); for (k = 0; k < 5; k++) c.add(cyl(0.022 + 0.022 * (4 - k), 0.022 + 0.022 * (5 - k), 0.07, 12, true), [0xf0486a, 0xffd447, 0x35b6b0][k % 3], mat4(0.98, 1.24 + k * 0.07, 0.42)); c.add(ball(0.035, 7, 5), 0xfff4dc, mat4(0.98, 1.59, 0.42));
       /* two paper-warm lanterns under the awning */
-      [-1, 1].forEach(function (s) { X = s * 1.5; m.add(cyl(0.006, 0.006, 0.42, 4), IRON, mat4(X, 2.76, 0.5)); m.add(cyl(0.03, 0.08, 0.05, 8), GOLD, mat4(X, 2.56, 0.5)); m.add(cyl(0.08, 0.05, 0.04, 8), GOLD, mat4(X, 2.27, 0.5)); lampB.add(lathe([[0.06, 0], [0.12, 0.07], [0.13, 0.13], [0.12, 0.19], [0.06, 0.26]], 10), 0xffc873, mat4(10.2 - X, 2.28, 10.9 - 0.5)); glows.push([10.2 - X, 2.42, 10.35, 1]); });
+      [-1, 1].forEach(function (s) { X = s * 1.5; m.add(cyl(0.006, 0.006, 0.42, 4), IRON, mat4(X, 2.76, 0.5)); m.add(cyl(0.03, 0.08, 0.05, 8), GOLD, mat4(X, 2.56, 0.5)); m.add(cyl(0.08, 0.05, 0.04, 8), GOLD, mat4(X, 2.27, 0.5)); lampB.add(lathe([[0.06, 0], [0.12, 0.07], [0.13, 0.13], [0.12, 0.19], [0.06, 0.26]], 10), 0xffc873, mat4(SX - X, 2.28, SZ - 0.5)); glows.push([SX - X, 2.42, SZ - 0.55, 1]); });
       w.add(cbox(2.7, 0.62, 0.09, 0.05), OAK_D, mat4(0, 3.55, 0.86)); w.add(cbox(0.08, 0.5, 0.08, 0.01), OAK, mat4(-1, 3.3, 0.78)); w.add(cbox(0.08, 0.5, 0.08, 0.01), OAK, mat4(1, 3.3, 0.78));
       g.add(w.mesh(mWood, true), m.mesh(mMetal, true), c.mesh(mCloth, true));
       var t = tex(signCanvas(1024, 210, '#3a1f42', '#e0a83f', '#ffe9b8', '#3a1f42', function (q, x, y, s) { // a berry sprig
@@ -1387,14 +1522,14 @@
 
     /* ---- lanterns on chains in the side aisles */
     [-3, 3].forEach(function (z) { warm(0, 6.35, z, 9, 7); warm(0, 5.2, z, 5, 6.5); });
-    [-12.2, 12.2].forEach(function (x) { [-9, -3, 3, 9].forEach(function (z) {
-      var y = 4.75, k; if (low) metal.add(cyl(0.012, 0.012, HY - 0.5 - y, 4), IRON, mat4(x, (HY - 0.5 + y) / 2, z));
-      else for (k = 0; k < 13; k++) metal.add(new THREE.TorusGeometry(0.08, 0.016, 3, 6), IRON, mat4(x, y + 0.08 + k * 0.205, z, 0, k % 2 ? Math.PI / 2 : 0, 0, 0.75, 1.45, 0.75));
+    (P2 ? [-14.05, 14.05] : [-12.2, 12.2]).forEach(function (x) { (P2 ? [-11.92, -3.98, 3.98, 11.92] : [-9, -3, 3, 9]).forEach(function (z) { // in the garden: where a rib crosses a bar
+      var y = 4.75, k, HT = P2 ? 9.3 : HY - 0.5; if (low) metal.add(cyl(0.012, 0.012, HT - y, 4), IRON, mat4(x, (HT + y) / 2, z));
+      else for (k = 0; k < (P2 ? 22 : 13); k++) metal.add(new THREE.TorusGeometry(0.08, 0.016, 3, 6), IRON, mat4(x, y + 0.08 + k * 0.205, z, 0, k % 2 ? Math.PI / 2 : 0, 0, 0.75, 1.45, 0.75));
       metal.add(new THREE.ConeGeometry(0.25, 0.2, 6), 0xb9802f, mat4(x, y - 0.06, z)); metal.add(cyl(0.2, 0.15, 0.07, 6), 0xb9802f, mat4(x, y - 0.56, z)); metal.add(ball(0.045, 6, 4), GOLD, mat4(x, y - 0.62, z)); lampB.add(cyl(0.15, 0.125, 0.36, 6), 0xffb45a, mat4(x, y - 0.35, z));
       if (!low) for (k = 0; k < 6; k++) { var a = (k + 0.5) / 6 * TAU; metal.add(cbox(0.022, 0.4, 0.022, 0.004), IRON, mat4(x + Math.sin(a) * 0.165, y - 0.35, z + Math.cos(a) * 0.165)); }
       glows.push([x, y - 0.35, z, 1]); warm(x, y - 0.4, z, 8, 7);
     }); });
-    [[8.7, 2.42, 10.35], [11.7, 2.42, 10.35]].forEach(function (q) { warm(q[0], q[1], q[2], 4, 4); }); LB.push([-10.2, 1.9, 10.2, 0.7, 3, 2.2, 14]);
+    (P2 ? [[-12.5, 2.42, 14.35], [-9.5, 2.42, 14.35]] : [[8.7, 2.42, 10.35], [11.7, 2.42, 10.35]]).forEach(function (q) { warm(q[0], q[1], q[2], 4, 4); }); LB.push(P2 ? [-18.5, 1.9, 14.2, 0.7, 3, 2.2, 14] : [-10.2, 1.9, 10.2, 0.7, 3, 2.2, 14]);
 
     /* ---- ivy: vines in the wood batch, leaves as one instanced mesh */
     (function () {
@@ -1404,7 +1539,7 @@
         wood.add(new THREE.TubeGeometry(cv, Math.max(4, Math.round(len * (low ? 1.2 : 2.5))), 0.018, low ? 3 : 4), 0x4a3a20);
         for (var k = 0; k < n; k++) { var u = (k + rnd()) / n; cv.getPointAt(u, q); var nn = typeof nrm === 'function' ? nrm(q) : nrm, sx = nn[2], sz = -nn[0], o = rr(-spread, spread) * (1 - 0.6 * u), s = rr(0.1, 0.2) * (1.1 - 0.45 * u); L.push(mat4(q.x + sx * o + nn[0] * rr(0.02, 0.1), q.y + rr(-spread, spread) * 0.7, q.z + sz * o + nn[2] * rr(0.02, 0.1), rr(-0.75, 0.1), Math.atan2(nn[0], nn[2]) + rr(-0.6, 0.6), Math.PI + rr(-0.8, 0.8), s)); C.push(rnd()); }
       }
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c, i) { // the four corners, climbing both walls
+      if (!P2) [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c, i) { // the four corners, climbing both walls
         var X = c[0] * (HX - 0.05), Z = c[1] * (HZ - 0.05), h = [6.4, 4.8, 5.6, 7][i];
         vine([[X, 0.3, Z - c[1] * 0.7], [X, h * 0.4, Z - c[1] * 0.45], [X, h * 0.7, Z - c[1] * 0.95], [X, h, Z - c[1] * 0.6]], [-c[0], 0, 0], 20, 0.3);
         vine([[X - c[0] * 0.5, 0.3, Z], [X - c[0] * 0.75, h * 0.35, Z], [X - c[0] * 0.4, h * 0.6, Z], [X - c[0] * 1.0, h * 0.85, Z]], [0, 0, -c[1]], 18, 0.26);
@@ -1412,7 +1547,7 @@
       if (!P2) [[-1, -9, 0.6], [-1, 4.5, -0.6], [-1, 0, 0.55], [1, -4.5, 0.6], [1, 9, -0.55], [1, 0, -0.6]].forEach(function (w) { var X = w[0] * (HX - 0.32), s = w[2] > 0 ? 1 : -1, z = w[1]; vine([[X, 4.72, z - s * 0.5], [X + w[0] * 0.02, 4.74, z + w[2] * 0.6], [X + w[0] * 0.12, 4.3, z + w[2] * 1.7], [X + w[0] * 0.2, 3.85, z + s * 1.25]], [-w[0], 0, 0], 26, 0.16); }); // spilling over sills
       if (!P2) [[-8.5, 6, 1, 4.6], [8.5, -6, -1, 4.9], [8.5, 0, 1, 2.6]].forEach(function (p) { var q = []; for (var k = 0; k <= 9; k++) { var a = k * 0.85 * p[2], y = 0.45 + k / 9 * (p[3] - 0.45); q.push([p[0] + Math.sin(a) * 0.43, y, p[1] + Math.cos(a) * 0.43]); } vine(q, function (v) { var x = v.x - p[0], z = v.z - p[1], l = Math.hypot(x, z) || 1; return [x / l, 0, z / l]; }, 15, 0.12); });
       var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.5, 0.35, 0.1, 0.22, 0.62, 0.05, 0, 1.1, 0, -0.22, 0.62, 0.05, -0.5, 0.35, 0.1, 0, 0.45, -0.06], 3)); g.setIndex([6, 0, 1, 6, 1, 2, 6, 2, 3, 6, 3, 4, 6, 4, 5, 6, 5, 0]); g.computeVertexNormals(); // folded ivy leaf
-      var im = add(new THREE.InstancedMesh(g, std({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), L.length)), c1 = new THREE.Color(0x2f6a34), c2 = new THREE.Color(0x7fa83c); im.receiveShadow = true;
+      var im = add(new THREE.InstancedMesh(g, std({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), Math.max(1, L.length))), c1 = new THREE.Color(0x2f6a34), c2 = new THREE.Color(0x7fa83c); im.receiveShadow = true; im.visible = !P2;
       for (k = 0; k < L.length; k++) { im.setMatrixAt(k, L[k]); im.setColorAt(k, _col.copy(c1).lerp(c2, C[k] * C[k])); }
       for (k = 0; k < (low ? 0 : 44); k++) { var a = k % 4, u = rr(-1, 1), side = a < 2; stone.add(new THREE.IcosahedronGeometry(1, 0), k % 3 ? 0x5a7a3a : 0x46683a, side ? mat4((a ? 1 : -1) * (HX - 0.16), 0.02, u * 11.6, 0, k, 0, 0.16, rr(0.05, 0.12), rr(0.15, 0.4)) : mat4(u * 15.4, 0.02, (a === 2 ? 1 : -1) * (HZ - 0.16), 0, 0, 0, rr(0.15, 0.4), rr(0.05, 0.12), 0.16)); } // moss cushions
     })();
@@ -1441,7 +1576,7 @@
     })();
     }
     /* ---- floor map: contact shadows under everything solid, worn walkways, old stains */
-    FLOORMAP.value = tex(canvas(low ? 512 : 1024, low ? 384 : 768, function (g, W, H) {
+    FLOORMAP.value = tex(canvas(low ? 512 : 1024, Math.round((low ? 512 : 1024) * HZ / HX), function (g, W, H) { // same shape as the floor, or the shadows slide away from their objects
       var u = W / (HX * 2), k; function X(x) { return (x + HX) * u; } function Z(z) { return (z + HZ) * u; }
       g.fillStyle = 'rgb(255,70,128)'; g.fillRect(0, 0, W, H);
       function blob(x, z, rx, rz, c, a) { g.save(); g.translate(X(x), Z(z)); g.scale(rx * u, rz * u); var q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(' + c + ',' + a + ')'); q.addColorStop(0.5, 'rgba(' + c + ',' + a * 0.55 + ')'); q.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); }
@@ -1450,13 +1585,14 @@
       [[0, 0, 4.4, 12], [0, 8, 9, 3.4], [-12, 0, 2.6, 11], [12, 0, 2.6, 11], [0, -7, 7, 2.4], [-6, 0, 5, 3], [6, 0, 5, 3], [10, 8.6, 3, 1.8], [-10, 8.6, 3, 1.8]].forEach(function (p) { blob(p[0], p[1], p[2], p[3], '0,150,0', 0.85); });
       g.globalCompositeOperation = 'multiply';
       function soft(x0, z0, x1, z1, spread, a) { for (var k = 0; k < 9; k++) { var e = spread * Math.pow(1 - k / 9, 1.6), c = 255 - 255 * a / 9 * 1.6 | 0; g.fillStyle = 'rgb(' + c + ',255,255)'; rrect(g, X(x0 - e), Z(z0 - e), (x1 - x0 + 2 * e) * u, (z1 - z0 + 2 * e) * u, Math.max(1, e * u)); g.fill(); } }
+      if (P2) { colliders.forEach(function (c) { if (later.off.indexOf(c) < 0) { soft(c.minX, c.minZ, c.maxX, c.maxZ, 0.8, 0.26); soft(c.minX, c.minZ, c.maxX, c.maxZ, 0.22, 0.14); } }); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c) { soft(c[0] * POT[0] - 0.36, c[1] * POT[1] - 0.36, c[0] * POT[0] + 0.36, c[1] * POT[1] + 0.36, 0.35, 0.3); }); soft(-HX - 1, -HZ - 1, -HX, HZ + 1, 1, 0.24); soft(HX, -HZ - 1, HX + 1, HZ + 1, 1, 0.24); soft(-HX - 1, -HZ - 1, HX + 1, -HZ, 1, 0.24); soft(-HX - 1, HZ, HX + 1, HZ + 1, 1, 0.24); return; } // daylight reaches everywhere
       colliders.forEach(function (c) { soft(c.minX, c.minZ, c.maxX, c.maxZ, 0.75, 0.85); soft(c.minX, c.minZ, c.maxX, c.maxZ, 0.2, 0.5); });
-      soft(-HX - 1, -HZ - 1, -HX, HZ + 1, 1.3, 0.8); soft(HX, -HZ - 1, HX + 1, HZ + 1, 1.3, 0.8); soft(-HX - 1, -HZ - 1, HX + 1, -HZ, 1.3, 0.8); soft(-HX - 1, HZ, HX + 1, HZ + 1, 1.3, 0.8); if (!P2) soft(-1.55, -8.3, 1.55, 9.1, 0.12, 0.4);
+      soft(-HX - 1, -HZ - 1, -HX, HZ + 1, 1.3, 0.8); soft(HX, -HZ - 1, HX + 1, HZ + 1, 1.3, 0.8); soft(-HX - 1, -HZ - 1, HX + 1, -HZ, 1.3, 0.8); soft(-HX - 1, HZ, HX + 1, HZ + 1, 1.3, 0.8); soft(-1.55, -8.3, 1.55, 9.1, 0.12, 0.4);
     }), false, true);
     bake(fg); if (rugG) bake(rugG); curtains.forEach(function (c) { bake(c[0].geometry); add(c[0]); });
 
     /* ---- emit the merged room meshes */
-    [[stone, mStone, 1], [arch, mStone], [wall, mWall], [wood, mWood, 1], [beams, mWood], [metal, mMetal], [cloth, mCloth]].forEach(function (b) { var m = b[0].mesh(b[1], b[2]); bake(m.geometry); add(m); });
+    [[stone, mStone, 1], [arch, mStone], [wall, mWall], [wood, mWood, 1], [beams, mWood], [metal, mMetal], [cloth, mCloth]].concat(P2 ? [[leafy, mLeaf]] : []).forEach(function (b) { var m = b[0].mesh(b[1], b[2]); bake(m.geometry); add(m); });
     add(new THREE.Mesh(lampB.geo(), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.3, 2.1, 1.8) })));
     fieldMeshes.forEach(function (m) { bake(m.geometry); });
 
@@ -1474,7 +1610,7 @@
     });
     var flameM = add(new THREE.Mesh(fgeo, mFlame)); flameM.frustumCulled = false; flameM.renderOrder = 7;
     function points(n, size, color, op, fill) { var g = new THREE.BufferGeometry(), p = new Float32Array(n * 3); for (var k = 0; k < n; k++) fill(p, k); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); var o = new THREE.Points(g, new THREE.PointsMaterial({ size: size, map: glowT, color: color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.renderOrder = 6; o.frustumCulled = false; return add(o); }
-    var glowP = points(glows.length, 2.1, 0xff8a2c, 0.34, function (p, k) { p[k * 3] = glows[k][0]; p[k * 3 + 1] = glows[k][1]; p[k * 3 + 2] = glows[k][2]; });
+    var glowP = points(glows.length, P2 ? 0.8 : 2.1, 0xff8a2c, 0.34, function (p, k) { p[k * 3] = glows[k][0]; p[k * 3 + 1] = glows[k][1]; p[k * 3 + 2] = glows[k][2]; });
     function mote(p, k) { // most of the dust hangs in the light shafts
       var b = beamsL[k % beamsL.length], u = Math.pow(rnd(), 0.8), s = 0.35 + 0.6 * u; if (k % 5 === 0) { p[k * 3] = rr(-14, 14); p[k * 3 + 1] = rr(0.6, 6); p[k * 3 + 2] = rr(-10, 11); return; }
       p[k * 3] = b[0].x + (b[1].x - b[0].x) * u + rr(-s, s) * b[2] * 0.7; p[k * 3 + 1] = b[0].y + (b[1].y - b[0].y) * u * 0.92 + rr(-0.4, 0.4); p[k * 3 + 2] = b[0].z + (b[1].z - b[0].z) * u + rr(-s, s) * b[2] * 0.7;
@@ -1520,7 +1656,13 @@
       var pm = s.mesh(mStone, false); bake(pm.geometry); passage.add(pm); LB.pop();
       var t = tex(canvas(128, 192, function (g, W, H) {
         var a = g.createLinearGradient(0, 0, 0, H);
-        if (P2) { a.addColorStop(0, '#1b2f3a'); a.addColorStop(0.5, '#6a4226'); a.addColorStop(1, '#2a1a14'); g.fillStyle = a; g.fillRect(0, 0, W, H); [30, 98].forEach(function (x) { var q = g.createRadialGradient(x, 80, 2, x, 80, 44); q.addColorStop(0, '#fff0b0'); q.addColorStop(0.3, '#ff9a3c'); q.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }); g.fillStyle = '#8e2430'; g.beginPath(); g.moveTo(52, 110); g.lineTo(76, 110); g.lineTo(100, H); g.lineTo(28, H); g.fill(); }
+        if (P2) { // the first hall by torchlight: end wall with a window, beams, two rows of pillars with their torches, the carpet
+          a.addColorStop(0, '#15242c'); a.addColorStop(0.62, '#3c4a4a'); a.addColorStop(1, '#4a3626'); g.fillStyle = a; g.fillRect(0, 0, W, H);
+          g.fillStyle = '#35505a'; g.fillRect(36, 44, 56, 78); g.fillStyle = '#7fb6d8'; g.beginPath(); g.moveTo(56, 88); g.lineTo(56, 66); g.quadraticCurveTo(57, 56, 64, 52); g.quadraticCurveTo(71, 56, 72, 66); g.lineTo(72, 88); g.fill();
+          g.fillStyle = '#4b3a2a'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 168); g.lineTo(36, 122); g.lineTo(92, 122); g.lineTo(W, 168); g.lineTo(W, H); g.fill(); g.fillStyle = '#8e2430'; g.beginPath(); g.moveTo(58, 122); g.lineTo(70, 122); g.lineTo(98, H); g.lineTo(30, H); g.fill(); g.strokeStyle = '#d99a3a'; g.lineWidth = 2; g.stroke();
+          [[6, 26, 178, 20], [30, 40, 138, 10]].forEach(function (p) { [0, 1].forEach(function (m) { var w = p[3], x = m ? W - p[0] - w / 2 : p[0] + w / 2, ty = (p[1] + p[2]) / 2 - 6, r = w * 2.4, q = g.createRadialGradient(x, ty, 1, x, ty, r); g.fillStyle = '#2b4450'; g.fillRect(x - w / 2, p[1] - 12, w, p[2] - p[1] + 12); g.fillStyle = '#4d7480'; g.fillRect(x - w / 2 - 2, p[1] - 6, w + 4, w * 0.4); g.fillRect(x - w / 2 - 2, p[2] - w * 0.4, w + 4, w * 0.4); q.addColorStop(0, 'rgba(255,170,70,.75)'); q.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = q; g.fillRect(x - r, ty - r, r * 2, r * 2); g.fillStyle = '#ffd873'; g.beginPath(); g.moveTo(x, ty - w * 0.62); g.quadraticCurveTo(x + w * 0.36, ty, x, ty + w * 0.2); g.quadraticCurveTo(x - w * 0.36, ty, x, ty - w * 0.62); g.fill(); g.fillStyle = '#7a4a24'; g.fillRect(x - 1.5, ty + w * 0.18, 3, w * 0.4); }); });
+          g.fillStyle = '#3a2a1c'; [8, 26, 38].forEach(function (y, n) { g.fillRect(n * 14, y, W - n * 28, 8 - n * 2); });
+        }
         else { a.addColorStop(0, '#bfeaff'); a.addColorStop(0.55, '#fffbe6'); a.addColorStop(0.75, '#b8e08a'); a.addColorStop(1, '#6fae5a'); g.fillStyle = a; g.fillRect(0, 0, W, H); for (var k = 0; k < 60; k++) { g.fillStyle = ['#5f9a48', '#86c060', '#ff9fc0', '#ffe27a'][k % 4]; g.beginPath(); g.ellipse(rnd() * W, 125 + rnd() * 70, 6, 3.5, rnd() * 3, 0, TAU); g.fill(); } }
       }));
       var end = new THREE.Mesh(new THREE.PlaneGeometry(DOOR.w, 3.6), new THREE.MeshBasicMaterial({ map: t, color: P2 ? 0xffffff : new THREE.Color(1.5, 1.5, 1.4), fog: false })); end.applyMatrix4(F.clone().multiply(mat4(0, y0 + up + 1.8, -len + 0.02))); passage.add(end); passage.visible = false;
@@ -1543,7 +1685,7 @@
       if (was !== gs.drawn + gs.open + gs.side) { gatePose(); if (gs.side === 1 && gs.drawn === 1) shadowAt = 0.05; }
     }
     function aside(on, now) { // Morgó gives way, the curtain is drawn: the dais turns into steps
-      if (P2) return; gs.want = gs.wantSide = on ? 1 : 0; var i = colliders.indexOf(daisCol); if (on && i >= 0) { colliders.splice(i, 1); solid(asideAt.x + 0.1, asideAt.z, 5.6, 3); lifted = colliders[colliders.length - 1]; } else if (!on && i < 0) { colliders.splice(colliders.indexOf(lifted), 1); colliders.push(daisCol); }
+      if (P2) return; gs.want = gs.wantSide = on ? 1 : 0; var i = colliders.indexOf(daisCol); if (on && i >= 0) { colliders.splice(i, 1); colliders.push({ minX: -11.6, maxX: -5.1, minZ: -HZ - 2, maxZ: -7.75 }); lifted = colliders[colliders.length - 1]; } else if (!on && i < 0) { colliders.splice(colliders.indexOf(lifted), 1); colliders.push(daisCol); }
       if (now) { gs.side = gs.drawn = on ? 1 : 0; gatePose(); }
     }
     var gate = { get shown() { return P2 || gs.want > 0; }, get ready() { return P2 || gs.drawn > 0.7; }, get isOpen() { return gs.wantOpen > 0; }, open: function (on, now) { gs.wantOpen = on ? 1 : 0; if (now) { gs.open = gs.wantOpen; gatePose(); } }, half: DOOR.w / 2 - 0.3, end: P2 ? HZ + 2.2 : -HZ - 4.4, z: WZ, asideAt: asideAt };
@@ -1552,7 +1694,8 @@
     var shadowAt = -1;
     function update(dt, t) {
       var k, s, e; dt = Math.min(dt || 0, 0.1); t = t || 0;
-      mFlame.uniforms.t.value = mShaft.uniforms.t.value = t % 1000; uFlick.value = Math.PI * (1 + 0.05 * Math.sin(t * 7.9) * Math.sin(t * 3.1) + 0.03 * Math.sin(t * 13.3)); glowP.material.opacity = 0.33 + 0.03 * Math.sin(t * 7.1) + 0.02 * Math.sin(t * 12.7);
+      if (later.due) { later.due = false; later.off.forEach(function (c) { colliders.splice(colliders.indexOf(c), 1); }); later.on.forEach(function (c) { colliders.push(c); }); }
+      mFlame.uniforms.t.value = mShaft.uniforms.t.value = t % 1000; uFlick.value = Math.PI * (1 + 0.05 * Math.sin(t * 7.9) * Math.sin(t * 3.1) + 0.03 * Math.sin(t * 13.3)); glowP.material.opacity = (P2 ? 0.16 : 0.33) + 0.03 * Math.sin(t * 7.1) + 0.02 * Math.sin(t * 12.7);
       for (k = 0; k < pts.length; k++) pts[k].intensity = pts[k].userData.base * (1 + 0.045 * Math.sin(t * 8.3 + k * 2) + 0.03 * Math.sin(t * 13.9 + k * 5));
       if (dust) { dust2.position.y = 0.3 * Math.sin(t * 0.09 + 2); dust2.position.x = 0.35 * Math.sin(t * 0.11 + 1); dust2.position.z = 0.4 * Math.sin(t * 0.06); dust.position.y = 0.25 * Math.sin(t * 0.13); dust.position.x = 0.5 * Math.sin(t * 0.07); }
       for (k = 0; k < sst.length; k++) {
@@ -1571,7 +1714,7 @@
     shelves.forEach(function (g) { farAll(g, 0.1, low ? 7 : 10, 200); }); chests.forEach(function (c) { farAll(c.group, 0.055, low ? 7 : 10, 150); }); farAll(merchant.group, 0.045, 14, 700); farAll(tree.group, 0.11, 9, 300); farAll(dragon.group, 0.1, 13, 2500); farAll(dragon.group, 0.07, 19.5, 700);
     // non-metals take only a little from the env map, so the hall's own lights shape the scene
     room.traverse(function (o) { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.userData.env || (o.material.metalness > 0.3 ? 0.9 : 0.3); });
-    chests.forEach(function (c) { c._s.lid.rotation.x = -1.63; }); update(0, 0);
+    chests.forEach(function (c) { c._s.lid.rotation.x = -1.63; }); update(0, 0); later.due = P2;
     return {
       relabel: function () { signs.forEach(function (s) { s.redraw(); }); }, colliders: colliders, shelves: shelves, chests: chests, group: room,
       setShelfDone: function (i, on) { if (sst[i]) sst[i].on = on !== false; },
