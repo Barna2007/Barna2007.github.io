@@ -135,10 +135,11 @@ function drawTip() { // beside the purse: scales for a video, for those who are 
   b.replaceChildren(icon('play'), el('span', '', t('+{0} pikkely', i.n))); b.setAttribute('aria-label', t('Videó') + ': ' + t('+{0} pikkely', i.n)); b.onclick = () => { Sfx.uiTap(); G.askGift('gift_scales'); };
 }
 function redrawShop() { if (G.mode === 'shop') drawShop(); }
-function gift(id, ok) { // the answer to a video or a purchase
-  if (G.mode === 'deal' && id === 'support' && !ok) $('dnote').textContent = t('A Google Play most nem elérhető. Próbáld meg később!');
+function gift(id, ok) { // the answer to a video or a purchase; ok is null while a payment is still on its way
+  const no = ok === null ? 'A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.' : 'A Google Play most nem elérhető. Próbáld meg később!';
+  if (G.mode === 'deal' && id === 'support' && !ok) $('dnote').textContent = t(no);
   if (G.mode !== 'shop') return; drawShop();
-  say(id === 'support' ? ok ? 'Köszönjük! Morgó ajtaja mostantól neked is nyílik.' : 'A Google Play most nem elérhető. Próbáld meg később!' : ok ? 'Tessék, ez a tiéd!' : 'Most nem jött össze. Próbáld meg később!');
+  say(id === 'support' ? ok ? 'Köszönjük! Morgó ajtaja mostantól neked is nyílik.' : no : ok ? 'Tessék, ez a tiéd!' : 'Most nem jött össze. Próbáld meg később!');
   if (ok) { const row = $('good-' + id); again($('purse'), 'pop'); again($('berry'), 'yay'); if (row) { again(row, 'bought'); confetti(row); } }
 }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -176,7 +177,8 @@ function buy(i) {
 let page = 0, chosen = 'g1', opened = 0, grown = '', drawnPts = -1;
 const T = () => page ? G.TREE2 : G.TREE;
 const can = k => !G.has(k.id) && (!k.sky || G.skyOpen()) && (!k.after || G.has(k.after)) && (!k.need || k.need.every(G.has));
-const before = k => (k.need || [k.after]).map(id => t(G.SKILL[id].name)).join(', ');
+const skyShut = () => t(PART.full ? 'Előbb tanulj meg nyolc képességet a Tudásfán' : 'Az Égi fa a teljes játékban nyílik ki');
+const before = k => k.sky && !G.skyOpen() ? skyShut() : t('Előbb: {0}', (k.need || [k.after]).map(id => t(G.SKILL[id].name)).join(', ')); // why a leaf is still shut
 function openTree() { hush(); $('hud').hidden = true; G.mode = 'tree'; opened = performance.now(); $('tree').hidden = false; drawTree(); if (!page && G.points() && G.skyOpen() && !Object.values(G.SKILL).some(k => !k.sky && can(k))) turnTo(1); reveal(); }
 function turnTo(n) { page = n; const first = Object.values(G.SKILL).filter(k => !!k.sky === !!n); chosen = (first.find(can) || first[0]).id; $('tree').classList.toggle('sky', !!n); drawTree(); reveal(); }
 $('page0').onclick = () => { Sfx.uiTap(); turnTo(0); }; $('page1').onclick = () => { Sfx.uiTap(); turnTo(1); };
@@ -232,7 +234,7 @@ function drawTree() {
         fr.innerHTML = ICONS[id]; fr.append(el('span', 'pip')); e.append(fr, el('span', 'nm', t(n))); e.onclick = () => { Sfx.uiTap(); pick(id); }; return e;
       })];
     }));
-    if (at && at.startsWith('leaf-') && $(at)) $(at).focus({ preventScroll: true });
+    if (at && at.startsWith('leaf-') && $(at)) $(at).focus({ preventScroll: true }); // on the other page that leaf does not exist
   }
   const old = box.querySelector('svg'), art = el('div'); art.innerHTML = growTree2D(g); if (!old || !old.parentNode.matches('#branches')) box.firstChild.replaceWith(art.firstChild); else old.replaceWith(art.firstChild);
   T().forEach(([name, list], b) => { $('sign' + b).textContent = t(name) + ' ' + list.filter(k => G.has(k[0])).length + '/' + list.length; });
@@ -241,12 +243,12 @@ function drawTree() {
     const e = $('leaf-' + id), k = G.SKILL[id], has = G.has(id), ok = can(k), pip = e.querySelector('.pip');
     e.className = `leaf b${b}` + (has ? ' has' : ok ? ' can' + (pts >= cost ? ' pay' : '') : ' no') + (id === chosen ? ' sel' : '') + (e.classList.contains('bloom') ? ' bloom' : '');
     if (has) pip.innerHTML = ICONS.check; else pip.textContent = cost;
-    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + (k.after || k.need ? t('Előbb: {0}', before(k)) : t('Még zárva')))}`); e.classList.toggle('heart', id === 'v9');
+    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + before(k))}`); e.classList.toggle('heart', id === 'v9');
   }));
   const k = G.SKILL[chosen], has = G.has(k.id), meta = $('smeta'), line = (ic, s) => { const e = el('span'); e.append(icon(ic), s); return e; };
   $('sicon').innerHTML = ICONS[k.id]; $('sname').textContent = t(k.name); $('stext').textContent = t(k.text);
   meta.replaceChildren(has ? line('check', t('megtanulva')) : line('point', t('{0} pont', k.cost)));
-  if (!has && k.sky && !G.skyOpen()) meta.append(line('lock', t(PART.full ? 'Előbb tanulj meg nyolc képességet a Tudásfán' : 'Az Égi fa a teljes játékban nyílik ki'))); else if (!has && (k.after || k.need)) meta.append(line(can(k) ? 'check' : 'lock', t('Előbb: {0}', before(k))));
+  if (!has && k.sky && !G.skyOpen()) meta.append(line('lock', skyShut())); else if (!has && (k.after || k.need)) meta.append(line(can(k) ? 'check' : 'lock', before(k)));
   { const e = G.effect(k.id); if (e) meta.append(line('up', e)); }
   const b = $('learn'); b.disabled = !can(k) || pts < k.cost;
   b.textContent = has ? t('Már tudod') : !can(k) ? t('Még zárva') : pts < k.cost ? t('Még {0} pont kell', k.cost - pts) : t('Megtanulom ({0} pont)', k.cost);
@@ -273,7 +275,8 @@ addEventListener('keydown', e => {
     if (speaking) { if (!e.repeat && /^(Space|Enter|KeyE|Digit)/.test(e.code)) { e.preventDefault(); options(); } return; }
     const n = /^(Digit|Numpad)([1-9])$/.exec(e.code), bs = [...$('opts').children]; if (n && bs[n[2] - 1]) { e.preventDefault(); bs[n[2] - 1].click(); return; }
     const d = /ArrowDown|KeyS/.test(e.code) ? 1 : /ArrowUp|KeyW/.test(e.code) ? -1 : 0; if (d && bs.length) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + d + bs.length) % bs.length].focus(); }
-  } else if (G.mode === 'tree' && e.code.startsWith('Arrow')) walkTree(e);
+  } else if (G.mode === 'deal') { if (e.code === 'Escape') closeDeal(); }
+  else if (G.mode === 'tree' && e.code.startsWith('Arrow')) walkTree(e);
   else if ((G.mode === 'shop' || G.mode === 'tree') && !e.repeat && (e.code === 'Escape' || (e.code === 'KeyT' && G.mode === 'tree' && performance.now() - opened > 200))) back();
 });
 // ---------- the door that belongs to the full game ----------

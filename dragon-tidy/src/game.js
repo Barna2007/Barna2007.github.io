@@ -97,7 +97,7 @@ const ACH = [
   ['a7', 'Polcrendszer', 'Fejezz be öt polcot.', () => shelfCount() >= 5, 60, 0], ['a8', 'Sárkánybarát', 'Nyerd el Morgó barátságát.', () => S.mood >= 8, 40, 0],
   ['a9', 'Szavatartó', 'Teljesíts hat feladatot Morgónak.', () => Object.values(S.quests).filter(q => q === 'done').length >= 6, 50, 1],
   ['a10', 'Munkáltató', 'Fogadj fel egy egeret.', () => own('mouse1') > 0, 20, 0], ['a11', 'Egérbirodalom', 'Dolgozzon neked három egér.', () => own('mouse3') > 0, 60, 0],
-  ['a12', 'Divattanácsadó', 'Vegyél Morgónak három fejfedőt.', () => ['flowers', 'party', 'crown', 'wizard'].filter(own).length >= 3, 30, 0],
+  ['a12', 'Divattanácsadó', 'Vegyél Morgónak három fejfedőt.', () => ['flowers', 'party', 'crown', 'wizard', 'chef', 'pirate', 'phones', 'straw', 'astro'].filter(own).length >= 3, 30, 0],
   ['a13', 'Szerencse fia', 'Találj tíz szerencseérmét.', () => S.lucky >= 10, 40, 0], ['a14', 'Megbízható munkaerő', 'Teljesíts tíz megbízást.', () => S.jobs >= 10, 60, 1],
   ['a15', 'Hoppá', 'Ejts el egy ereklyét. Nem mondjuk el senkinek.', () => S.drops > 0, 5, 0], ['a16', 'Aranykor', 'Töltsd meg az aranyládát.', () => S.given[0] >= typeTotal[0], 80, 0],
   ['a17', 'Mindentudó', 'Tanulj meg minden képességet.', () => S.skills.length >= ALL, 100, 0],
@@ -113,7 +113,7 @@ if (PART.has(4)) ACH.push(['a33', 'Partra szállt rend', 'Rakj rendet a Kalózö
   ['a36', 'Erdőkerülő', 'Rakj rendet a Gombaerdőben.', () => PART.n === 7 && S.won, 500, 1], ['a37', 'Olvadt szív', 'Rakj rendet a Jégpalotában.', () => PART.n === 8 && S.won, 500, 1], ['a38', 'Világjáró', 'Járj mind a nyolc teremben.', () => ALLHALLS.every(n => n === PART.n || S.rooms[n]), 200, 1],
   ['a39', 'Szolgálatkész', 'Végezz el minden apró munkát egy új helyen.', () => P4 && chores && tended() >= chores.count, 150, 1], ['a40', 'Az egész világ ragyog', 'Rakj rendet mind a nyolc teremben.', () => S.won && ALLHALLS.every(n => n === PART.n || (S.rooms[n] || {}).won), 2000, 0]);
 ACH.push(['a41', 'Buborékos kedv', 'Kapj el húsz varázsbuborékot.', () => S.bubbles >= 20, 80, 0], ['a42', 'Meg sem állok', 'Érj el kétszeres szorzót gyűjtés közben.', () => S.best >= 2, 80, 0]);
-ACH.push(['a28', 'Lakberendező', 'Vegyél három díszt.', () => ['banner1', 'banner2', 'gnome', 'water1', 'water2', 'water3', 'ducks', 'lampions', 'cat', 'comets', 'aurora'].filter(own).length >= 3, 60, 0]);
+ACH.push(['a28', 'Lakberendező', 'Vegyél három díszt.', () => ['banner1', 'banner2', 'gnome', 'water1', 'water2', 'water3', 'ducks', 'lampions', 'cat', 'comets', 'aurora', ...[4, 5, 6, 7, 8].flatMap(n => ['h' + n + 'a', 'h' + n + 'b'])].filter(own).length >= 3, 60, 0]);
 // Inside the Android app `Native` is the bridge to the phone: a save file of its own, vibration, leaving the app.
 const N = window.Native || null, buzz = k => { if (N && $('buzz').checked) N.haptic(k); };
 // Only in the Android app: gifts for an optional video, and the one-off supporter pack.
@@ -136,7 +136,8 @@ const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 42
 
 // ---------- renderer and world ----------
 const touch = matchMedia('(pointer:coarse)').matches;
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !touch, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !touch, powerPreference: 'high-performance' }); }
+catch (e) { L.page(); $('load').textContent = t('Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.'); throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;
@@ -363,23 +364,37 @@ const points = () => Math.max(0, level() - 1 + shelfCount() + shelvesElsewhere +
 const typeTotal = [0, 0, 0]; coins.forEach(c => typeTotal[c.type]++);
 
 const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles'];
-const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => s.length.toString(36)).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
+const DIGIT = Array.from({ length: 36 }, (_, i) => i.toString(36)); // no pile is higher than 35 coins
+const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => DIGIT[s.length]).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
   total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]);
   if (S.held.length && LV) { d.pos = { ...S.pos }; for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +player.z.toFixed(2), +player.y.toFixed(2)]; }
   else if (S.held.length) { d.pos = { ...S.pos }; const z = clamp(player.z, -HALF_Z + 4.5, HALF_Z - 4.5); for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +(kept(player.x, player.z) || Math.abs(player.z) > HALF_Z ? z : player.z).toFixed(2)]; }
   return d; };
 const save = () => { if (resetting) return; if (sum(slid)) landSlide(); const d = JSON.stringify(snapshot()); try { localStorage.setItem(KEY, d); } catch (e) { } if (N) N.save(d); };
-const stored = () => { if (N) try { const d = JSON.parse(N.load()); if (d) return d; } catch (e) { } try { return JSON.parse(localStorage.getItem(KEY)) || JSON.parse(localStorage.getItem(OLD)); } catch (e) { return null; } };
+const stored = () => { const l = []; if (N) try { l.push(JSON.parse(N.load())); } catch (e) { } for (const k of [KEY, OLD]) try { l.push(JSON.parse(localStorage.getItem(k))); } catch (e) { } return l.find(d => d && d.v) || l.find(d => d) || null; }; // the first whole one, as in part.js
+// The hall with n coins taken off the top of its piles.
+function without(n) { const h = fullStacks.map(s => s.length); for (let k = 40; k-- && n > 0;) for (let c = 0; c < h.length && n > 0; c++) if (h[c] > k) { h[c]--; n--; } return h.map(x => x.toString(36)).join(''); }
+const onFloorIn = s => typeof s === 'string' ? [...s].reduce((a, c) => a + (parseInt(c, 36) || 0), 0) : 0;
+// A damaged save must not stop the game: what can be read stays, the rest begins anew.
+function mend(d) {
+  if (!d || d.v !== 2) return null; const q = { ...d }, box = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  for (const k of KEEP) { const a = S[k], b = q[k]; if (b === null || typeof b !== typeof a || Array.isArray(b) !== Array.isArray(a) || typeof b === 'number' && !(b >= 0)) delete q[k]; }
+  if (!Array.isArray(q.placed)) q.placed = []; if (!Array.isArray(q.bag)) q.bag = [0, 0, 0]; if (typeof q.stacks !== 'string') q.stacks = '';
+  if (q.pos) q.pos = Object.fromEntries(Object.entries(q.pos).filter(([, p]) => Array.isArray(p) && p.length > 1 && p.every(Number.isFinite)));
+  if (q.job && q.job.kind && !(/^(relic|coin[012])$/.test(q.job.kind) && q.job.n > 0 && q.job.got >= 0 && q.job.pay >= 0)) q.job = {};
+  if (q.rooms) q.rooms = Object.fromEntries(Object.entries(q.rooms).filter(([, r]) => box(r)).map(([n, r]) => [n, { ...r, xp: +r.xp || 0, shelves: +r.shelves || 0 }]));
+  if (q.stacks && q.stacks.length !== stacks.length) { const all = q.total > 0 ? q.total : TOTAL; q.stacks = without(Math.round(clamp(1 - onFloorIn(q.stacks) / all, 0, 1) * TOTAL)); q.total = TOTAL; } // the floor plan has changed: as large a part of it stays tidy
+  return q;
+}
 // A save from the first, smaller hall: the relics stay on their shelves and as many coins count as delivered.
 function fromOld(d) {
   let n = (d.given || []).reduce((a, b) => a + (b | 0), 0) + (d.bag || []).reduce((a, b) => a + (b | 0), 0);
-  const h = fullStacks.map(s => s.length), coinsBack = n;
-  for (let k = 40; k-- && n > 0;) for (let c = 0; c < h.length && n > 0; c++) if (h[c] > k) { h[c]--; n--; }
-  return { v: 2, stacks: h.map(x => x.toString(36)).join(''), bag: [0, 0, 0], time: d.time, won: false, placed: d.placed || [], scales: Math.round(coinsBack * .1 + (d.placed || []).length * 10), old: true };
+  const coinsBack = n;
+  return { v: 2, stacks: without(n), bag: [0, 0, 0], time: d.time, won: false, placed: d.placed || [], scales: Math.round(coinsBack * .1 + (d.placed || []).length * 10), old: true };
 }
 function setup(d) {
   if (d && d.v === 1) d = fromOld(d);
-  if (!(d && d.v === 2 && typeof d.stacks === 'string' && (d.stacks === '' || d.stacks.length === stacks.length))) d = null;
+  d = mend(d);
   const fresh = d && d.stacks === ''; // the first step into a hall
   if (d) KEEP.forEach(k => { if (d[k] !== undefined && typeof d[k] === typeof S[k]) S[k] = d[k]; });
   S.skills = S.skills.filter(id => SKILL[id]); elsewhere = shelvesElsewhere = 0; for (const k in S.rooms) { elsewhere += S.rooms[k].xp || 0; shelvesElsewhere += S.rooms[k].shelves || 0; }
@@ -402,6 +417,7 @@ function setup(d) {
   CATS.forEach((_, i) => { if (shelfFull(i)) { doneLamp[i] = true; room.setShelfDone(i); } });
   room.dragon.setMode(S.won ? 'awake' : 'sleep'); if (S.hat) room.dragon.setHat(S.hat); if (S.carpet) room.setCarpet(S.carpet);
   if (N && N.showAd) supporterNow(shopNews.supporter);
+  earned = {}; for (const n of ALLHALLS) { const q = S.rooms[n]; if (S.ach[WON[n]] || q && n !== PART.n && (q.won || n > 2 && tidyIn(q) >= .5)) earned[n + 1] = 1; }
   growTree(); syncMice(); lastLevel = level();
   if (S.won) { S.flags.ajto = 1; if (P1) { room.aside(true, true); npcAside(); }}
   if (P2 && !P3 && PART.tower && room.balloon && S.flags.torony) room.balloon.show(true, true); // it has landed before
@@ -431,6 +447,10 @@ const fillChests = () => room.chests.forEach((c, i) => c.setFill(S.given[i] / ty
 const player = V(0, 0, 8), vel = V(); let yaw = 0, pitch = -.08, vy = 0, air = 0, eye = 1.6, bob = 0, stride = 0, dropFrom = -1e9;
 const keys = {}; let acting = false, pressed = false, mode = 'menu', locked = false, sens = 1;
 const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
+let tap = null, tapped = null, lookId = null, bigId = null; // fingers: a short touch without dragging acts on whatever was touched
+function letGo() { // whatever is still held when the hall is left for a menu is let go: its end may never be heard of
+  acting = pressed = holdJump = false; stick.id = lookId = bigId = tap = tapped = null; stick.x = stick.y = 0; $('stick').hidden = true; for (const k in keys) keys[k] = false;
+}
 
 function movePlayer(dt) {
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick.x, mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y;
@@ -488,18 +508,18 @@ function landed(v) {
   if (v > 5) { Sfx.step(true); buzz('click'); } }
 // Rides: down the ice slide, along the rails… The path carries the player, who sweeps up what lies beside it.
 let ride = null;
-function startRide(i) { const q = HALL.rides[i]; if (ride || mode !== 'play') return; if (!q.curve) { q.curve = new THREE.CatmullRomCurve3(q.path.map(p => V(...p)), false, 'centripetal'); q.long = q.curve.getLength(); } ride = { q, u: 0, i, v: q.slow ? q.speed : 2 }; vel.set(0, 0, 0); vy = air = 0; { const f = Sfx[q.sound || 'whoosh'] || Sfx.ability; f(); } buzz('click'); }
+function startRide(i) { const q = HALL.rides[i]; if (ride || mode !== 'play') return; if (!q.curve) { q.curve = new THREE.CatmullRomCurve3(q.path.map(p => V(...p)), false, 'centripetal'); q.long = q.curve.getLength(); } ride = { q, u: 0, i, v: q.slow ? q.speed : 2 }; vel.set(0, 0, 0); vy = air = second = 0; dropFrom = -1e9; { const f = Sfx[q.sound || 'whoosh'] || Sfx.ability; f(); } buzz('click'); }
 const rideAt = V(), rideTo = V();
 function runRide(dt) {
   const q = ride.q; ride.v = Math.min(q.speed || 9, ride.v + dt * (q.slow ? 4 : 7)) * (1); ride.u = Math.min(1, ride.u + ride.v * (has('x2') ? 1.5 : 1) * dt / q.long); q.curve.getPointAt(ride.u, rideAt); q.curve.getPointAt(Math.min(1, ride.u + .03), rideTo);
-  const a = Math.atan2(rideAt.x - rideTo.x, rideAt.z - rideTo.z) - yaw; if (ride.u < .97 && !touchLook) yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4);
+  const a = Math.atan2(rideAt.x - rideTo.x, rideAt.z - rideTo.z) - yaw; if (ride.u < .97 && lookId === null) yaw += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 4);
   player.copy(rideAt); feet = player.y; camera.position.set(rideAt.x, rideAt.y + (q.eye || 1.15), rideAt.z); camera.rotation.set(pitch, yaw, calm ? 0 : clamp(Math.sin(a) * .25, -.12, .12)); if (room.made.ride) room.made.ride(ride.i, rideAt, ride.u);
   if (has('x2') && Math.random() < dt * 12) takeCoins(rideAt.x, rideAt.z, 1.8, 3, rideAt.y);
   if (ride.u >= 1) { const e = q.path[q.path.length - 1], h = HALL.ground(e[0], e[2], e[1] + .4); player.set(e[0], h === null ? e[1] : h, e[2]); floorHere = feet = player.y; vel.set(-Math.sin(yaw) * 5, 0, -Math.cos(yaw) * 5); ride = null; Sfx.step(true); if (room.made.ride) room.made.ride(-1); }
 }
-let holdJump = false, touchLook = false;
+let holdJump = false; // while Jump is held, the dragon wings glide
 let second = 0; // the jump within a jump
-const jump = () => { if (mode !== 'play' || air && second >= (has('v6') ? 1 : 0) + (has('x5') ? 1 : 0)) return; if (air) second++; vy = (has('v2') ? 7.6 : 5.2) * (power[0] > 0 ? 1.2 : 1) * (own('boots2') ? 1.12 : 1) * (air ? .85 : 1); air = air || .001; Sfx.jump(); };
+const jump = () => { if (mode !== 'play' || ride || air && second >= (has('v6') ? 1 : 0) + (has('x5') ? 1 : 0)) return; if (air) second++; vy = (has('v2') ? 7.6 : 5.2) * (power[0] > 0 ? 1.2 : 1) * (own('boots2') ? 1.12 : 1) * (air ? .85 : 1); air = air || .001; Sfx.jump(); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- what the crosshair points at ----------
@@ -516,28 +536,33 @@ const gateBox = !P1 ? boxAt(-1.3, 1.3, 3.9, HALF_Z - .1, HALF_Z + .4) : boxAt(-1
 let walkedOut = false, leaving = false;
 // Through the door: this hall is put away in the save, the other one is taken out of it, and the page starts anew.
 function travel(to = P1 ? 2 : 1) {
-  if (leaving || !PART.full || !PART.has(to)) return; leaving = true; mode = 'pause'; save();
+  if (leaving || !PART.full || !PART.has(to)) return; leaving = true; mode = 'fly'; letGo(); landAll(); save();
   const j = JSON.stringify(PART.swap(snapshot(), PART.n, to, xpHere(), shelfCount())); resetting = true; $('fade').classList.add('on'); Sfx.ability();
   setTimeout(() => { if (N) N.save(j); try { localStorage.setItem(KEY, j); sessionStorage.setItem('sarkanyrend-door', '1'); } catch (e) { } location.reload(); }, 520);
 }
 function board() { // into the basket: it rises, and the other hall follows
   if (mode !== 'play' || leaving) return; const l = trips(); if (l.length > 1) return openMap(); fly1(l[0] || (P2 ? 3 : 2));
 }
-function fly1(n) { mode = 'pause'; acting = false; $('hud').hidden = true; if (!room.balloon || !room.balloon.shown) return travel(n); room.balloon.lift(); Sfx.ability(); buzz('heavy'); setTimeout(() => travel(n), 1400); }
+function fly1(n) { mode = 'fly'; letGo(); // nothing but the journey: no pause, no menu
+  $('hud').hidden = true; if (!room.balloon || !room.balloon.shown) return travel(n); room.balloon.lift(); Sfx.ability(); buzz('heavy'); setTimeout(() => travel(n), 1400); }
+const tidyIn = r => r.total > 0 ? 1 - (onFloorIn(r.stacks) + (Array.isArray(r.bag) ? sum(r.bag) : 0)) / r.total : 0; // how much of a put-away hall is done
+const WON = [0, 0, 'a23', 'a27', 'a33', 'a34', 'a35', 'a36']; // the milestones that tell that a hall has been finished once
+let earned = {}; // places opened by what the other halls and the milestones say; worked out when a save is loaded
+const opens = n => !!earned[n] || n === PART.n + 1 && (S.won || n > 3 && given() >= TOTAL / 2);
 const trips = () => ALLHALLS.filter(n => n !== PART.n && hallOpen(n));
 // The map of the world: where one can go, and how tidy it is there.
 function openMap() {
-  if (!window.WorldMap || leaving || !PART.full || !['play', 'pause', 'menu'].includes(mode)) return; const from = mode; mode = 'map'; acting = false; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock();
+  if (!window.WorldMap || leaving || !PART.full || !['play', 'pause', 'menu'].includes(mode)) return; const from = mode; mode = 'map'; letGo(); if (document.pointerLockElement) document.exitPointerLock();
   $('panel').hidden = $('hud').hidden = true; if (from === 'menu') $('menu').hidden = true; Sfx.map && Sfx.map();
   let gone = false; WorldMap.onclose = () => { if (!gone) closeMap(from); };
-  WorldMap.open(ALLHALLS.filter(n => PART.has(n)).map(n => { const r = n === PART.n ? null : S.rooms[n], done = r && r.total ? 1 - [...(r.stacks || '')].reduce((a, c) => a + parseInt(c, 36), sum(r.bag || [0, 0, 0])) / r.total : n === PART.n ? given() / TOTAL : 0, won = r ? !!r.won : n === PART.n && S.won;
+  WorldMap.open(ALLHALLS.filter(n => PART.has(n)).map(n => { const r = n === PART.n ? null : S.rooms[n], done = r ? tidyIn(r) : n === PART.n ? given() / TOTAL : 0, won = r ? !!r.won : n === PART.n && S.won;
     return { n, name: t(HALLS[n].name), text: t(PLACES[n]), open: hallOpen(n), percent: won ? 100 : Math.min(99, Math.floor(done * 100)), won, hint: hallOpen(n) ? '' : n < 4 ? t('Előbb rakj rendet itt: {0}', t(HALLS[n - 1].name)) : t('Előbb rakd rendbe a felét itt: {0}', t(HALLS[n - 1].name)) }; }),
     PART.n, n => { gone = n !== PART.n; WorldMap.close(); if (gone) { if (from === 'menu') return travel(n); mode = 'play'; fly1(n); } });
 }
 function closeMap(from) { if (from === 'menu') { mode = 'menu'; $('menu').hidden = false; } else if (from === 'pause') openPanel(false); else startPlay(); }
 // A new place appears on the map when half of the one before it is tidy.
 function newPlace() {
-  const n = PART.n + 1; if (PART.n < 3 || !PART.has(n) || S.flags['terkep' + n] || !S.won && given() < TOTAL / 2) return; S.flags['terkep' + n] = 1;
+  const n = [4, 5, 6, 7, 8].find(n => PART.full && PART.has(n) && n !== PART.n && !S.rooms[n] && !S.flags['terkep' + n] && opens(n)); if (!n) return; S.flags['terkep' + n] = 1;
   setTimeout(() => { toast(t('Új hely a térképen!'), t('{0}: szállj be a hőlégballonba, vagy nyisd ki a térképet.', t(HALLS[n].name)), 7000); Sfx.levelUp(); }, 1800);
 }
 function knock() { // a hand on the door
@@ -585,7 +610,7 @@ let grabWait = 0, scoopDebt = 0, streakFull = 0;
 const bagPoint = V();
 // Lifts up to n coins around (x, z). `room` limits them; where they go is up to the caller.
 function lift3(x, z, r, n, to, time = .28, y) {
-  const cells = [], m = Math.ceil(r / CELL), got = [0, 0, 0];
+  const cells = [], m = Math.ceil(r / CELL), got = [0, 0, 0]; x = X0 + (Math.floor((x - X0) / CELL) + .5) * CELL; z = Z0 + (Math.floor((z - Z0) / CELL) + .5) * CELL; // from the middle of the cell: on its edge rounding could give one cell twice
   for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) {
     const c = cellAt(x + a * CELL, z + b * CELL);
     if (c >= 0 && stacks[c].length && onFloorOf(c, y) && Math.hypot(a, b) * CELL <= r + .1) cells.push(c);
@@ -619,6 +644,7 @@ function runStreak(dt) {
   const m = heatNow(), e = $('combo'); put('combo', m > 1 ? '×' + m.toLocaleString(L.lang, { maximumFractionDigits: 1 }) : ''); e.style.setProperty('--h', Math.min(1, heat / (heatMax() || 1)).toFixed(2));
 }
 function takeCoins(x, z, r, n, y = LV ? player.y : undefined) {
+  if (!(n > 0)) return 0;
   if (slide > 0) { const got = lift3(x, z, r, n, inChest, .7, y), k = sum(got); if (k) { got.forEach((v, i) => slid[i] += v); streak(k); Sfx.coin(k); buzz('tick'); gained(k); } return k; } // the golden slide: past the bag, straight into the chests
   const got = lift3(x, z, r, Math.min(n, capacity() - bagged()), bagPoint, undefined, y), k = sum(got);
   if (k) { got.forEach((v, i) => S.bag[i] += v); streak(k); Sfx.coin(k); buzz('tick'); gained(k); refresh(); }
@@ -676,6 +702,10 @@ function act(dt) {
   if (mine.length) mine.forEach(place);
   else if (S.held.length) { Sfx.wrong(); toast('', t('Ennek a helye máshol van: {0}.', t(CATS[S.held[0].data.cat]))); }
 }
+// Coins on their way home by themselves: paid when they land, or at once when the player leaves the hall.
+const aloft = new Set();
+function later(got, ms, f) { aloft.add(got); setTimeout(() => { if (!aloft.delete(got)) return; if (f) f(); bank(got); }, ms); }
+function landAll() { for (const g of [...aloft]) { aloft.delete(g); bank(g); } for (const m of mice) if (sum(m.got)) { const g = m.got; m.got = [0, 0, 0]; bank(g); } }
 // Everything that reaches a chest goes through here: wages, experience, the end of the game.
 const wageOf = n => n * .1 * (lean() ? .6 : 1) * (S.skills.length < ALL ? 1 : 1 + points() * .02) * (has('b3') ? 1.5 : 1) * (has('d1') ? 1.1 : 1) * (power[2] > 0 ? 2 : 1) * (own('piggy') ? 1.1 : 1) * (S.dream > 0 ? 2 : 1) * (1 + S.round * .25);
 function bank(got, twice) {
@@ -708,7 +738,7 @@ function earn(n) { if (n) { S.scales += n; const e = $('ps').parentNode; e.class
 function progress() {
   const l = level();
   if (l > lastLevel) { lastLevel = l; setTimeout(() => { if (S.skills.length >= ALL) { const n = 25 + l * 3; earn(n); refresh(); toast(t('{0}. szint', l), t('+{0} pikkely', n), 3000); Sfx.levelUp(); return; } toast(t('{0}. szint', l), touch ? t('Kaptál egy tudáspontot. A Tudásfánál vagy a szünet menüben költheted el.') : t('Kaptál egy tudáspontot. A Tudásfánál költheted el (T).'), 4200); Sfx.levelUp(); buzz('heavy'); FX.pulse('level', 1); }, 600); }
-  milestones(); newPlace(); refresh(); save(); checkWin();
+  milestones(); newPlace(); refresh(); if (mode === 'play') saveIn = Math.min(saveIn, 2); else save(); checkWin(); // written in one go: with eight halls a save takes longer than a frame, and mice bank all the time
 }
 let pours = 0;
 function deliver(i, from) {
@@ -775,15 +805,15 @@ function vortex() {
 function goldSlide() { if (mode !== 'play' || !has('g8') || slideWait > 0) return; slide = 10; slideWait = 60; Sfx.ability(); FX.pulse('gold', 1.2); toast(t('Aranycsúszda!'), t('Tíz másodpercig minden érme magától a ládákba csúszik.'), 2600); }
 function landSlide() { const got = slid.slice(); if (sum(got)) { slid.fill(0); bank(got); } }
 function hop() { // to the chests, and back again
-  if (mode !== 'play' || !has('v8') || inDoor || !wasAt && hopWait > 0) return;
+  if (mode !== 'play' || !has('v8') || inDoor || ride || !wasAt && hopWait > 0) return;
   const to = wasAt || (LV ? { x: HALL.hop[0], z: HALL.hop[1], y: HALL.hop[2], yaw: HALL.hop[3], pitch: -.12 } : { x: CHEST_X[1], z: HALF_Z - 3.5, yaw: Math.PI, pitch: -.12 }); if (wasAt) { wasAt = null; hopWait = 12; } else wasAt = { x: player.x, y: player.y, z: player.z, yaw, pitch, for: 40 };
-  if (LV) { player.set(to.x, to.y, to.z); feet = floorHere = to.y; } else player.set(to.x, smoothHeight(to.x, to.z) + room.stepAt(to.x, to.z), to.z); yaw = to.yaw; pitch = to.pitch; vel.set(0, 0, 0); vy = air = second = 0; Sfx.ability(); buzz('click'); FX.pulse('magic', 1); refresh();
+  if (LV) { player.set(to.x, to.y, to.z); feet = floorHere = to.y; } else player.set(to.x, smoothHeight(to.x, to.z) + room.stepAt(to.x, to.z), to.z); yaw = to.yaw; pitch = to.pitch; vel.set(0, 0, 0); vy = air = second = 0; dropFrom = -1e9; Sfx.ability(); buzz('click'); FX.pulse('magic', 1); refresh();
 }
 // Coins from anywhere in the hall come home by themselves.
 function coinRain(n) {
   const got = [0, 0, 0]; for (let k = 0; k < 60 && n > 0; k++) { let c = Math.floor(Math.random() * stacks.length); if (!len(c)) { c = stacks.findIndex((s, i) => i > c && s.length); if (c < 0) continue; }
     const g = lift3(X0 + (c % NX + .5) * CELL, Z0 + (Math.floor(c / NX) + .5) * CELL, .6, Math.min(n, 12), inChest, 1.2, LV ? base[c] : undefined), s = sum(g); n -= s; g.forEach((v, i) => got[i] += v); }
-  if (sum(got)) { Sfx.rain ? Sfx.rain() : Sfx.pour(20); setTimeout(() => bank(got), 1200); }
+  if (sum(got)) { Sfx.rain ? Sfx.rain() : Sfx.pour(20); later(got, 1200); }
 }
 // Magic bubbles drift through every hall; whoever touches one gets a helping hand for a while.
 const BUBBLES = [['Szárnybuborék', 'Gyorsabb vagy, magasabbra ugrasz, és siklani is tudsz.', 25], ['Óriáskéz-buborék', 'Háromszor annyi érmét markolsz.', 20], ['Aranybuborék', 'Minden érme dupla bért ér, amíg tart.', 30], ['Mágnesbuborék', 'Az érmék maguktól ugranak a zsákodba.', 25], ['Lámpásbuborék', 'Látod az elveszett ereklyéket.', 25], ['Órabuborék', 'Minden varázslatod készen áll, és gyorsabban töltődik.', 25]];
@@ -810,7 +840,7 @@ function runPet(dt) {
   if (!pet) return; pet.show(has('d3') && !S.won); if (!has('d3')) return; const n = nearestRelic();
   if (petJob > 0) { petJob -= dt; const c = inChest(2), d = Math.hypot(c.x - petAt.x, c.z - petAt.z) || 1, q = Math.min(1, dt * 3.4 / d); petAt.x += (c.x - petAt.x) * q; petAt.z += (c.z - petAt.z) * q; pet.goto(petAt.x, petAt.y, petAt.z); if (petJob <= 0) pet.mood(''); return; }
   if (has('d5') && (petIn -= dt) < 0) { petIn = 9; let c = null; for (let k = 0; k < 24 && !c; k++) { const a = Math.random() * 6.28, d = 1.5 + Math.random() * 3.5, x = player.x + Math.cos(a) * d, z = player.z + Math.sin(a) * d; if (heightAt(x, z, LV ? player.y : undefined)) c = [x, z]; }
-    if (c) { const got = lift3(c[0], c[1], .7, 15, inChest, 1.1, LV ? player.y : undefined); if (sum(got)) { petJob = 2.6; petAt.set(c[0], player.y + 1.3, c[1]); pet.mood('carry'); setTimeout(() => bank(got), 1200); return; } } }
+    if (c) { const got = lift3(c[0], c[1], .7, 15, inChest, 1.1, LV ? player.y : undefined); if (sum(got)) { petJob = 2.6; petAt.set(c[0], player.y + 1.3, c[1]); pet.mood('carry'); later(got, 1200); return; } } }
   if (n && !n.up && n.dist < 4.5) { const q = n.pos; pet.goto(q.x, Math.max(q.y, player.y) + 1, q.z); pet.mood('point'); return; }
   const a = n ? Math.atan2(n.pos.x - player.x, n.pos.z - player.z) : yaw + Math.PI + .5; pet.goto(player.x + Math.sin(a) * 2.1, player.y + 1.45 + (n && n.up ? Math.sign(n.up) * .5 : 0), player.z + Math.cos(a) * 2.1); pet.mood('');
 }
@@ -819,12 +849,12 @@ function dragonFire() { // a golden breath along the floor, five metres long
   if (mode !== 'play' || !has('d4') || fireWait > 0) return; const got = [0, 0, 0], sx = -Math.sin(yaw), sz = -Math.cos(yaw);
   for (let d = 1.2; d < 6.5; d += 1.1) { const x = player.x + sx * d, z = player.z + sz * d, y = LV ? HALL.ground(x, z, player.y) : undefined; if (y === null) break; lift3(x, z, .5 + d * .22, 40, inChest, .9 + d * .05, y).forEach((v, i) => got[i] += v); }
   if (!sum(got)) { toast('', t('Itt nincs mit hazarepíteni.')); return; }
-  fireWait = 40; Sfx.bomb(); FX.pulse('gold', 1.4); gained(sum(got)); setTimeout(() => { Sfx.pour(sum(got)); bank(got); }, 1100); refresh();
+  fireWait = 40; Sfx.bomb(); FX.pulse('gold', 1.4); gained(sum(got)); later(got, 1100, () => Sfx.pour(sum(got))); refresh();
 }
 function dragonPuff() { // Morgó breathes out in his sleep, and a heap of coins flies home
   let c = -1; for (let k = 0; k < 40 && c < 0; k++) { const q = Math.floor(Math.random() * stacks.length); if (len(q)) c = q; } if (c < 0) c = stacks.findIndex(s => s.length); if (c < 0) return;
   const got = lift3(X0 + (c % NX + .5) * CELL, Z0 + (Math.floor(c / NX) + .5) * CELL, 2.2, 40, inChest, 1.3, LV ? base[c] : undefined); if (!sum(got)) return;
-  Sfx.dragonSnore(); if (puffs++ < 3) toast('', t('Morgó álmában {0} érmét fújt a ládákba.', sum(got)), 2600); setTimeout(() => { Sfx.pour(sum(got)); bank(got); }, 1300);
+  Sfx.dragonSnore(); if (puffs++ < 3) toast('', t('Morgó álmában {0} érmét fújt a ládákba.', sum(got)), 2600); later(got, 1300, () => Sfx.pour(sum(got)));
 }
 // Things that work the moment they are bought.
 function useNow(id) {
@@ -840,7 +870,7 @@ function bomb() {
   if (mode !== 'play' || !own('bomb') || bombWait > 0) return;
   let x = player.x - Math.sin(yaw) * 2.5, z = player.z - Math.cos(yaw) * 2.5, y = LV ? player.y : undefined; if (target && target.kind === 'coins') { x = target.x; z = target.z; y = target.y; }
   const got = lift3(x, z, 2.2, 50, inChest, 1, y); if (!sum(got)) { toast('', t('Itt nincs mit felrobbantani.')); return; }
-  bombWait = 2.5; S.items.bomb--; Sfx.bomb(); setTimeout(() => { Sfx.pour(80); bank(got); }, 900); refresh();
+  bombWait = 2.5; S.items.bomb--; Sfx.bomb(); later(got, 900, () => Sfx.pour(80)); refresh();
 }
 
 // ---------- helper mice ----------
@@ -976,9 +1006,9 @@ function hints() {
   const key = a + '|' + b; if (hints.last !== key) { hints.last = key; const h = $('hint'); h.textContent = a; if (b) { const s = document.createElement('small'); s.textContent = b; h.append(s); } }
   if (touch) label('tA', t({ relic: 'Felvesz', web: 'Söpör', bird: 'Elkap', gate: room.gate && room.gate.isOpen ? 'Átmegy' : 'Nyit', balloon: 'Beszáll', source: CHORE.a, chore: CHORE.b, ride: target && target.kind === 'ride' ? HALL.rides[target.i].verb || 'Indul' : '', chest: 'Beönt', shelf: S.held.length ? 'Letesz' : 'Gyűjt', npc: target && target.who === 'tree' ? 'Megnéz' : 'Beszél' }[target && target.kind] || 'Gyűjt'));
   if (touch) for (const [id, w, T] of [['tQ', visionWait, 14], ['tR', summonWait, 12], ['tF', vortexWait, 25], ['tH', homeWait, 25], ['tG', bombWait, 2.5], ['tC', slideWait, 60], ['tV', wasAt ? 0 : hopWait, 12], ['tB', fireWait, 40]]) { const v = w > 0 ? Math.min(100, Math.round(w / T * 100)) : 0, e = $(id); if (e.dataset.cd !== String(v)) { e.dataset.cd = v; e.style.setProperty('--cd', v + '%'); } }
-  const near = compass > 0 && nearestRelic(), w = [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], has('v5') && [t('H: hazatalálás'), homeWait], has('g8') && [t('C: aranycsúszda'), slideWait], has('v8') && [t(wasAt ? 'V: vissza' : 'V: ugrás a ládákhoz'), wasAt ? 0 : hopWait], has('d4') && [t('B: sárkánytűz'), fireWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], S.held.length && [t('X: ereklye leejtése'), 0],
+  const near = !touch && compass > 0 && nearestRelic(), w = touch ? [] : [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], has('v5') && [t('H: hazatalálás'), homeWait], has('g8') && [t('C: aranycsúszda'), slideWait], has('v8') && [t(wasAt ? 'V: vissza' : 'V: ugrás a ládákhoz'), wasAt ? 0 : hopWait], has('d4') && [t('B: sárkánytűz'), fireWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], S.held.length && [t('X: ereklye leejtése'), 0],
     near && [t('Iránytű: {0} m', Math.round(near.dist)) + (near.up > 0 ? ' ▲' : near.up < 0 ? ' ▼' : ''), 0], S.dream > 0 && [t('Dupla bér: {0} perc', Math.ceil(S.dream / 60)), 0], S.zest > 0 && [t('Friss varázserő: {0} perc', Math.ceil(S.zest / 60)), 0], S.tea > 0 && [t('Fürge tea: {0} perc', Math.ceil(S.tea / 60)), 0], S.magnet > 0 && [t('Csengő mágnes: {0} perc', Math.ceil(S.magnet / 60)), 0], S.cheese > 0 && [t('Sajttál: {0} perc', Math.ceil(S.cheese / 60)), 0]].filter(Boolean).map(([s, c]) => [s + (c > 0 ? ` (${Math.ceil(c)})` : ''), c > 0]);
-  put('q3', touch ? [[S.dream, 'Dupla bér: {0} perc'], [S.zest, 'Friss varázserő: {0} perc'], [S.tea, 'Fürge tea: {0} perc'], [S.magnet, 'Csengő mágnes: {0} perc'], [S.cheese, 'Sajttál: {0} perc']].filter(q => q[0] > 0).map(q => t(q[1], Math.ceil(q[0] / 60))).join(' · ') : ''); if ($('q3').textContent) $('quest').hidden = false;
+  put('q3', touch ? [[S.dream, 'Dupla bér: {0} perc'], [S.zest, 'Friss varázserő: {0} perc'], [S.tea, 'Fürge tea: {0} perc'], [S.magnet, 'Csengő mágnes: {0} perc'], [S.cheese, 'Sajttál: {0} perc']].filter(q => q[0] > 0).map(q => t(q[1], Math.ceil(q[0] / 60))).join(' · ') : ''); if ($('q3').textContent) $('quest').hidden = false; if (touch) return;
   const sig = JSON.stringify(w); if (hints.sig !== sig) { hints.sig = sig; $('skills').replaceChildren(...w.map(([t, off]) => { const d = document.createElement('div'); d.textContent = t; if (off) d.className = 'wait'; return d; })); }
 }
 const label = (id, s) => { const e = $(id).querySelector('span') || $(id); if (e.textContent !== s) e.textContent = s; };
@@ -991,9 +1021,9 @@ const ALLHALLS = [1, 2, 3, 4, 5, 6, 7, 8];
 const TALE = (window.STORY || {})[PART.n];
 const PLACES = [0, 'Itt kezdődött minden. Morgó szerint itt kellett volna abbahagyni is.', 'Száz üvegtábla, ezer növény, és egyik sem locsolta meg magát.', 'A világ teteje. Csillagok, felhők és meglepően sok porszem.', 'Pálmafák, lagúna és egy hajó, amelyik nagyon kényelmesen feneklett meg.',
   'Mélyen a hegyben, ahol a falak világítanak, a csillék pedig maguktól indulnak.', 'Az óriások elolvastak mindent, de semmit sem tettek vissza a helyére.', 'Itt a gombák nagyobbak a fáknál, és ugrálni is lehet rajtuk.', 'Jégből épült, kakaóval fűtik. A csúszda kötelező.'];
-const hallOpen = n => n === PART.n || PART.full && (n === 1 || n === 2 && PART.exists || n === 3 && PART.tower && !!(S.flags.torony || S.rooms[3] || shopNews.test || window.WEB_FULL) || n > 3 && PART.has(n) && !!(S.flags['terkep' + n] || S.rooms[n] || shopNews.test || window.WEB_FULL));
+const hallOpen = n => n === PART.n || PART.full && (n === 1 || n === 2 && PART.exists || n === 3 && PART.tower && !!(S.flags.torony || S.rooms[3] || opens(3) || shopNews.test || window.WEB_FULL) || n > 3 && PART.has(n) && !!(S.flags['terkep' + n] || S.rooms[n] || opens(n) || shopNews.test || window.WEB_FULL));
 function openPanel(win) {
-  drawTunes(); mode = 'pause'; acting = false; stick.x = stick.y = 0; for (const k in keys) keys[k] = false;
+  drawTunes(); mode = 'pause'; letGo();
   if (document.pointerLockElement) document.exitPointerLock();
   put('ptitle', win ? t('Rend van!') : t('Szünet'));
   put('ptext', win && TALE ? t(TALE.win) + ' ' + t('{0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}.', TOTAL, relics.length, clock(S.time)) : win && P3 ? t('A Csillagtorony ragyog! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó azt mondja, innen már csak a Hold rendetlen.', TOTAL, relics.length, clock(S.time)) : win && P2 ? t('Az Üvegkert megint kert! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó meghatódott, és ezt a pollenre fogja.', TOTAL, relics.length, clock(S.time)) : win ? t('Morgó felébredt, körülnézett, és háromszáz év óta először látja a saját padlóját. {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Menj oda hozzá, van mondanivalója!', TOTAL, relics.length, clock(S.time)) : N ? t('Eddigi játékidő: {0}. A játék automatikusan ment a telefonodra.', clock(S.time)) : t('Eddigi játékidő: {0}. A játék automatikusan ment ebben a böngészőben.', clock(S.time)));
@@ -1020,6 +1050,7 @@ function startPlay() { arrived = false;
   else if (S.time < 1 && P3) toast(t('A Csillagtorony'), t('A felhők fölött jársz. 72 új ereklye, 24 alvó csillag, és rengeteg érme.'), 6500);
   else if (S.time < 1 && P2) toast(t('Az Üvegkert'), t('Kétszer akkora terem, 72 új ereklye. Menj le a lépcsőn, és láss neki!'), 6000);
   else if (S.time < 1) toast(t('Jó munkát!'), t('Gyűjts érméket, ásd ki az ereklyéket, és köszönj be Morgónak a terem végén.'), 5000);
+  newPlace(); checkWin(); // what an older version, or closing the app with the last coins in the air, has left undone
 }
 function lock() { if (touch) return; try { const p = $('c').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 // Sound: music and effects each have a volume of their own (0..100, 0 = off), and there is one switch for everything.
@@ -1084,7 +1115,7 @@ function supporterNow(on) {
   if (!on && S.hat === 'stars') { S.hat = ''; room.dragon.setHat('nightcap'); }
 }
 window.gameNative = (what, v) => { // news from the Android side
-  if (what === 'reward') giveGift(v); else if (what === 'noreward') UI.gift(v, false); else if (what === 'nostore') UI.gift('support', false);
+  if (what === 'reward') giveGift(v); else if (what === 'noreward') UI.gift(v, false); else if (what === 'nostore') UI.gift('support', false); else if (what === 'pending') UI.gift('support', null);
   else if (what === 'supporter') { supporterNow(v); PART.full = !!v; if (v) { UI.dealDone(); S.hat = 'stars'; room.dragon.setHat('stars'); UI.gift('support', true); } save(); }
   else shopNews[what] = v;
   $('adpriv').hidden = !shopNews.privacy; UI.redrawShop();
@@ -1092,7 +1123,7 @@ window.gameNative = (what, v) => { // news from the Android side
 $('adpriv').hidden = !shopNews.privacy; $('adpriv').onclick = () => N.privacyOptions();
 // The phone's Back: close what is open, then pause, then leave. Returns true when the game handled it.
 window.gameBack = () => {
-  if (window.WorldMap && WorldMap.isOpen) { WorldMap.close(); return true; }
+  if (mode === 'fly') return true; if (window.WorldMap && WorldMap.isOpen) { WorldMap.close(); return true; }
   if (window.Layout && Layout.close(false)) return true;
   if (mode === 'talk' || mode === 'shop' || mode === 'tree') { UI.back(); return true; }
   if (mode === 'play') { openPanel(false); return true; }
@@ -1100,7 +1131,7 @@ window.gameBack = () => {
   if (mode === 'pause') { $('panel').hidden = true; mode = 'menu'; booted = { saved: true }; menuText(); $('menu').hidden = false; return true; }
   return false;
 };
-window.gamePause = () => { if (mode === 'talk' || mode === 'shop' || mode === 'tree' || mode === 'map') save(); else if (mode === 'play') openPanel(false); };
+window.gamePause = () => { if (['talk', 'shop', 'tree', 'map', 'deal', 'fly'].includes(mode)) save(); else if (mode === 'play') openPanel(false); };
 $('arrange').hidden = !touch; $('arrange').onclick = () => { Layout.open(); Layout.done = () => openPanel(false); };
 $('mute').onchange = e => mute(e.target.checked);
 $('sens').oninput = e => { sens = +e.target.value; try { localStorage.setItem('sarkanyrend-v1-sens', sens); } catch (x) { } };
@@ -1115,11 +1146,11 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
-  if (e.code === 'Space') jump(); if (e.code === 'KeyQ') useVision(); if (e.code === 'KeyR') summon(); if (e.code === 'KeyF') vortex(); if (e.code === 'KeyG') bomb(); if (e.code === 'KeyB') dragonFire(); if (e.code === 'KeyL') openMap(); if (e.code === 'KeyH') sendHome(); if (e.code === 'KeyC') goldSlide(); if (e.code === 'KeyV') hop(); if (e.code === 'KeyX') drop(); if (e.code === 'KeyT') UI.openTree();
+  if (e.code === 'Space') { holdJump = true; jump(); } if (e.code === 'KeyQ') useVision(); if (e.code === 'KeyR') summon(); if (e.code === 'KeyF') vortex(); if (e.code === 'KeyG') bomb(); if (e.code === 'KeyB') dragonFire(); if (e.code === 'KeyL') openMap(); if (e.code === 'KeyH') sendHome(); if (e.code === 'KeyC') goldSlide(); if (e.code === 'KeyV') hop(); if (e.code === 'KeyX') drop(); if (e.code === 'KeyT') UI.openTree();
   if (e.code === 'KeyE') { acting = pressed = true; }
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') acting = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; acting = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') acting = false; if (e.code === 'Space') holdJump = false; if (e.key === 'Meta') for (const k in keys) keys[k] = false; }); // a Mac says nothing of keys released while ⌘ is down
+addEventListener('blur', letGo);
 addEventListener('contextmenu', e => e.preventDefault());
 const turn = (dx, dy, k) => { yaw -= dx * k * sens; pitch = clamp(pitch - dy * k * sens, -1.45, 1.35); };
 
@@ -1133,14 +1164,13 @@ addEventListener('mousemove', e => {
 $('c').addEventListener('mousedown', e => { if (mode !== 'play' || touch || e.button) return; if (!locked) lock(); acting = pressed = true; });
 addEventListener('mouseup', () => { if (!touch) acting = false; });
 
-let tap = null, tapped = null; // a short touch without dragging acts on whatever was touched
-let lookId = null, lx = 0, ly = 0;
+let lx = 0, ly = 0;
 $('c').addEventListener('pointerdown', e => {
   if (!touch || mode !== 'play') return;
   $('c').setPointerCapture(e.pointerId);
   if (e.clientX < innerWidth * .45 && stick.id === null) { stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = ''; }
   else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; }
-  if (!tap) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+  if (!tap || performance.now() - tap.t > 260) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
 });
 $('c').addEventListener('pointermove', e => {
   if (e.pointerId === stick.id) {
@@ -1149,18 +1179,18 @@ $('c').addEventListener('pointermove', e => {
   } else if (e.pointerId === lookId) { turn(e.clientX - lx, e.clientY - ly, .0062); lx = e.clientX; ly = e.clientY; }
 });
 const lift = e => {
-  if (tap && tap.id === e.pointerId) { if (e.type === 'pointerup' && performance.now() - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) tapped = [tap.x / innerWidth * 2 - 1, 1 - tap.y / innerHeight * 2]; tap = null; } if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').hidden = true; } if (e.pointerId === lookId) lookId = null; };
-$('c').addEventListener('pointerup', lift); $('c').addEventListener('pointercancel', lift);
+  if (tap && tap.id === e.pointerId) { if (mode === 'play' && e.type === 'pointerup' && performance.now() - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) tapped = [tap.x / innerWidth * 2 - 1, 1 - tap.y / innerHeight * 2]; tap = null; } if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').hidden = true; } if (e.pointerId === lookId) lookId = null; };
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('c').addEventListener(n, lift);
 if (touch) {
   document.body.classList.add('istouch'); $('touch').hidden = false;
   const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tH: ICONS.v5, tC: ICONS.g8, tV: ICONS.v8, tB: ICONS.d4, tG: ICONS.bomb, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
   for (const id in art) { const b = $(id), sp = document.createElement('span'); if (b.dataset.t) { sp.dataset.t = b.dataset.t; delete b.dataset.t; } sp.textContent = b.textContent; b.innerHTML = art[id]; b.append(sp); }
   const st = document.querySelector('[data-t="Egér érzékenysége"]'); st.dataset.t = 'Körülnézés érzékenysége';
   const a = $('tA'); let ax = 0, ay = 0; // the big button also steers the view while it is held
-  a.addEventListener('pointerdown', e => { a.setPointerCapture(e.pointerId); ax = e.clientX; ay = e.clientY; acting = pressed = true; });
-  a.addEventListener('pointermove', e => { if (acting) { turn(e.clientX - ax, e.clientY - ay, .0062); ax = e.clientX; ay = e.clientY; } });
-  for (const n of ['pointerup', 'pointercancel']) a.addEventListener(n, () => acting = false);
-  $('tJ').addEventListener('pointerdown', jump); $('tB').addEventListener('pointerdown', dragonFire); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tH').addEventListener('pointerdown', sendHome); $('tC').addEventListener('pointerdown', goldSlide); $('tV').addEventListener('pointerdown', hop); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop);
+  a.addEventListener('pointerdown', e => { if (mode !== 'play' || bigId !== null) return; bigId = e.pointerId; a.setPointerCapture(e.pointerId); ax = e.clientX; ay = e.clientY; acting = pressed = true; });
+  a.addEventListener('pointermove', e => { if (e.pointerId === bigId) { turn(e.clientX - ax, e.clientY - ay, .0062); ax = e.clientX; ay = e.clientY; } });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) { a.addEventListener(n, e => { if (e.pointerId === bigId) { bigId = null; acting = false; } }); $('tJ').addEventListener(n, () => { holdJump = false; }); }
+  $('tJ').addEventListener('pointerdown', () => { holdJump = mode === 'play'; jump(); }); $('tB').addEventListener('pointerdown', dragonFire); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tH').addEventListener('pointerdown', sendHome); $('tC').addEventListener('pointerdown', goldSlide); $('tV').addEventListener('pointerdown', hop); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop);
 }
 
 let quality = 1, slow = 0, baseFov = 70;
@@ -1182,6 +1212,14 @@ function setGfx(q, byHand) {
 $('gfx').onchange = e => setGfx(+e.target.value, true);
 function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? [1, 1.7, 1.5][Math.max(0, gfx)] : gfx ? 1.75 : 1.25) * quality); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = baseFov = innerWidth < innerHeight ? 82 : 70; camera.updateProjectionMatrix(); FX.resize(innerWidth, innerHeight, renderer.getPixelRatio()); }
 addEventListener('resize', resize);
+// The system may take the graphics memory away, for example from a page long in the background. When it gives it back, three.js loads
+// everything again; only what was painted there must be painted anew. When it does not, the page starts again from the save.
+let lostFor = 0;
+$('c').addEventListener('webglcontextlost', () => {
+  if (!resetting && S.time > 1) save(); clearInterval(lostFor);
+  let n = 0; lostFor = setInterval(() => { if (document.hidden || resetting || ++n < 6) return; clearInterval(lostFor); if (S.time > 1) save(); location.reload(); }, 1000);
+});
+$('c').addEventListener('webglcontextrestored', () => { clearInterval(lostFor); scene.environment = makeEnvironment(); room.refreshShadows(); });
 addEventListener('pagehide', () => { if (!resetting && S.time > 1) save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') openPanel(false); });
 
@@ -1254,8 +1292,8 @@ function frame(now) {
   if (touch && now - last < 10) { requestAnimationFrame(frame); return; } // a 120 Hz screen gets 60 steady frames instead of a hot phone
   const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05);
   if (raw < .5) fps += (1 / Math.max(raw, .004) - fps) * .02;
-  if (mode !== 'pause') {
-    step(dt); if (touch && (mode === 'shop' || mode === 'tree')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
+  if (mode !== 'pause' && mode !== 'fly') { // the balloon draws its own departure
+    step(dt); if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
     Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(dt);
     if (raw > .0215 && raw < .5) { if (++slow > 45) { slow = 0; if (gfx > 0 && !gfxByHand) setGfx(gfx - 1); else if (quality > .65) { quality -= .12; resize(); } } } else slow += slow > 0 ? -1 : slow < 0 ? 1 : 0;
   }
@@ -1291,7 +1329,7 @@ function boot(data) {
 }
 const nearCoinAt = (x, z) => { const y = LV ? player.y : undefined; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (heightAt(x + a * CELL, z + b * CELL, y)) return true; return false; };
 window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL, step, act, pick, place, deliver, takeCoins, summon, useVision, snapshot, setup, coins,
-  get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { acting = false; stick.x = stick.y = 0; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); } },
+  get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { letGo(); if (document.pointerLockElement) document.exitPointerLock(); } },
   PART: PART.n, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo' && PLACE) return { x: HALL.stall[0], y: HALL.stall[1] + 1.7, z: HALL.stall[2] }; if (who === 'bogyo') return { x: HALL.stallX, y: 1.7, z: HALF_Z - 1.1 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },
   setFeet(v) { feet = floorHere = v; vy = air = 0; }, bubbles, pet, nearestRelic, CATS, TREE, TREE2, skyOpen, SKILL, power, catchBubble, coinRain, dragonFire, openMap, CHORE, SHOP, ACH, drop, rate, grab, xp, chores, decor, DECOR, tended, refill, tend, board, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, goldSlide, hop, dragonPuff, useNow, recharging, special, effect, hands, pace, setTune, setVol, vol, get tune() { return tune; }, get slide() { return slide; }, get ride() { return ride; }, startRide, base, blocked, get feet() { return feet; }, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
   get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };

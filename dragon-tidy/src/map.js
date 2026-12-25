@@ -149,7 +149,7 @@ function draw(w, h, G) {
 // ---------- the overlay ----------
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-let root = null, list = [], here = 1, go = null, sel = 1, G = null, busy = 0, before = null, seen = null, size = '', ui = {};
+let root = null, list = [], here = 1, go = null, sel = 1, G = null, busy = 0, flights = 0, before = null, seen = null, size = '', ui = {};
 const find = n => list.find(p => p.n === n), nameOf = p => t(p.name), pctOf = p => Math.max(0, Math.min(100, Math.floor(p.percent || 0)));
 function frame() {
   root = el('section', 'over'); root.id = 'wmap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'wmtitle');
@@ -192,14 +192,14 @@ function pick(n, quiet) {
 }
 function show(n, soft) { const y = G.at[n - 1][1] + G.label * .5 - ui.scroll.clientHeight / 2; ui.scroll.scrollTo({ top: Math.max(0, y), behavior: soft && !calm() ? 'smooth' : 'auto' }); }
 function fly(n) {
-  const p = find(n), run = go; if (busy || !p || !p.open || n === here) return; tap(); busy = 1; root.classList.add('flying');
-  const end = () => { if (!busy) return; busy = 0; if (root) root.classList.remove('flying'); if (run) run(n); };
+  const p = find(n), run = go; if (busy || !p || !p.open || n === here) return; tap(); const id = busy = ++flights; root.classList.add('flying');
+  const end = () => { if (busy !== id) return; busy = 0; if (root) root.classList.remove('flying'); if (run) run(n); };
   if (calm()) { park(n); return end(); }
   const step = Math.sign(n - here), legs = []; for (let i = here; i !== n; i += step) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', G.hops[Math.min(i, i + step) - 1]); legs.push([q, q.getTotalLength()]); }
   const sum = legs.reduce((a, l) => a + l[1], 0), a = spot(here), z = spot(n), A = G.at[here - 1], Z = G.at[n - 1], t0 = performance.now(), T = 600;
   const oa = [a[0] - A[0], a[1] - A[1] - G.s * .3], oz = [z[0] - Z[0], z[1] - Z[1] - G.s * .3];
   const tick = now => {
-    if (!busy || !root) return; const u = Math.min(1, Math.max(0, (now - t0) / T)), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); let d = e * sum, k = 0; while (k < legs.length - 1 && d > legs[k][1]) d -= legs[k++][1];
+    if (busy !== id || !root) return; const u = Math.min(1, Math.max(0, (now - t0) / T)), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); let d = e * sum, k = 0; while (k < legs.length - 1 && d > legs[k][1]) d -= legs[k++][1];
     const [q, m] = legs[k], o = q.getPointAtLength(step > 0 ? Math.min(d, m) : Math.max(0, m - d)); put(o.x + oa[0] + (oz[0] - oa[0]) * e, o.y + oa[1] + (oz[1] - oa[1]) * e - Math.sin(u * Math.PI) * 14); if (u < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick); setTimeout(end, T + 20); // the timer decides, frames may be rare

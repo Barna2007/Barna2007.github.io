@@ -902,7 +902,9 @@
     "A helyszín saját dallama": "This place’s own tune",
     "Megnyitja az ajtót hét új helyszínhez, az Üvegkerttől a Jégpalotáig. Ráadás: csillagkorona Morgónak, és minden ajándék videó nélkül jár. Egyszeri vásárlás.": "Opens the door to seven new places, from the Glass Garden to the Ice Palace. Plus a star crown for Grumble, and every gift without a video. One-time purchase.",
     "A sárkány kincstára, belső nézetben": "The dragon’s treasury, seen from inside",
-    "G: kincsbomba ({0} db)": "G: treasure bomb ({0})"
+    "G: kincsbomba ({0} db)": "G: treasure bomb ({0})",
+    "Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.": "The 3D picture cannot start here right now. Close other tabs, update the browser, or restart the device. Your save is safe.",
+    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Your payment is on its way. Everything opens by itself as soon as it arrives."
   },
   relics: {
     hetfo_korona: ["King Monday’s Crown","Nobody dared wake the king underneath it until Tuesday."],

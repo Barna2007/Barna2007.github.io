@@ -902,7 +902,9 @@
     "A helyszín saját dallama": "Melodie dieses Ortes",
     "Megnyitja az ajtót hét új helyszínhez, az Üvegkerttől a Jégpalotáig. Ráadás: csillagkorona Morgónak, és minden ajándék videó nélkül jár. Egyszeri vásárlás.": "Öffnet die Tür zu sieben neuen Orten, vom Glasgarten bis zum Eispalast. Dazu: eine Sternenkrone für Brummel und alle Geschenke ohne Video. Einmaliger Kauf.",
     "A sárkány kincstára, belső nézetben": "Die Schatzkammer des Drachen von innen",
-    "G: kincsbomba ({0} db)": "G: Schatzbombe ({0})"
+    "G: kincsbomba ({0} db)": "G: Schatzbombe ({0})",
+    "Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.": "Das 3D-Bild startet hier gerade nicht. Schließe andere Tabs, aktualisiere den Browser oder starte das Gerät neu. Dein Spielstand bleibt erhalten.",
+    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Deine Zahlung ist unterwegs. Sobald sie ankommt, öffnet sich alles von selbst."
   },
   relics: {
     hetfo_korona: ["Krone des Montagskönigs","Bis Dienstag traute sich niemand, den König darunter zu wecken."],

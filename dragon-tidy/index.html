@@ -2,11 +2,32 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Dragon Tidy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="fonts/fonts.css?v=3f491930">
+<link rel="stylesheet" href="fonts/fonts.css?v=e70e0e28">
+<script>
+(() => { // only in the browser version, before everything else
+const say = { en: ['A file of the game did not load. Check your connection.', 'Try again', 'This browser does not let the game save: your progress lasts only until this tab is closed.'], hu: ['A játék egyik fájlja nem töltődött be. Nézd meg az internetkapcsolatot.', 'Újra', 'Ez a böngésző nem engedi a mentést: az állásod csak a lap bezárásáig marad meg.'], de: ['Eine Datei des Spiels wurde nicht geladen. Prüfe deine Verbindung.', 'Noch einmal', 'Dieser Browser erlaubt kein Speichern: Dein Spielstand bleibt nur, bis dieser Tab geschlossen wird.'], es: ['Un archivo del juego no se ha cargado. Comprueba tu conexión.', 'Reintentar', 'Este navegador no deja guardar: tu partida solo dura hasta que cierres esta pestaña.'] };
+const text = () => { try { return say[localStorage.getItem('sarkanyrend-lang')] || say.en; } catch (e) { return say.en; } };
+// Where the browser forbids storage (cookies blocked), the save lives in this tab, so that walking into another hall does not lose it.
+try { localStorage.getItem('x'); } catch (e) {
+  let m = {}; try { m = JSON.parse(window.name).tidy || {}; } catch (x) { }
+  const keep = () => { window.name = JSON.stringify({ tidy: m }); }, box = { getItem: k => Object.hasOwn(m, k) ? m[k] : null, setItem(k, v) { m[k] = String(v); keep(); }, removeItem(k) { delete m[k]; keep(); } };
+  for (const n of ['localStorage', 'sessionStorage']) try { Object.defineProperty(window, n, { value: box, configurable: true }); } catch (x) { }
+  addEventListener('DOMContentLoaded', () => { const p = document.createElement('p'); p.id = 'nosave'; document.getElementById('play').parentElement.after(p); const put = () => { p.textContent = text()[2]; }; put(); new MutationObserver(put).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); });
+}
+// A script that is missing: stop at once, before a game without it could touch the save; try again once by itself, then ask.
+addEventListener('error', e => {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return; window.stop();
+  let again = '1'; try { again = sessionStorage.getItem('sarkanyrend-again'); sessionStorage.setItem('sarkanyrend-again', '1'); } catch (x) { }
+  if (!again) return location.reload();
+  const b = document.getElementById('play'); document.getElementById('load').textContent = text()[0]; b.textContent = text()[1]; b.disabled = false; b.onclick = () => location.reload();
+}, true);
+addEventListener('load', () => { if (window.Game) try { sessionStorage.removeItem('sarkanyrend-again'); } catch (e) { } });
+})();
+</script>
 <meta name="description" content="Tidy a sleeping dragon's treasury: sort the coins and dig out sixty curious relics.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dragon Tidy"><meta name="theme-color" content="#0e2b2a">
-<style>button,select,input{touch-action:manipulation}#ios{margin:14px 0 0;padding:10px 14px;border-radius:10px;background:#0e2b2ad9;max-width:34rem;font-size:16px}</style>
+<style>button,select,input{touch-action:manipulation}#ios,#nosave{margin:14px 0 0;padding:10px 14px;border-radius:10px;background:#0e2b2ad9;max-width:34rem;font-size:16px}</style>
 <style>
 :root{color-scheme:dark;--deep:#0e2b2a;--moss:#174340;--cream:#fff1d2;--gold:#ffc64a;--ember:#ff7a3c;--silver:#dfe8ee;--copper:#e58a5a;
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -111,6 +132,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 #touch #magic{right:calc(16px + var(--sr));width:231px}#magic::before{content:"";order:-1;width:54px;height:54px}
 .istouch #toast{left:calc(218px + var(--sl));right:calc(24px + var(--mag,1)*59px + var(--sr));width:auto;min-width:0;max-width:340px;margin:0 auto;transform:none}.istouch #toast p{font-size:15px}}
 @media(orientation:landscape) and (max-height:350px){#hint{font-size:15px;line-height:1.2;padding:2px 10px 4px}#hint small{font-size:13px}#power{bottom:calc(76px + var(--sb))}#power div{width:26px;height:26px}#power svg{width:20px;height:20px}.istouch #toast p{font-size:14px}#touch #magic{width:223px;gap:4px 5px}#touch #magic button,#magic::before{width:52px;height:52px}}
+@media(orientation:landscape) and (max-height:335px),(orientation:landscape) and (max-width:600px){#touch #magic{width:251px}#touch #magic button,#magic::before{width:46px;height:46px}#touch #magic button svg{width:23px;height:23px}}
 </style>
 <div id="hud" hidden>
 <div id="cross"></div><div id="gainc"></div><div id="combo"></div><div id="power"></div><div id="hint"></div>
@@ -170,7 +192,7 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 </style>
 <section id="talk" hidden data-l="Beszélgetés" aria-label="Beszélgetés"><div id="box"><h2 id="who"></h2><p id="line"><span id="full" aria-live="polite"></span><span id="say" aria-hidden="true"></span></p><div id="opts"></div></div><div id="gain" role="status"></div></section>
 
-<link rel="stylesheet" href="src/panels.css?v=3f491930"><link rel="stylesheet" href="src/map.css?v=3f491930">
+<link rel="stylesheet" href="src/panels.css?v=e70e0e28"><link rel="stylesheet" href="src/map.css?v=e70e0e28">
 <section id="shop" class="over" hidden><div id="awning"></div><div id="stall"><div id="keeper">
 <div class="bar"><p id="purse" class="count" role="status"></p><button id="shopx" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav><button id="tipb" hidden></button></div>
@@ -178,13 +200,13 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 <section id="tree" class="over" hidden><div id="grove"><div class="top"><div id="sky"><button id="page0" data-t="Tudásfa">Tree of Knowing</button><button id="page1" data-t="Égi fa">Sky Tree</button></div><p id="pts" class="count"></p><button id="treex" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="garden"><div id="branches"></div><div id="detail"><div id="sicon"></div><h3 id="sname"></h3><p id="smeta"></p><p id="stext" aria-live="polite"></p><button id="learn"></button></div></div></div></section>
 
-<script src="lib/three.min.js"></script>
-<script src="src/i18n.js?v=3f491930"></script><script src="src/lang/en.js?v=3f491930"></script><script src="src/lang/de.js?v=3f491930"></script><script src="src/lang/es.js?v=3f491930"></script>
-<script src="src/items.js?v=3f491930"></script><script src="src/items2.js?v=3f491930"></script><script src="src/items3.js?v=3f491930"></script><script src="src/items4.js?v=3f491930"></script><script src="src/hall4.js?v=3f491930"></script><script src="src/hall5.js?v=3f491930"></script><script src="src/hall6.js?v=3f491930"></script><script src="src/hall7.js?v=3f491930"></script><script src="src/hall8.js?v=3f491930"></script>
-<script src="src/relics4.js?v=3f491930"></script><script src="src/relics5.js?v=3f491930"></script><script src="src/relics6.js?v=3f491930"></script><script src="src/relics7.js?v=3f491930"></script><script src="src/relics8.js?v=3f491930"></script>
-<script src="src/story.js?v=3f491930"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=3f491930"></script><script src="src/halls.js?v=3f491930"></script><script src="src/room.js?v=3f491930"></script>
-<script src="src/world.js?v=3f491930"></script><script src="src/audio.js?v=3f491930"></script><script src="src/fx.js?v=3f491930"></script><script src="src/lite.js?v=3f491930"></script><script src="src/dialog.js?v=3f491930"></script><script src="src/lang/dialog.en.js?v=3f491930"></script><script src="src/lang/dialog.de.js?v=3f491930"></script><script src="src/lang/dialog.es.js?v=3f491930"></script><script src="src/icons.js?v=3f491930"></script><script src="src/extras.js?v=3f491930"></script><script src="src/extras2.js?v=3f491930"></script>
-<script src="src/decor.js?v=3f491930"></script><script src="src/map.js?v=3f491930"></script><script src="src/game.js?v=3f491930"></script><script src="src/layout.js?v=3f491930"></script><script src="src/ui.js?v=3f491930"></script>
+<script src="lib/three.min.js?v=e70e0e28"></script>
+<script src="src/i18n.js?v=e70e0e28"></script><script src="src/lang/en.js?v=e70e0e28"></script><script src="src/lang/de.js?v=e70e0e28"></script><script src="src/lang/es.js?v=e70e0e28"></script>
+<script src="src/items.js?v=e70e0e28"></script><script src="src/items2.js?v=e70e0e28"></script><script src="src/items3.js?v=e70e0e28"></script><script src="src/items4.js?v=e70e0e28"></script><script src="src/hall4.js?v=e70e0e28"></script><script src="src/hall5.js?v=e70e0e28"></script><script src="src/hall6.js?v=e70e0e28"></script><script src="src/hall7.js?v=e70e0e28"></script><script src="src/hall8.js?v=e70e0e28"></script>
+<script src="src/relics4.js?v=e70e0e28"></script><script src="src/relics5.js?v=e70e0e28"></script><script src="src/relics6.js?v=e70e0e28"></script><script src="src/relics7.js?v=e70e0e28"></script><script src="src/relics8.js?v=e70e0e28"></script>
+<script src="src/story.js?v=e70e0e28"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=e70e0e28"></script><script src="src/halls.js?v=e70e0e28"></script><script src="src/room.js?v=e70e0e28"></script>
+<script src="src/world.js?v=e70e0e28"></script><script src="src/audio.js?v=e70e0e28"></script><script src="src/fx.js?v=e70e0e28"></script><script src="src/lite.js?v=e70e0e28"></script><script src="src/dialog.js?v=e70e0e28"></script><script src="src/lang/dialog.en.js?v=e70e0e28"></script><script src="src/lang/dialog.de.js?v=e70e0e28"></script><script src="src/lang/dialog.es.js?v=e70e0e28"></script><script src="src/icons.js?v=e70e0e28"></script><script src="src/extras.js?v=e70e0e28"></script><script src="src/extras2.js?v=e70e0e28"></script>
+<script src="src/decor.js?v=e70e0e28"></script><script src="src/map.js?v=e70e0e28"></script><script src="src/game.js?v=e70e0e28"></script><script src="src/layout.js?v=e70e0e28"></script><script src="src/ui.js?v=e70e0e28"></script>
 <script>
 (() => { // only in the browser version: no page zoom, a hint for iPhones, and playing without a connection
 for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
