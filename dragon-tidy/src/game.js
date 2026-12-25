@@ -125,7 +125,7 @@ if (N && N.showAd) {
     { id: 'gift_bomb', kind: 'gift', price: 0, name: 'Láda kincsbomba', text: 'Egy videóért három kincsbombát kapsz.' },
     { id: 'gift_spark', kind: 'gift', price: 0, name: 'Friss varázserő', text: 'Egy videóért minden képességed feltöltődik, és tíz percig kétszer olyan gyorsan újratölt.' },
     { id: 'gift_relic', kind: 'gift', price: 0, name: 'Morgó megérzése', text: 'Egy videóért egy még elveszett ereklye magától hazarepül.' },
-    { id: 'support', kind: 'real', price: 0, name: 'Teljes játék', text: 'Megnyitja az ajtót az Üvegkertbe, onnan pedig az utat a Csillagtoronyba. Ráadás: csillagkorona Morgónak, és minden ajándék videó nélkül jár. Egyszeri vásárlás.' },
+    { id: 'support', kind: 'real', price: 0, name: 'Teljes játék', text: 'Megnyitja az ajtót hét új helyszínhez, az Üvegkerttől a Jégpalotáig. Ráadás: csillagkorona Morgónak, és minden ajándék videó nélkül jár. Egyszeri vásárlás.' },
     { id: 'stars', kind: 'hat', price: 0, after: 'support', name: 'Csillagkorona', text: 'A teljes játék ajándéka.' });
 }
 const GIFTS = 5; // of each kind, a day
@@ -811,8 +811,8 @@ function runPet(dt) {
   if (petJob > 0) { petJob -= dt; const c = inChest(2), d = Math.hypot(c.x - petAt.x, c.z - petAt.z) || 1, q = Math.min(1, dt * 3.4 / d); petAt.x += (c.x - petAt.x) * q; petAt.z += (c.z - petAt.z) * q; pet.goto(petAt.x, petAt.y, petAt.z); if (petJob <= 0) pet.mood(''); return; }
   if (has('d5') && (petIn -= dt) < 0) { petIn = 9; let c = null; for (let k = 0; k < 24 && !c; k++) { const a = Math.random() * 6.28, d = 1.5 + Math.random() * 3.5, x = player.x + Math.cos(a) * d, z = player.z + Math.sin(a) * d; if (heightAt(x, z, LV ? player.y : undefined)) c = [x, z]; }
     if (c) { const got = lift3(c[0], c[1], .7, 15, inChest, 1.1, LV ? player.y : undefined); if (sum(got)) { petJob = 2.6; petAt.set(c[0], player.y + 1.3, c[1]); pet.mood('carry'); setTimeout(() => bank(got), 1200); return; } } }
-  if (n && n.dist < 4.5) { const q = n.pos; pet.goto(q.x, Math.max(q.y, player.y) + 1, q.z); pet.mood('point'); return; }
-  const a = n ? Math.atan2(n.pos.x - player.x, n.pos.z - player.z) : yaw + Math.PI + .5; pet.goto(player.x + Math.sin(a) * 2.1, player.y + 1.45, player.z + Math.cos(a) * 2.1); pet.mood('');
+  if (n && !n.up && n.dist < 4.5) { const q = n.pos; pet.goto(q.x, Math.max(q.y, player.y) + 1, q.z); pet.mood('point'); return; }
+  const a = n ? Math.atan2(n.pos.x - player.x, n.pos.z - player.z) : yaw + Math.PI + .5; pet.goto(player.x + Math.sin(a) * 2.1, player.y + 1.45 + (n && n.up ? Math.sign(n.up) * .5 : 0), player.z + Math.cos(a) * 2.1); pet.mood('');
 }
 let fireWait = 0;
 function dragonFire() { // a golden breath along the floor, five metres long
@@ -928,7 +928,7 @@ function twinkle(dt) {
     if (s.visible) { const k = Math.sin((1 - u.t / u.T) * Math.PI); s.scale.setScalar(u.size * k + .001); s.material.rotation = u.t * 1.2; }
   }
 }
-const nearestRelic = () => { let b = 1e9, q = null; for (const r of relics) if (r.where === 'floor') { const d = Math.hypot(r.pos.x - player.x, r.pos.z - player.z); if (d < b) { b = d; q = r; q.dist = d; } } return q; };
+const nearestRelic = () => { let b = 1e9, q = null; for (const r of relics) if (r.where === 'floor') { const h = LV ? r.pos.y - player.y : 0, up = Math.abs(h) > 1.6 ? h : 0, d = Math.hypot(r.pos.x - player.x, r.pos.z - player.z, up * 3); if (d < b) { b = d; q = r; q.dist = Math.hypot(r.pos.x - player.x, r.pos.z - player.z, up); q.up = up; } } return q; }; // one on another floor counts as further away
 const dust = (() => {
   const p = new Float32Array(360); for (let i = 0; i < 360; i += 3) { p[i] = (Math.random() - .5) * 30; p[i + 1] = Math.random() * 6; p[i + 2] = (Math.random() - .5) * 23; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -937,7 +937,7 @@ const dust = (() => {
 
 // ---------- interface ----------
 let toastTimer;
-function toast(a, b, ms = 2600) { const t = $('toast'); t.children[0].textContent = a; t.children[1].textContent = b; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
+function toast(a, b, ms = 2600) { const t = $('toast'); t.children[0].textContent = a; t.children[1].textContent = b; t.classList.add('on'); document.body.classList.add('told'); clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('on'); document.body.classList.remove('told'); }, ms); }
 const put = (id, s) => { const e = $(id); if (e.textContent !== s) e.textContent = s; };
 let powered = '';
 function drawPowers() { const on = power.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0), sig = on.join(); if (sig !== powered) { powered = sig; $('power').replaceChildren(...on.map(i => { const d = el2(''); d.innerHTML = ICONS['bub' + i] || ''; d.title = t(BUBBLES[i][0]); return d; })); } on.forEach((i, k) => $('power').children[k].style.setProperty('--left', Math.min(100, power[i] / powerTime(i) * 100).toFixed(0) + '%')); }
@@ -949,7 +949,7 @@ function refresh() {
   put('ps', String(S.scales)); const l = level(), p = points();
   put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (!p ? '' : ' · ' + (S.skills.length < ALL ? t('{0} tudáspont', p) : t('Mester: +{0}% bér', p * 2)))); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
   $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tH').hidden = !has('v5'); $('tC').hidden = !has('g8'); $('tV').hidden = !has('v8'); label('tV', t(wasAt ? 'Vissza' : 'Ládák')); $('tG').hidden = !own('bomb'); $('tB').hidden = !has('d4'); label('tG', t('Bomba {0}', own('bomb')));
-  $('tX').hidden = !S.held.length;
+  $('tX').hidden = !S.held.length; if (touch) $('hud').style.setProperty('--mag', Math.min(4, 1 + $('magic').querySelectorAll('button:not([hidden])').length)); // how wide the magic buttons are: the toast fits in beside them
   const q = window.UI && UI.questLine(); const j = jobLine(); $('quest').hidden = !q && !j && !$('q3').textContent; put('q1', q || ''); put('q2', j);
 }
 function hints() {
@@ -964,6 +964,7 @@ function hints() {
     else if (target.kind === 'balloon') { const n = trips(); a = n.length > 1 ? t('Hőlégballon') : t(P2 ? 'Hőlégballon a Csillagtoronyba' : 'Hőlégballon az Üvegkertbe'); b = t(n.length > 1 ? 'Hová repüljünk?' : 'Beszállok'); }
     else if (target.kind === 'source') { a = t(CHORE.src); b = t(CHORE.fill, S.can, cans()); }
     else if (target.kind === 'chore') { a = t(CHORE.name); b = t(S.can ? CHORE.verb : CHORE.none); if (!S.can) cls = 'no'; }
+    else if (target.kind === 'ride') { a = t(HALL.rides[target.i].name); b = t(HALL.rides[target.i].verb || 'Indul'); }
     else if (target.kind === 'npc') { a = t({ morgo: 'Morgó', bogyo: 'Bogyó boltja', tree: 'Tudásfa' }[target.who]); b = target.who === 'tree' ? t('{0} tudáspont', points()) : t('Beszélgetés'); }
     else if (target.kind === 'chest') { const i = target.i; a = t(['Aranyláda', 'Ezüstláda', 'Rézláda'][i]); b = S.bag[i] ? t('{0} érme beöntése', S.bag[i]) : S.given[i] === typeTotal[i] ? t('Tele van, kész!') : ''; if (!S.bag[i]) cls = ''; }
     else {
@@ -976,14 +977,14 @@ function hints() {
   if (touch) label('tA', t({ relic: 'Felvesz', web: 'Söpör', bird: 'Elkap', gate: room.gate && room.gate.isOpen ? 'Átmegy' : 'Nyit', balloon: 'Beszáll', source: CHORE.a, chore: CHORE.b, ride: target && target.kind === 'ride' ? HALL.rides[target.i].verb || 'Indul' : '', chest: 'Beönt', shelf: S.held.length ? 'Letesz' : 'Gyűjt', npc: target && target.who === 'tree' ? 'Megnéz' : 'Beszél' }[target && target.kind] || 'Gyűjt'));
   if (touch) for (const [id, w, T] of [['tQ', visionWait, 14], ['tR', summonWait, 12], ['tF', vortexWait, 25], ['tH', homeWait, 25], ['tG', bombWait, 2.5], ['tC', slideWait, 60], ['tV', wasAt ? 0 : hopWait, 12], ['tB', fireWait, 40]]) { const v = w > 0 ? Math.min(100, Math.round(w / T * 100)) : 0, e = $(id); if (e.dataset.cd !== String(v)) { e.dataset.cd = v; e.style.setProperty('--cd', v + '%'); } }
   const near = compass > 0 && nearestRelic(), w = [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], has('v5') && [t('H: hazatalálás'), homeWait], has('g8') && [t('C: aranycsúszda'), slideWait], has('v8') && [t(wasAt ? 'V: vissza' : 'V: ugrás a ládákhoz'), wasAt ? 0 : hopWait], has('d4') && [t('B: sárkánytűz'), fireWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], S.held.length && [t('X: ereklye leejtése'), 0],
-    near && [t('Iránytű: {0} m', Math.round(near.dist)), 0], S.dream > 0 && [t('Dupla bér: {0} perc', Math.ceil(S.dream / 60)), 0], S.zest > 0 && [t('Friss varázserő: {0} perc', Math.ceil(S.zest / 60)), 0], S.tea > 0 && [t('Fürge tea: {0} perc', Math.ceil(S.tea / 60)), 0], S.magnet > 0 && [t('Csengő mágnes: {0} perc', Math.ceil(S.magnet / 60)), 0], S.cheese > 0 && [t('Sajttál: {0} perc', Math.ceil(S.cheese / 60)), 0]].filter(Boolean).map(([s, c]) => [s + (c > 0 ? ` (${Math.ceil(c)})` : ''), c > 0]);
+    near && [t('Iránytű: {0} m', Math.round(near.dist)) + (near.up > 0 ? ' ▲' : near.up < 0 ? ' ▼' : ''), 0], S.dream > 0 && [t('Dupla bér: {0} perc', Math.ceil(S.dream / 60)), 0], S.zest > 0 && [t('Friss varázserő: {0} perc', Math.ceil(S.zest / 60)), 0], S.tea > 0 && [t('Fürge tea: {0} perc', Math.ceil(S.tea / 60)), 0], S.magnet > 0 && [t('Csengő mágnes: {0} perc', Math.ceil(S.magnet / 60)), 0], S.cheese > 0 && [t('Sajttál: {0} perc', Math.ceil(S.cheese / 60)), 0]].filter(Boolean).map(([s, c]) => [s + (c > 0 ? ` (${Math.ceil(c)})` : ''), c > 0]);
   put('q3', touch ? [[S.dream, 'Dupla bér: {0} perc'], [S.zest, 'Friss varázserő: {0} perc'], [S.tea, 'Fürge tea: {0} perc'], [S.magnet, 'Csengő mágnes: {0} perc'], [S.cheese, 'Sajttál: {0} perc']].filter(q => q[0] > 0).map(q => t(q[1], Math.ceil(q[0] / 60))).join(' · ') : ''); if ($('q3').textContent) $('quest').hidden = false;
   const sig = JSON.stringify(w); if (hints.sig !== sig) { hints.sig = sig; $('skills').replaceChildren(...w.map(([t, off]) => { const d = document.createElement('div'); d.textContent = t; if (off) d.className = 'wait'; return d; })); }
 }
 const label = (id, s) => { const e = $(id).querySelector('span') || $(id); if (e.textContent !== s) e.textContent = s; };
 const clock = s => { const m = Math.floor(s / 60); return m >= 60 ? t('{0} óra {1} perc', Math.floor(m / 60), m % 60) : t('{0} perc {1} másodperc', m, Math.floor(s % 60)); };
-const KEYS = (touch ? [['Bal hüvelykujj', 'séta'], ['Jobb hüvelykujj', 'körülnézés'], ['Koppintás', 'gyűjtés, felvétel, lerakás'], ['Nagy gomb', 'gyűjtés, felvétel, lerakás'], ['Ugrás gomb', 'ugrás']]
-  : [['W A S D', 'séta'], ['Egér', 'körülnézés'], ['Bal gomb vagy E', 'gyűjtés, felvétel, lerakás'], ['Szóköz', 'ugrás'], ['T', 'Tudásfa'], ['X', 'ereklye leejtése'], ['⇧ Q R F H C V B', 'megtanult képességek'], ['L', 'térkép'], ['G', 'kincsbomba'], ['P vagy Esc', 'szünet'], ['N', 'zene ki-be'], ['M', 'minden hang ki-be']]);
+const KEYS = (touch ? [['Bal hüvelykujj', 'séta'], ['Jobb hüvelykujj', 'körülnézés'], ['Koppintás', 'gyűjtés, felvétel, lerakás'], ['Nagy gomb', 'gyűjtés, felvétel, lerakás'], ['Ugrás gomb', 'ugrás'], ['Ugrás nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['Kerek gombok', 'megtanult képességek'], ['Térkép gomb', 'utazás, a szünet menüben']]
+  : [['W A S D', 'séta'], ['Egér', 'körülnézés'], ['Bal gomb vagy E', 'gyűjtés, felvétel, lerakás'], ['Szóköz', 'ugrás'], ['Szóköz nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['T', 'Tudásfa'], ['X', 'ereklye leejtése'], ['⇧ Q R F H C V B', 'megtanult képességek'], ['L', 'térkép'], ['G', 'kincsbomba'], ['P vagy Esc', 'szünet'], ['N', 'zene ki-be'], ['M', 'minden hang ki-be']]).concat([['Varázsbuborék', 'sétálj bele, és egy ideig segít']], HALL.rides ? [['Csúszdák és járművek', touch ? 'állj oda, és nyomd meg a nagy gombot' : 'állj oda, és kattints']] : []);
 const drawKeys = () => { $('keys').innerHTML = KEYS.map(k => `<li><b>${t(k[0])}</b> ${t(k[1])}</li>`).join(''); };
 const el2 = c => { const d = document.createElement('div'); d.className = c; return d; };
 const ALLHALLS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -1030,7 +1031,7 @@ function setVol(k, v, quiet) {
   $('v_' + k).value = v; $('n_' + k).textContent = v ? v + '%' : t('ki'); $('o_' + k).checked = on; $('l_' + k).classList.toggle('off', !on);
   if (!quiet && v && $('mute').checked) mute(false);
 }
-const TUNES = [[0, 'Mindig a terem saját dallama'], [1, 'A kincstár dala'], [2, 'A kert keringője'], [3, 'A csillagok éneke'], ...['A kalózok nótája', 'A kristályok harangja', 'A könyvtár csendje', 'A gombák tánca', 'A jégpalota keringője'].map((n, i) => [i + 7, n, 'hall' + (i + 4)]).filter(q => PART.has(+q[2][4])), ...SHOP.filter(i => i.kind === 'tune').map(i => [i.value, i.name, i.id])];
+const TUNES = [[0, 'A helyszín saját dallama'], [1, 'A kincstár dala'], [2, 'A kert keringője'], [3, 'A csillagok éneke'], ...['A kalózok nótája', 'A kristályok harangja', 'A könyvtár csendje', 'A gombák tánca', 'A jégpalota keringője'].map((n, i) => [i + 7, n, 'hall' + (i + 4)]).filter(q => PART.has(+q[2][4])), ...SHOP.filter(i => i.kind === 'tune').map(i => [i.value, i.name, i.id])];
 const tuneOpen = id => !id || (id.startsWith('hall') ? hallOpen(+id[4]) : own(id));
 function setTune(n) { const q = TUNES.find(q => q[0] === n); tune = q && tuneOpen(q[2]) ? n : 0; Sfx.setTune(tune || (PART.n > 3 ? PART.n + 3 : PART.n)); keepPref('tune', tune); drawTunes(); }
 function drawTunes() { $('tune').replaceChildren(...TUNES.filter(q => !q[2] || !q[2].startsWith('hall') || tuneOpen(q[2])).map(([n, name, id]) => { const o = document.createElement('option'), shut = !tuneOpen(id); o.value = n; o.disabled = !!shut; o.textContent = t(name) + (shut ? ' (' + t('Bogyó boltjában') + ')' : ''); return o; })); $('tune').value = tune; }
@@ -1152,7 +1153,7 @@ const lift = e => {
 $('c').addEventListener('pointerup', lift); $('c').addEventListener('pointercancel', lift);
 if (touch) {
   document.body.classList.add('istouch'); $('touch').hidden = false;
-  const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tH: ICONS.v5, tC: ICONS.g8, tV: ICONS.v8, tG: ICONS.bomb, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
+  const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tH: ICONS.v5, tC: ICONS.g8, tV: ICONS.v8, tB: ICONS.d4, tG: ICONS.bomb, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
   for (const id in art) { const b = $(id), sp = document.createElement('span'); if (b.dataset.t) { sp.dataset.t = b.dataset.t; delete b.dataset.t; } sp.textContent = b.textContent; b.innerHTML = art[id]; b.append(sp); }
   const st = document.querySelector('[data-t="Egér érzékenysége"]'); st.dataset.t = 'Körülnézés érzékenysége';
   const a = $('tA'); let ax = 0, ay = 0; // the big button also steers the view while it is held

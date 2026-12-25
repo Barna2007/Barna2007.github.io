@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Dragon Tidy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="fonts/fonts.css?v=7c4fe3eb">
+<link rel="stylesheet" href="fonts/fonts.css?v=3f491930">
 <meta name="description" content="Tidy a sleeping dragon's treasury: sort the coins and dig out sixty curious relics.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Dragon Tidy"><meta name="theme-color" content="#0e2b2a">
@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<canvas id="c" aria-label="A sárkány kincstára, belső nézetben"></canvas>
+<canvas id="c" data-l="A sárkány kincstára, belső nézetben" aria-label="A sárkány kincstára, belső nézetben"></canvas>
 
 <style>
 #menu{position:fixed;inset:0;display:flex;align-items:flex-end;padding:calc(24px + var(--st)) calc(clamp(20px,6vw,80px) + var(--sr)) calc(clamp(24px,8vh,80px) + var(--sb)) calc(clamp(20px,6vw,80px) + var(--sl));background:linear-gradient(75deg,#071a19f2 0,#071a19c8 40%,#071a1900 76%);overflow:auto}
@@ -33,7 +33,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 .row{display:flex;flex-wrap:wrap;gap:12px}
 #load{min-height:26px;margin-top:14px;font-size:16px}
 #halls{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#halls[hidden]{display:none}#halls svg{width:30px;height:30px;vertical-align:middle;margin:-4px 8px -2px 0}#halls button{min-height:44px;padding:8px 14px;font-size:16px;box-shadow:none}#halls .here{background:#7dffe0;color:#06302a}
-@media(max-width:600px){#menu{background:linear-gradient(0deg,#071a19f5 25%,#071a1900 85%)}#menu p{font-size:17px}}
+@media(max-width:600px){#menu{background:linear-gradient(0deg,#071a19f5 25%,#071a19c4 58%,#071a1900 86%)}#menu p{font-size:17px}}
 </style>
 <main id="menu"><div>
 <h1 id="mtitle" data-t="Sárkányrend">Dragon Tidy</h1>
@@ -78,6 +78,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 #stick{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid #fff1d277;background:#0e2b2a55}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff1d2aa}
 @media(max-height:480px){#menu{align-items:flex-start;padding-top:12px;padding-bottom:12px}#menu h1{font-size:44px}#menu p{font-size:15px;margin:6px 0 12px;max-width:29rem;text-shadow:0 1px 4px #000}#menu .lang{margin-top:10px}#load{margin-top:6px}#halls{margin-top:10px}#toast{top:12px;width:min(44vw,calc(100vw - 480px));min-width:250px;padding:6px 14px 8px}#toast h3{font-size:26px}#toast p{font-size:16px;line-height:1.25}}
+@media(orientation:landscape) and (max-height:480px){#menu{background:linear-gradient(75deg,#071a19f2 0,#071a19cc 46%,#071a199c 64%,#071a1900 84%)}}
+@media(orientation:landscape) and (max-height:380px){#menu h1{font-size:40px}#menu p{line-height:1.36;margin:4px 0 9px}#menu #halls,#menu .lang{margin-top:7px}#menu #load{margin-top:3px;min-height:0;font-size:15px}}
 @media(max-width:600px){#toast{top:290px}#touch button{font-size:12px}}
 #about p{max-width:44rem;margin:4px 0 8px}
 #touch button svg{display:block;width:34px;height:34px;margin:0 auto;pointer-events:none}#touch button span{display:block;font-size:11.5px;line-height:1;margin-top:-1px;letter-spacing:-.01em}
@@ -88,14 +90,27 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 #fade{position:fixed;inset:0;z-index:50;background:#fffdf0;opacity:0;pointer-events:none;transition:opacity .5s}#fade.on{opacity:1}
 #deal{position:fixed;inset:0;z-index:20;overflow:auto;background:#0b2423f5;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl))}#deal>div{max-width:620px;margin:auto}#deal img{display:block;width:100%;height:auto;max-height:42vh;object-fit:cover;border-radius:14px;box-shadow:0 0 0 3px #d9a03a,0 10px 24px #000a}
 #deal h2{font-size:40px;color:var(--gold);margin:14px 0 4px}#deal p{margin:4px 0 8px}#deal ul{margin:0 0 14px;padding:0 0 0 22px}#deal li{margin:3px 0}#deal li::marker{color:#7dffe0}#dnote{font-size:15px;opacity:.85;min-height:1.4em}
-@media(orientation:landscape) and (max-height:520px){#deal>div{max-width:860px;display:grid;grid-template-columns:1.1fr 1fr;gap:0 20px}#deal img{grid-row:1/7;max-height:none;height:100%;max-height:78vh}#deal h2{font-size:27px;margin:0}#deal p{margin:2px 0 4px;font-size:15px}#deal ul{margin-bottom:6px;font-size:14.5px;line-height:1.25}#deal li{margin:2px 0}#deal .row{margin:0}}
+@media(orientation:landscape) and (max-height:520px){#deal>div{max-width:860px;display:grid;grid-template-columns:1.1fr 1fr;gap:0 20px}#deal img{grid-row:1/7;max-height:none;height:100%;max-height:78vh}#deal h2{font-size:27px;margin:0}#deal p{margin:2px 0 4px;font-size:15px}#deal ul{margin-bottom:6px;font-size:14.5px;line-height:1.25}#deal li{margin:2px 0}#deal .row{margin:0}}@media(orientation:landscape) and (max-height:350px){#deal{padding-top:calc(8px + var(--st))}#deal h2{font-size:24px}#deal p{font-size:14px;line-height:1.3;margin:0 0 2px}#deal ul{font-size:13.5px;line-height:1.18;margin-bottom:5px}#deal li{margin:1px 0}#deal button{min-height:44px;padding:8px 18px}}
 .istouch #skills,.istouch #bP{display:none}
 #touch button{-webkit-tap-highlight-color:transparent}#arr{position:absolute;z-index:4;left:calc(12px + var(--sl));top:calc(10px + var(--st));width:min(360px,calc(100vw - 24px - var(--sl) - var(--sr)));padding:8px 14px 14px;border-radius:14px;background:#0b2423f2;box-shadow:0 0 0 2px var(--gold),0 8px 20px #0009;pointer-events:auto;transition:opacity .15s}
-#arr.dim{opacity:.18}@media(orientation:portrait){#arr{top:calc(50% - 120px)}}#arrh{margin:0 0 6px;font-size:15px;line-height:1.25;touch-action:none;cursor:grab}#arr label{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:16px}#arrp{color:var(--gold)}#arrs{width:100%;height:34px;margin:0;touch-action:none;accent-color:var(--gold)}
+#arr.dim{opacity:.18}@media(orientation:portrait){#arr{top:calc(50% - 150px);width:min(360px,calc(100vw - 92px - var(--sl) - var(--sr)))}}#arrh{margin:0 0 6px;font-size:15px;line-height:1.25;touch-action:none;cursor:grab}#arr label{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:16px}#arrp{color:var(--gold)}#arrs{width:100%;height:34px;margin:0;touch-action:none;accent-color:var(--gold)}
 #arr .row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:4px 0 0}#arr .row button{min-height:44px;padding:8px 6px;font-size:16px}#arr button:disabled{opacity:.45}
 .arrange #touch button[hidden]{display:block!important}.arrange #touch button{box-shadow:0 0 0 2px #fff1d266}.arrange #touch button.sel{box-shadow:0 0 0 3px #7dffe0,0 0 16px #7dffe0aa}.arrange #touch #magic button::after{display:none}.istouch #touch button#tP{width:48px;height:48px}
 @media(orientation:landscape) and (max-height:480px){#touch #magic{top:calc(12px + var(--st));right:calc(74px + var(--sr));width:172px;gap:5px}#touch #magic button{width:54px;height:54px}#touch #magic button svg{width:30px;height:30px}.istouch #toast{left:46%}}@media(orientation:portrait){#touch #magic{width:128px;top:calc(68px + var(--st));flex-flow:column wrap;align-content:flex-start;direction:rtl;height:calc(100dvh - 330px - var(--st) - var(--sb));min-height:136px;pointer-events:none}#touch #tA,#tJ{bottom:calc(84px + var(--sb))}#tX{bottom:calc(152px + var(--sb))}#offer{bottom:calc(84px + var(--sb))}.istouch #toast{left:calc(12px + var(--sl));right:calc(84px + var(--sr));width:auto;transform:none}}
 .arrange #hint,.arrange #cross,.arrange #toast{visibility:hidden}
+/* everything at once: all eight magic buttons, six bubbles, a long toast and a hint must not cover one another */
+#combo{left:auto;right:calc(50% + 20px);top:calc(50% - 26px)}
+@media(max-width:1000px){.told #combo{visibility:hidden}}
+@media(orientation:portrait) and (max-width:600px){#prog{left:calc(12px + var(--sl));max-width:calc(100vw - 92px - var(--sl) - var(--sr));font-size:16px;gap:0 10px;padding:8px 12px 10px}#prog b{font-size:28px}#quest{left:calc(12px + var(--sl))}}
+@media(orientation:portrait){#hint{max-width:calc(100vw - 168px - var(--sl) - var(--sr))}
+.istouch #power{left:calc(12px + var(--sl));bottom:calc(140px + var(--sb));transform:none;width:124px;flex-wrap:wrap-reverse}
+.istouch #toast{top:calc(184px + var(--st))}.istouch #toast h3{font-size:27px}.istouch #toast p{font-size:16.5px;line-height:1.25}.istouch.told #quest{opacity:0}#quest{transition:opacity .2s}
+#touch #magic{--mb:clamp(46px,calc((100dvh - 252px - var(--st) - var(--sb))/8 - 5px),60px);width:var(--mb);gap:5px;flex-flow:column wrap-reverse;height:calc(100dvh - 252px - var(--st) - var(--sb));direction:ltr;align-content:flex-start}#touch #magic button{width:var(--mb);height:var(--mb)}#touch #magic button svg{width:56%;height:56%}}
+@media(orientation:portrait) and (max-width:600px){#offer{max-width:150px;font-size:13px;line-height:1.1}#hud:has(#offer:not([hidden])) #power{bottom:calc(154px + var(--sb));width:102px}#hud:has(#offer:not([hidden])) #power div{width:30px;height:30px}#hud:has(#offer:not([hidden])) #power svg{width:24px;height:24px}}
+@media(orientation:landscape) and (max-height:480px){#hud:has(#offer:not([hidden])) #q3{display:none}#hint{max-width:min(460px,calc(100vw - 428px - 2*max(var(--sl),var(--sr))))}#prog,#quest{left:calc(10px + var(--sl))}#prog{gap:0 8px;font-size:13.5px}#quest{max-width:204px}#bag{width:clamp(190px,calc(100vw - 440px - 2*max(var(--sl),var(--sr))),340px)}#hint{top:calc(50% + 14px);font-size:16px;line-height:1.3;padding:3px 12px 5px}#hint small{font-size:14px;line-height:1.25}#offer{max-width:204px;font-size:14px}#power{bottom:calc(74px + var(--sb))}#power div{width:30px;height:30px}#power svg{width:24px;height:24px}
+#touch #magic{right:calc(16px + var(--sr));width:231px}#magic::before{content:"";order:-1;width:54px;height:54px}
+.istouch #toast{left:calc(218px + var(--sl));right:calc(24px + var(--mag,1)*59px + var(--sr));width:auto;min-width:0;max-width:340px;margin:0 auto;transform:none}.istouch #toast p{font-size:15px}}
+@media(orientation:landscape) and (max-height:350px){#hint{font-size:15px;line-height:1.2;padding:2px 10px 4px}#hint small{font-size:13px}#power{bottom:calc(76px + var(--sb))}#power div{width:26px;height:26px}#power svg{width:20px;height:20px}.istouch #toast p{font-size:14px}#touch #magic{width:223px;gap:4px 5px}#touch #magic button,#magic::before{width:52px;height:52px}}
 </style>
 <div id="hud" hidden>
 <div id="cross"></div><div id="gainc"></div><div id="combo"></div><div id="power"></div><div id="hint"></div>
@@ -150,11 +165,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:var(--cream);box-shadow:none;font-weight:500;min-height:44px;padding:10px 14px;line-height:1.25}button.opt b{color:var(--gold)}button.opt:hover,button.opt:focus-visible{background:#24615c}
 #gain{position:absolute;left:0;right:0;bottom:calc(100% + 0px);display:grid;justify-items:center;gap:6px}
 #gain{position:fixed;top:calc(20px + var(--st));bottom:auto}#gain span{background:var(--gold);color:#2b1503;font-weight:700;padding:7px 16px;border-radius:20px}
+@media(orientation:portrait){#box{max-height:84vh}}
 @media(max-height:560px){#box{padding:10px 16px 12px;max-height:88vh}#who{font-size:24px}#line{font-size:16px;margin-bottom:8px}#opts{grid-template-columns:1fr 1fr;gap:5px}button.opt{font-size:15px;padding:8px 10px}}
 </style>
-<section id="talk" hidden aria-label="Beszélgetés"><div id="box"><h2 id="who"></h2><p id="line"><span id="full" aria-live="polite"></span><span id="say" aria-hidden="true"></span></p><div id="opts"></div></div><div id="gain" role="status"></div></section>
+<section id="talk" hidden data-l="Beszélgetés" aria-label="Beszélgetés"><div id="box"><h2 id="who"></h2><p id="line"><span id="full" aria-live="polite"></span><span id="say" aria-hidden="true"></span></p><div id="opts"></div></div><div id="gain" role="status"></div></section>
 
-<link rel="stylesheet" href="src/panels.css?v=7c4fe3eb"><link rel="stylesheet" href="src/map.css?v=7c4fe3eb">
+<link rel="stylesheet" href="src/panels.css?v=3f491930"><link rel="stylesheet" href="src/map.css?v=3f491930">
 <section id="shop" class="over" hidden><div id="awning"></div><div id="stall"><div id="keeper">
 <div class="bar"><p id="purse" class="count" role="status"></p><button id="shopx" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav><button id="tipb" hidden></button></div>
@@ -163,12 +179,12 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 <div id="garden"><div id="branches"></div><div id="detail"><div id="sicon"></div><h3 id="sname"></h3><p id="smeta"></p><p id="stext" aria-live="polite"></p><button id="learn"></button></div></div></div></section>
 
 <script src="lib/three.min.js"></script>
-<script src="src/i18n.js?v=7c4fe3eb"></script><script src="src/lang/en.js?v=7c4fe3eb"></script><script src="src/lang/de.js?v=7c4fe3eb"></script><script src="src/lang/es.js?v=7c4fe3eb"></script>
-<script src="src/items.js?v=7c4fe3eb"></script><script src="src/items2.js?v=7c4fe3eb"></script><script src="src/items3.js?v=7c4fe3eb"></script><script src="src/items4.js?v=7c4fe3eb"></script><script src="src/hall4.js?v=7c4fe3eb"></script><script src="src/hall5.js?v=7c4fe3eb"></script><script src="src/hall6.js?v=7c4fe3eb"></script><script src="src/hall7.js?v=7c4fe3eb"></script><script src="src/hall8.js?v=7c4fe3eb"></script>
-<script src="src/relics4.js?v=7c4fe3eb"></script><script src="src/relics5.js?v=7c4fe3eb"></script><script src="src/relics6.js?v=7c4fe3eb"></script><script src="src/relics7.js?v=7c4fe3eb"></script><script src="src/relics8.js?v=7c4fe3eb"></script>
-<script src="src/story.js?v=7c4fe3eb"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=7c4fe3eb"></script><script src="src/halls.js?v=7c4fe3eb"></script><script src="src/room.js?v=7c4fe3eb"></script>
-<script src="src/world.js?v=7c4fe3eb"></script><script src="src/audio.js?v=7c4fe3eb"></script><script src="src/fx.js?v=7c4fe3eb"></script><script src="src/lite.js?v=7c4fe3eb"></script><script src="src/dialog.js?v=7c4fe3eb"></script><script src="src/lang/dialog.en.js?v=7c4fe3eb"></script><script src="src/lang/dialog.de.js?v=7c4fe3eb"></script><script src="src/lang/dialog.es.js?v=7c4fe3eb"></script><script src="src/icons.js?v=7c4fe3eb"></script><script src="src/extras.js?v=7c4fe3eb"></script><script src="src/extras2.js?v=7c4fe3eb"></script>
-<script src="src/decor.js?v=7c4fe3eb"></script><script src="src/map.js?v=7c4fe3eb"></script><script src="src/game.js?v=7c4fe3eb"></script><script src="src/layout.js?v=7c4fe3eb"></script><script src="src/ui.js?v=7c4fe3eb"></script>
+<script src="src/i18n.js?v=3f491930"></script><script src="src/lang/en.js?v=3f491930"></script><script src="src/lang/de.js?v=3f491930"></script><script src="src/lang/es.js?v=3f491930"></script>
+<script src="src/items.js?v=3f491930"></script><script src="src/items2.js?v=3f491930"></script><script src="src/items3.js?v=3f491930"></script><script src="src/items4.js?v=3f491930"></script><script src="src/hall4.js?v=3f491930"></script><script src="src/hall5.js?v=3f491930"></script><script src="src/hall6.js?v=3f491930"></script><script src="src/hall7.js?v=3f491930"></script><script src="src/hall8.js?v=3f491930"></script>
+<script src="src/relics4.js?v=3f491930"></script><script src="src/relics5.js?v=3f491930"></script><script src="src/relics6.js?v=3f491930"></script><script src="src/relics7.js?v=3f491930"></script><script src="src/relics8.js?v=3f491930"></script>
+<script src="src/story.js?v=3f491930"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=3f491930"></script><script src="src/halls.js?v=3f491930"></script><script src="src/room.js?v=3f491930"></script>
+<script src="src/world.js?v=3f491930"></script><script src="src/audio.js?v=3f491930"></script><script src="src/fx.js?v=3f491930"></script><script src="src/lite.js?v=3f491930"></script><script src="src/dialog.js?v=3f491930"></script><script src="src/lang/dialog.en.js?v=3f491930"></script><script src="src/lang/dialog.de.js?v=3f491930"></script><script src="src/lang/dialog.es.js?v=3f491930"></script><script src="src/icons.js?v=3f491930"></script><script src="src/extras.js?v=3f491930"></script><script src="src/extras2.js?v=3f491930"></script>
+<script src="src/decor.js?v=3f491930"></script><script src="src/map.js?v=3f491930"></script><script src="src/game.js?v=3f491930"></script><script src="src/layout.js?v=3f491930"></script><script src="src/ui.js?v=3f491930"></script>
 <script>
 (() => { // only in the browser version: no page zoom, a hint for iPhones, and playing without a connection
 for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });

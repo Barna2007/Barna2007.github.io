@@ -153,5 +153,10 @@ background:radial-gradient(120% 90% at 50% 0,#fff6df,#ecd3a0);box-shadow:0 0 0 3
 #sky{display:flex;gap:6px 14px}#grove .top #sky button{padding:2px 4px 4px;min-height:44px;background:none;box-shadow:none;border-radius:0;font:700 clamp(24px,3.4vw,40px) "Grenze Gotisch",serif;color:#b9a77f;border-bottom:4px solid #0000}#grove .top #sky button.here{color:var(--gold);border-color:var(--gold);text-shadow:0 3px 0 #4a1f0c}
 #tree.sky{background:radial-gradient(70vw 60vh at 50% 8%,#f0a5c855,transparent 75%),radial-gradient(90vw 60vh at 40% 105%,#5fb8d866,transparent 75%),#1a1f4d}#tree.sky #grove .top{background:linear-gradient(#1a1f4d 86%,#1a1f4d00)}#tree.sky #branches>svg{filter:hue-rotate(62deg) saturate(1.15) brightness(1.12)}
 #tree.sky button.leaf.b0{--c:#7dffe0}#tree.sky button.leaf.b1{--c:#ff9ec4}#tree.sky button.leaf.b2{--c:#ffd76a}#tree.sky .leaf .nm{background:#1a1f4dd0}#tree.sky .leaf.sel .nm{background:var(--cream)}
+#sky button{white-space:nowrap}#purse{flex:none}
 @media(max-width:699px){#sky{flex:1 0 100%}#tree.sky .sign{font-size:15px;padding:3px 8px 5px}}
-@media(max-height:560px) and (min-width:700px){#grove .top #sky button{font-size:26px;min-height:40px}}
+@media(max-height:560px) and (min-width:700px){#grove .top #sky button{font-size:26px;min-height:44px}}
+@media(min-width:700px) and (max-width:900px) and (max-height:560px){#sky{gap:6px 10px}#grove .top{gap:10px 14px}#grove .top #sky button{font-size:23px}#pts span{max-width:130px}}
+@media(min-width:700px) and (max-width:900px) and (max-height:560px){.sign{font-size:18px;padding:3px 10px 5px}#tree.sky .sign{font-size:15px;padding:3px 8px 5px}}
+@media(min-width:700px) and (max-height:350px){#detail{padding:7px 12px 9px;gap:3px 10px}#stext{font-size:15px;line-height:1.2;margin-bottom:3px}}@media(pointer:coarse){#tabs button{min-height:44px}}
+@media(min-width:700px) and (max-height:560px){#stall{grid-template-columns:clamp(210px,25vw,300px) minmax(0,1fr)}#tabs{gap:5px}#tabs button,#keeper .bar button,#tipb{min-height:44px}}

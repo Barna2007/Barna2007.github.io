@@ -1,18 +1,18 @@
 // Sárkányrend – the touch buttons can be dragged anywhere and resized; upright and sideways each keep their own arrangement.
 (() => {
 'use strict';
-const $ = id => document.getElementById(id), t = L.t, KEY = 'sarkanyrend-v1-buttons', IDS = ['tA', 'tJ', 'tX', 'tQ', 'tR', 'tF', 'tH', 'tG', 'tC', 'tV', 'tP'], MIN = .6, MAX = 1.8;
+const $ = id => document.getElementById(id), t = L.t, KEY = 'sarkanyrend-v1-buttons', IDS = ['tA', 'tJ', 'tX', 'tQ', 'tR', 'tF', 'tH', 'tG', 'tC', 'tV', 'tB', 'tP'], MIN = .6, MAX = 1.8;
 let all = {}; try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { } if (typeof all !== 'object') all = {};
 const way = () => innerWidth > innerHeight ? 'wide' : 'tall', lim = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
-const NAME = { tJ: 'Ugrás', tX: 'Leejt', tQ: 'Látás', tR: 'Idézés', tF: 'Örvény', tH: 'Hazatalálás', tG: 'Kincsbomba', tC: 'Aranycsúszda', tV: 'Ugrópont', tP: 'Szünet', tA: 'Gyűjt' };
+const NAME = { tJ: 'Ugrás', tX: 'Leejt', tQ: 'Látás', tR: 'Idézés', tF: 'Örvény', tH: 'Hazatalálás', tG: 'Kincsbomba', tC: 'Aranycsúszda', tV: 'Ugrópont', tB: 'Sárkánytűz', tP: 'Szünet', tA: 'Gyűjt' };
 let edit = null; // { way, map: id -> {x, y, s, d}, sel, drag, changed }
 
 function place(map) { // x and y: the centre as a share of the screen, s: size, d: the usual width in pixels
   for (const id of IDS) {
     const e = $(id).style, m = map && map[id];
-    if (!m) { e.position = e.left = e.top = e.right = e.bottom = e.margin = e.transform = ''; continue; }
+    if (!m) { e.position = e.left = e.top = e.right = e.bottom = e.margin = e.transform = e.width = e.height = ''; continue; }
     const r = m.d * m.s / 2 + 4, x = lim(m.x * innerWidth, r, innerWidth - r), y = lim(m.y * innerHeight, r, innerHeight - r);
-    e.position = 'fixed'; e.right = e.bottom = 'auto'; e.margin = 0; e.left = x - m.d / 2 + 'px'; e.top = y - m.d / 2 + 'px'; e.transform = `scale(${m.s})`;
+    e.position = 'fixed'; e.width = e.height = m.d + 'px'; e.right = e.bottom = 'auto'; e.margin = 0; e.left = x - m.d / 2 + 'px'; e.top = y - m.d / 2 + 'px'; e.transform = `scale(${m.s})`;
   }
 }
 const good = map => map && IDS.every(id => map[id] && ['x', 'y', 's', 'd'].every(k => Number.isFinite(map[id][k]) && map[id][k] >= 0) && map[id].d > 10 && map[id].s >= MIN - .01 && map[id].s <= MAX + .01) ? map : null;

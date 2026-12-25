@@ -58,7 +58,7 @@ function questLine() {
   if (!G.given() && G.PART === 1 && !S.round) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket, egyenként ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
   if (!ctx.relics && !S.round && !S.held.length) return t('Vegyél fel egy ereklyét');
   if (!ctx.relics && !S.round) return t('Vidd az ereklyét a polcára');
-  if (!S.flags[[0, 'morgo_ismer', 'kert_ismer', 'torony_ismer'][G.PART]]) return t('Beszélj Morgóval, a sárkánnyal');
+  if (!S.flags[[0, 'morgo_ismer', 'kert_ismer', 'torony_ismer'][G.PART] || 'ismer' + G.PART]) return t('Beszélj Morgóval, a sárkánnyal');
   if (!G.has('g1') && G.points()) return t('Tanuld meg a Tudásfánál: {0}', t('Fürge ujjak'));
   const mine = Object.keys(S.quests).filter(q => S.quests[q] === 'on' && DIALOG.quests[q] && ((DIALOG.quests[q].part || 1) === G.PART || DIALOG.quests[q].done(ctx))), id = mine.find(q => DIALOG.quests[q].done(ctx)) || mine[0]; if (!id) return '';
   const q = DIALOG.quests[id]; return q.done(ctx) ? t('Kész: {0}. Szólj Morgónak!', q.title) : t('Feladat: {0}', q.title);
@@ -183,10 +183,10 @@ $('page0').onclick = () => { Sfx.uiTap(); turnTo(0); }; $('page1').onclick = () 
 function reveal() { const v = $('tree'), b = $('leaf-' + chosen).getBoundingClientRect(), low = innerWidth < 700 ? $('detail').offsetHeight + 24 : 0; v.scrollTop += b.top + b.height / 2 - (90 + (innerHeight - 90 - low) * .62); }
 // Where everything grows, in pixels, for the room there is. The three branches bend outwards from one trunk.
 function plan() {
-  const w = $('branches').clientWidth, side = w >= 640, r = side ? w > 800 ? 36 : 29 : 27, pot = side ? 88 : 96, stem = side ? 76 : 50, top = side ? 94 : 84, lift = side ? 34 : 26;
+  const w = $('branches').clientWidth, side = w >= 640, r = side ? w > 800 ? 36 : 29 : 27, pot = side ? 88 : 96, stem = side ? 76 : 50, top = side ? 94 : page ? 84 : 110, lift = side ? 34 : 26;
   const row = side ? Math.max(76, Math.min(146, (innerHeight - 104 - pot - stem - top - lift) / 4)) : 101, n = page ? 5 : 9, h = Math.round(top + row * (n - 1) + (page && side ? 40 : 0) + lift + stem + pot + (side ? 0 : 36)), cx = w / 2, ground = h - pot, fork = ground - stem;
   const X = side ? w > 800 ? [.25, .215, .195, .2, .22, .235, .225, .245] : [.285, .25, .235, .24, .23, .235, .225, .235] : [.19, .165, .16, .165, .175, .165, .17, .19], M = side ? [-.01, .012, -.02, .008, -.012, .014, -.01, .006, 0] : [0, .012, -.012, .012, 0, -.012, .012, 0, 0];
-  const low = fork - (side ? 6 : 36), pts = [0, 1, 2].map(b => (b === 1 ? M : X).slice(0, n).map((x, i) => ({ x: b === 1 ? cx + M[i] * w : b ? w - x * w : x * w, y: low - row * i - (b === 1 ? lift : 0) })));
+  const low = fork - (side ? 6 : 36), pts = [0, 1, 2].map(b => (b === 1 ? M : X).slice(0, n).map((x, i) => ({ x: b === 1 ? cx + M[i] * w : b ? w - x * w : x * w, y: low - row * i - (b === 1 ? lift : 0) - (i === 8 && !side ? 26 : 0) })));
   return { w, h, r, side, row, cx, ground, fork, pts };
 }
 function growTree2D(g) {
@@ -232,7 +232,7 @@ function drawTree() {
         fr.innerHTML = ICONS[id]; fr.append(el('span', 'pip')); e.append(fr, el('span', 'nm', t(n))); e.onclick = () => { Sfx.uiTap(); pick(id); }; return e;
       })];
     }));
-    if (at && at.startsWith('leaf-')) $(at).focus({ preventScroll: true });
+    if (at && at.startsWith('leaf-') && $(at)) $(at).focus({ preventScroll: true });
   }
   const old = box.querySelector('svg'), art = el('div'); art.innerHTML = growTree2D(g); if (!old || !old.parentNode.matches('#branches')) box.firstChild.replaceWith(art.firstChild); else old.replaceWith(art.firstChild);
   T().forEach(([name, list], b) => { $('sign' + b).textContent = t(name) + ' ' + list.filter(k => G.has(k[0])).length + '/' + list.length; });
@@ -241,7 +241,7 @@ function drawTree() {
     const e = $('leaf-' + id), k = G.SKILL[id], has = G.has(id), ok = can(k), pip = e.querySelector('.pip');
     e.className = `leaf b${b}` + (has ? ' has' : ok ? ' can' + (pts >= cost ? ' pay' : '') : ' no') + (id === chosen ? ' sel' : '') + (e.classList.contains('bloom') ? ' bloom' : '');
     if (has) pip.innerHTML = ICONS.check; else pip.textContent = cost;
-    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + t('Előbb: {0}', before(k)))}`); e.classList.toggle('heart', id === 'v9');
+    e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + (k.after || k.need ? t('Előbb: {0}', before(k)) : t('Még zárva')))}`); e.classList.toggle('heart', id === 'v9');
   }));
   const k = G.SKILL[chosen], has = G.has(k.id), meta = $('smeta'), line = (ic, s) => { const e = el('span'); e.append(icon(ic), s); return e; };
   $('sicon').innerHTML = ICONS[k.id]; $('sname').textContent = t(k.name); $('stext').textContent = t(k.text);
@@ -264,6 +264,7 @@ function walkTree(e) { // arrow keys climb the branches
 }
 
 function close() { hush(); $('shop').hidden = $('tree').hidden = $('talk').hidden = true; }
+if (HALL.floors) $('shopx').dataset.t = $('treex').dataset.t = 'Vissza a játékba'; // a cove and a forest are no hall
 $('shopx').onclick = $('treex').onclick = back; $('totree').onclick = () => { $('panel').hidden = true; openTree(); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;

@@ -153,7 +153,7 @@ let root = null, list = [], here = 1, go = null, sel = 1, G = null, busy = 0, be
 const find = n => list.find(p => p.n === n), nameOf = p => t(p.name), pctOf = p => Math.max(0, Math.min(100, Math.floor(p.percent || 0)));
 function frame() {
   root = el('section', 'over'); root.id = 'wmap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'wmtitle');
-  const top = el('div', 'wm-top'); ui.title = el('h2', '', t('Világtérkép')); ui.title.id = 'wmtitle'; ui.back = el('button', 'q', t('Vissza a terembe')); ui.back.type = 'button'; ui.back.onclick = () => { if (!busy) { tap(); close(); } }; top.append(ui.title, ui.back);
+  const top = el('div', 'wm-top'); ui.title = el('h2', '', t('Világtérkép')); ui.title.id = 'wmtitle'; ui.back = el('button', 'q', t(window.HALL && HALL.floors ? 'Vissza a játékba' : 'Vissza a terembe')); ui.back.type = 'button'; ui.back.onclick = () => { if (!busy) { tap(); close(); } }; top.append(ui.title, ui.back);
   ui.scroll = el('div', 'wm-scroll'); ui.map = el('div', 'wm-map'); ui.scroll.append(ui.map);
   ui.card = el('div', 'wm-card'); ui.name = el('h3'); ui.art = el('i', 'wm-big'); ui.state = el('p', 'wm-state'); ui.text = el('p', 'wm-text'); ui.fly = el('button', 'wm-go'); ui.fly.type = 'button'; ui.fly.onclick = () => fly(sel);
   const words = el('div', 'wm-words'); words.setAttribute('aria-live', 'polite'); words.append(ui.name, ui.state, ui.text); ui.card.append(ui.art, words, ui.fly); root.append(top, ui.scroll, ui.card);
