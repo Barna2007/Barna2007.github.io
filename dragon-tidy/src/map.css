@@ -1,0 +1,46 @@
+/* Sárkányrend – the world map (src/map.js). Uses the colours of panels.css. */
+#wmap{z-index:30;overflow:hidden;hyphens:manual;color:var(--cream);display:grid;gap:10px 16px;background:radial-gradient(80vw 70vh at 40% 45%,#1f5a55,transparent 75%),repeating-linear-gradient(90deg,#0b2624 0 3px,#0f302e 3px 92px,#0c2a28 92px 96px);
+padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl));grid-template-columns:minmax(0,1fr) clamp(178px,25vw,310px);grid-template-rows:auto minmax(0,1fr);user-select:none;-webkit-user-select:none}
+#wmap h2{color:var(--gold);font-size:clamp(30px,3.6vw,50px);text-shadow:0 3px 0 #4a1f0c,0 6px 24px #000}
+#wmap .wm-scroll{grid-column:1;grid-row:1/3;position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 5px #7d4a2b,0 0 0 7px var(--bark),0 14px 30px #000a;background:#d9b476;margin:7px 0 7px 7px}
+#wmap .wm-map{position:relative;overflow:hidden}
+#wmap .wm-map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#wmap .wm-top{grid-column:2;display:flex;flex-direction:column;gap:14px;margin-top:4px;text-align:center}
+#wmap .wm-card{grid-column:2;display:flex;flex-direction:column;gap:12px;min-height:0;align-self:end;padding:18px 18px 20px;border-radius:14px;background:linear-gradient(#4e2c1c,var(--wood-d));box-shadow:0 0 0 3px var(--wood),0 0 0 5px var(--bark),0 14px 24px #0008;margin-bottom:7px}
+#wmap .wm-big{display:block;align-self:center;width:min(74%,190px);aspect-ratio:120/104;margin:-4px 0 0}#wmap.tall .wm-big{display:none}
+#wmap .wm-words{min-height:0;overflow:auto;scrollbar-width:none}
+#wmap .wm-card h3{color:var(--gold);font-size:clamp(23px,2.4vw,34px);text-shadow:0 2px 0 #3c1a0b}
+#wmap .wm-state{font-variant-numeric:lining-nums;display:flex;align-items:center;gap:8px;margin:7px 0 6px;font-weight:700;color:#a9f5df}#wmap .wm-state.won{color:var(--gold)}#wmap .wm-state.shut{color:#e6d3b1}
+#wmap .wm-state i{flex:none;width:26px;height:26px}#wmap .wm-state .pie{border-radius:50%;background:radial-gradient(#3c2116 40%,#0000 43%),conic-gradient(var(--glow) var(--p),#1c0d08 0)}
+#wmap .wm-text{margin:0;line-height:1.3}
+#wmap .wm-go{width:100%;min-height:56px;font-size:22px;padding:10px 12px}#wmap .wm-go:disabled{background:#2a1710;color:#d8c6a2;font-size:17px;min-height:48px}
+/* one place */
+#wmap .wm-place{position:absolute;width:calc(var(--s)*1.06);min-height:48px;margin:0 0 0 calc(var(--s)*-.53);padding:0;background:none;box-shadow:none;border-radius:16px;display:flex;flex-direction:column;align-items:center;color:#2b1503;transform:none;-webkit-tap-highlight-color:transparent}
+#wmap .wm-art{display:block;width:var(--s);height:calc(var(--s)*.8667);transform-origin:50% 92%;filter:drop-shadow(0 3px 1px #0b2f3455);transition:transform .18s}
+#wmap .wm-place:hover .wm-art{transform:scale(1.035)}#wmap .wm-place:active .wm-art{transform:scale(.97)}#wmap .sel .wm-art,#wmap .sel:hover .wm-art{transform:scale(1.07)}
+#wmap .shut .wm-art,#wmap .wm-big.shut{filter:grayscale(1) contrast(.62) brightness(1.18) sepia(.75) saturate(1.05)}
+#wmap .wm-label{position:relative;z-index:1;box-sizing:content-box;width:max-content;max-width:calc(var(--lw) - 22px);margin-top:calc(var(--s)*-.035);padding:3px 11px 4px;border-radius:9px;background:linear-gradient(#fff3d3,#f0d6a0);box-shadow:0 0 0 2px #6b4022,0 3px 0 1px #4a2a1499;font-size:clamp(14.5px,calc(var(--s)*.1),19px);line-height:1.08;text-align:center;overflow-wrap:break-word;text-wrap:balance}
+#wmap .wm-label b{display:block}#wmap .wm-label small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.86em;font-weight:500;line-height:1.1;margin-top:1px;color:#5b3a20}
+#wmap .shut .wm-label{background:linear-gradient(#ead9b4,#d9bf8c)}
+#wmap .sel .wm-label{background:linear-gradient(#ffdc82,#ffc64a);box-shadow:0 0 0 2px #6b3208,0 0 0 4.500px #fff1d2,0 5px 6px 3px #0005}
+#wmap .wm-ring{position:absolute;z-index:1;left:-5px;top:calc(var(--s)*.05);width:clamp(36px,calc(var(--s)*.27),52px);height:clamp(36px,calc(var(--s)*.27),52px);display:grid;place-items:center;border-radius:50%;background:radial-gradient(#143c3a 56%,#0000 58%),conic-gradient(var(--gold) var(--p),#4c6d69 0);box-shadow:0 0 0 2px var(--bark),0 3px 4px #0006;color:var(--cream)}
+#wmap .wm-ring b{font-size:clamp(11.5px,calc(var(--s)*.074),14.500px);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums}
+#wmap .won .wm-ring{background:none;box-shadow:none;filter:drop-shadow(0 3px 2px #0006)}
+#wmap .wm-lock{position:absolute;z-index:1;left:50%;top:calc(var(--s)*.3);width:clamp(34px,calc(var(--s)*.27),52px);aspect-ratio:1;transform:translateX(-50%);filter:drop-shadow(0 3px 3px #0008)}
+#wmap .wm-place:focus-visible{outline-offset:1px}
+#wmap .wm-shoal{transition:opacity .2s}#wmap .wm-shoal.sel{opacity:1;fill:#fff3b8;stroke:#fff3b8}
+#wmap .wm-balloon{position:absolute;left:0;top:0;z-index:3;width:0;height:0;pointer-events:none;will-change:transform}
+#wmap .wm-balloon i{position:absolute;width:clamp(36px,calc(var(--s)*.3),58px);aspect-ratio:52/66;transform:translate(-50%,-50%);filter:drop-shadow(0 7px 4px #0007)}
+#wmap .wm-balloon svg{animation:wmbob 2.6s ease-in-out infinite alternate}@keyframes wmbob{from{transform:translateY(3px) rotate(-2.500deg)}to{transform:translateY(-5px) rotate(2.500deg)}}
+#wmap .wm-deco{animation:wmdrift 7s var(--d) ease-in-out infinite alternate}@keyframes wmdrift{from{transform:translate(-3px,0)}to{transform:translate(4px,-3px)}}
+#wmap.flying .wm-card,#wmap.flying .wm-top{opacity:.6;pointer-events:none;transition:opacity .2s}
+/* upright: title, a chart to scroll, the card at the foot */
+#wmap.tall{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
+#wmap.tall .wm-top{grid-row:1;grid-column:1;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;margin:0}#wmap.tall .wm-top button{padding:10px 14px;font-size:16px;flex:0 1 auto;margin-bottom:4px}
+#wmap.tall .wm-scroll{grid-row:2;grid-column:1;margin:3px 5px;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+#wmap.tall .wm-card{grid-row:3;grid-column:1;align-self:auto;margin:3px 5px 5px;padding:11px 15px 15px;gap:10px;min-height:172px;justify-content:space-between}#wmap.tall .wm-words{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center}#wmap.tall .wm-card h3{font-size:27px}#wmap.tall .wm-state{margin:0;font-size:16px}#wmap.tall .wm-text{grid-column:1/-1;font-size:16.500px;line-height:1.22;margin-top:4px}
+#wmap.tall .wm-go{min-height:52px}
+/* a phone on its side */
+@media(orientation:landscape) and (max-height:520px){#wmap{gap:6px 12px;padding:calc(6px + var(--st)) calc(10px + var(--sr)) calc(6px + var(--sb)) calc(8px + var(--sl));grid-template-columns:minmax(0,1fr) 182px}#wmap h2{font-size:27px}#wmap .wm-top{gap:7px}#wmap .wm-top button{padding:8px;font-size:15.500px;min-height:48px}
+#wmap .wm-scroll{margin:5px 0 5px 5px;box-shadow:0 0 0 3px #7d4a2b,0 0 0 5px var(--bark);border-radius:10px}#wmap .wm-card{padding:10px 12px 14px;gap:8px;margin-bottom:5px;max-height:100%}#wmap .wm-card h3{font-size:22px}#wmap .wm-state{margin:3px 0;font-size:15px}#wmap .wm-state i{width:20px;height:20px}#wmap .wm-text{font-size:15px;line-height:1.18}#wmap .wm-go{min-height:50px;font-size:19px}#wmap .wm-go:disabled{font-size:15px}
+#wmap .wm-label{font-size:13.200px;padding:2px 6px 3px;max-width:calc(var(--lw) - 12px)}#wmap .wm-label small,#wmap .wm-big{display:none}}

@@ -333,6 +333,7 @@ function decor(scene, room) {
   return {
     made, set(id, want) {
       want = !!want; for (const [re, look] of LOOKS) { const m = re.exec(id); if (!m) continue; on[id] = want; let n = 0; for (const k in on) if (on[k] && re.test(k)) n = Math.max(n, +re.exec(k)[1]); if (want) n = +m[1]; look(room, n); return; }
+      if (room.made && room.made.decor && /^h\d/.test(id)) { if (on[id] !== want) { on[id] = want; room.made.decor.set(id, want); if (window.Lite && Lite.on) Lite.apply(); } return; }
       if (!MAKE[id] || !want && !made[id]) return; let d = made[id];
       if (!d) { d = made[id] = MAKE[id](room, cam); d.on = false; scene.add(d.group); d.update(0, 0); if (window.Lite && Lite.on) Lite.apply(); }
       if (want === d.on) return; d.on = d.group.visible = want; if (want && d.show) d.show();
@@ -342,5 +343,5 @@ function decor(scene, room) {
     update(dt, t) { for (const k in made) if (made[k].on) made[k].update(dt, t); }
   };
 }
-Object.assign(window.Extras, { chores: (scene, room) => PART.n === 1 ? null : P3 ? stars(scene, room) : flowers(scene, room), decor });
+Object.assign(window.Extras, { chores: (scene, room) => PART.n === 1 ? null : HALL.floors ? room.made.chores || null : P3 ? stars(scene, room) : flowers(scene, room), decor });
 })();

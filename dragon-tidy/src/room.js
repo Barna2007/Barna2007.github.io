@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var H = window.HALL, P3 = window.PART.n === 3, P2 = window.PART.n === 2 || P3, G2 = P2 && !P3; // P2: not the first hall; P3: the star tower; G2: the garden only
+  var H = window.HALL.floors ? Object.assign({}, window.HALLS[3], { cats: window.HALL.cats, icon: window.HALL.icon, shelfZ: [-9, -3, 3, 9] }) : window.HALL, P3 = window.PART.n >= 3, P2 = window.PART.n === 2 || P3, G2 = P2 && !P3; // P2: not the first hall; P3: the star tower; G2: the garden only
   var CATS = H.cats;
   var SHELF_Z = H.shelfZ, NS = SHELF_Z.length, HX = H.hx, HZ = H.hz, HY = H.hy; // hall half-width, half-length, height
   var TAU = Math.PI * 2;
@@ -277,6 +277,7 @@
     else if (i === 30) { P([6, 66, 94, 66, 78, 92, 22, 92]); g.fill(); P([48, 8, 48, 58, 14, 58]); g.fill(); P([56, 20, 56, 58, 84, 58]); g.fill(); }
     else if (i === 31) { g.beginPath(); g.moveTo(50, 14); g.bezierCurveTo(82, 18, 72, 58, 92, 74); g.lineTo(8, 74); g.bezierCurveTo(28, 58, 18, 18, 50, 14); g.fill(); C(50, 12, 7); g.fill(); C(50, 84, 9); g.fill(); }
     // the star tower
+    else if (i >= 100) { var SG = window.SIGNS && window.SIGNS[Math.floor(i / 100)]; if (SG && SG[i % 100]) SG[i % 100](g, 50, 50, 100, main, dark); else { C(50, 50, 30); g.fill(); } }
     else if (i === 40) { C(50, 50, 29); g.fill(); g.save(); g.translate(50, 50); g.rotate(-0.38); g.beginPath(); g.ellipse(0, 0, 47, 13, 0, -0.35, Math.PI + 0.35); g.lineWidth = 15; g.stroke(); g.strokeStyle = main; g.lineWidth = 7; g.stroke(); g.restore(); C(86, 16, 5); g.fill(); C(14, 22, 4); g.fill(); }
     else if (i === 41) { g.save(); g.translate(50, 50); g.rotate(0.6); P([-14, 8, -32, 26, -30, 42, -12, 30]); g.fill(); P([14, 8, 32, 26, 30, 42, 12, 30]); g.fill(); g.beginPath(); g.moveTo(0, -54); g.bezierCurveTo(24, -32, 22, 8, 13, 32); g.lineTo(-13, 32); g.bezierCurveTo(-22, 8, -24, -32, 0, -54); g.fill(); P([-9, 37, 9, 37, 0, 56]); g.fill(); g.fillStyle = dark; C(0, -12, 9); g.fill(); g.restore(); }
     else if (i === 42) { P([22, 72, 34, 38, 38, 12, 62, 6, 86, 22, 64, 26, 70, 48, 78, 72]); g.fill(); g.beginPath(); g.ellipse(50, 80, 46, 12, 0, 0, TAU); g.fill(); C(88, 25, 6); g.fill(); g.lineWidth = 7; g.beginPath(); g.moveTo(26, 64); g.quadraticCurveTo(50, 74, 75, 64); g.stroke(); g.fillStyle = dark; C(50, 42, 6); g.fill(); }
@@ -2020,7 +2021,7 @@
         get shown() { return st.shown; }, get ready() { return st.shown && st.k >= 1 && !st.up; },
         show: function (on, now) { on = on !== false; if (on === st.shown && !now) return; st.shown = g.visible = on; st.up = false; st.k = on && now ? 1 : 0; stand(on && !!now); flame.visible = false; if (hatch) hatch.visible = false; g.position.y = on && !now ? TOP : 0; g.rotation.set(0, 0, 0); shadowAt = 0.05; },
         lift: function () { // the game stands still while one travels: the balloon draws its own last pictures, with the traveller in the basket
-          if (st.up) return; st.up = true; flame.visible = true; var G = window.Game, cam = G && G.camera, from = cam && cam.position.clone(), t0 = performance.now(), to = new THREE.Vector3(BX, 1.72, BZ);
+          if (st.up) return; st.up = true; flame.visible = true; var G = window.Game, cam = G && G.camera, from = cam && cam.position.clone(), t0 = performance.now(), to = g.getWorldPosition(new THREE.Vector3()); to.y += 1.72;
           (function tick() { var e = (performance.now() - t0) / 1000, y = 2.9 * Math.pow(Math.max(0, e - 0.25) / 1.05, 1.9), w = smooth(0, 0.45, e); g.position.y = y; burn(e); if (cam) { cam.position.lerpVectors(from, to, w); cam.position.y += y; G.draw(); } if (e < 1.9 && st.up) requestAnimationFrame(tick); })();
         },
         update: function (dt, t) {

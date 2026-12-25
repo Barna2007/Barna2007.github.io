@@ -88,13 +88,95 @@ L.loading('en');
       part: 3, title: 'The Three-Hundred-Year-Old Letter',
       hint: 'Find the mailbox that still has a letter in it and put it on the Mailboxes shelf.',
       done: c => c.placedHere('elveszett_level')
+    },
+    // pirate cove: Tekla, the sea serpent
+    teendo4: {
+      part: 4, title: 'Twelve Jetty Lanterns',
+      hint: 'Take embers from the campfire and light twelve lanterns on the jetties.',
+      done: c => c.part === 4 && c.chores >= 12
+    },
+    papagaj: {
+      part: 4, title: 'The Captain’s Parrot',
+      hint: 'Find the captain’s parrot and put it on the Parrots shelf.',
+      done: c => c.placedHere('kapitany_papagaj')
+    },
+    palack: {
+      part: 4, title: 'The Very First Message in a Bottle',
+      hint: 'Find the very first message in a bottle and put it on the Bottle Post shelf.',
+      done: c => c.placedHere('elso_palackposta')
+    },
+    // crystal mine: Göröngy, the mole
+    teendo5: {
+      part: 5, title: 'Twelve Faded Crystals',
+      hint: 'Scoop light-water from the lake and pour it over twelve faded crystals.',
+      done: c => c.part === 5 && c.chores >= 12
+    },
+    vakond: {
+      part: 5, title: 'The Chief Mole Back on Duty',
+      hint: 'Find the chief mole and put it on the Moles shelf.',
+      done: c => c.placedHere('vezer_vakond')
+    },
+    ostojas: {
+      part: 5, title: 'An Egg That Is Still Warm',
+      hint: 'Find the prehistoric egg and put it on the Fossils shelf.',
+      done: c => c.placedHere('oskori_tojas')
+    },
+    // giants’ library: Rozália, the giant grandmother
+    teendo6: {
+      part: 6, title: 'Twelve Faded Books',
+      hint: 'Draw ink from the giant inkwell and refill the letters of twelve faded books.',
+      done: c => c.part === 6 && c.chores >= 12
+    },
+    bagoly: {
+      part: 6, title: 'The Sleeping Librarian',
+      hint: 'Find the sleeping owl and put it on the Owls shelf.',
+      done: c => c.placedHere('alvo_bagoly')
+    },
+    tekercs: {
+      part: 6, title: 'The Story Without an Ending',
+      hint: 'Find the unfinished scroll and put it on the Scrolls shelf.',
+      done: c => c.placedHere('befejezetlen_tekercs')
+    },
+    // mushroom forest: Moha, the spirit of the wood
+    teendo7: {
+      part: 7, title: 'Twelve Sleepy Fireflies',
+      hint: 'Take honey from the hive and wake twelve fireflies with it.',
+      done: c => c.part === 7 && c.chores >= 12
+    },
+    suni: {
+      part: 7, title: 'Mr Hedgehog Finally Arrives',
+      hint: 'Find Mr Hedgehog and put him on the Hedgehogs shelf.',
+      done: c => c.placedHere('suni_ur')
+    },
+    tunder: {
+      part: 7, title: 'The Two-Room Fairy Palace',
+      hint: 'Find the fairy palace and put it on the Fairy Houses shelf.',
+      done: c => c.placedHere('tunder_palota')
+    },
+    // ice palace: Dénes, the snow giant
+    teendo8: {
+      part: 8, title: 'Twelve Shivering Penguin Chicks',
+      hint: 'Take a scarf from the basket by the fireplace and wrap up twelve penguin chicks.',
+      done: c => c.part === 8 && c.chores >= 12
+    },
+    pingvin: {
+      part: 8, title: 'The Smallest Penguin',
+      hint: 'Find the smallest penguin and put it on the Penguins shelf.',
+      done: c => c.placedHere('legkisebb_pingvin')
+    },
+    csucs: {
+      part: 8, title: 'A Star for the Top of the Tree',
+      hint: 'Find the star ornament and put it on the Baubles shelf.',
+      done: c => c.placedHere('csillagdisz')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
-  const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level']];
+  const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level'],
+    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs']];
   const REWARD = {
     csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
-    locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150
+    locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150,
+    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150
   };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
@@ -164,6 +246,56 @@ L.loading('en');
       : { t, to: 'tal_rossz' })).concat({ t: 'Let me think about it.', to: 'hub' })
   });
 
+  // ---------- the five halls of the five keys ----------
+  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg' }; // node prefixes: <key>_elso, <key>_vege
+  // Morgó's greeting: tidy, from 75 %, from 50 %, from 25 %, before that; then the closing question
+  const HUB = {
+    4: ['It’s so tidy here that the tide wipes its feet before it comes in.',
+      'I lay down on the beach to sunbathe. A wave came, had a look at me, and politely went round.',
+      'I gave the pirate ship’s wheel a turn. It’s still aground, but now it’s aground in the right direction.',
+      'I held a shell to my ear so I could hear the sea. Then I remembered it was right behind me.',
+      'Do you hear the waves? They come and go all day and never put a single thing away. Kindred spirits.',
+      ' What can I do for you? My feet are in the sand, but my ears are free.'],
+    5: ['Every crystal is shining and the mine carts are standing in line. The echo said “Goodness!” And nobody had said anything.',
+      'I counted the stalactites. One of them twice, because it grew while I was at it.',
+      'I sat down in a mine cart. The mine cart sat down too. Now we’re both having a rest.',
+      'There’s never a morning down here. I’ve been looking for a place like this for three hundred years.',
+      'Careful, it’s dark! Or my eyes are shut. Wait, I’ll check. …It’s dark as well.',
+      ' What can I do for you? Quietly, the echo repeats everything.'],
+    6: ['Every book is in its place. It’s so quiet, you can hear the alphabet lining up.',
+      'I took a book out and put it back. In the same place! Rosalind says that makes me an assistant librarian.',
+      'I read a whole page today. It was a picture, but it was a whole one.',
+      'Giants write even their small letters large. A dragon fits quite comfortably behind a comma.',
+      'Shh! No running, no shouting and no snoring in here. I’m keeping two out of three.',
+      ' What can I do for you? Whisper, or Rosalind will whisper too.'],
+    7: ['The forest is tidy! The mushrooms are standing up straight, and the snails have been rushing. All the way to here.',
+      'I walked across the rope bridge. Afterwards the bridge asked for a short break.',
+      'A snail has set off to visit me. It sent word that it’ll be here next week. Finally, somebody who can keep up a decent pace.',
+      'Around here every leaf stays where it fell, and people come to admire it. When I do that, they send a treasurer.',
+      'This mushroom is soft. I only wanted to try it. I’ve been trying it since the day before yesterday.',
+      ' What can I do for you? The mushroom’s bouncy, but I’m listening.'],
+    8: ['Quietly, they’re asleep! I’m on watch. I practised not moving for three hundred years, and at last it’s good for something.',
+      'I tried the slide. I’m no good at going up, but at going down I’m extremely gifted.',
+      'Did you see my breath? It turned into a little cloud. By the time I’d thought of a name, it had gone. It was nice, though.',
+      'The penguins gathered round because they thought I was a stove. I didn’t correct them. I am one, a little.',
+      'Brrr. My tail’s already at the fireplace. The rest of me will be along shortly.',
+      ' What can I do for you? Come closer to the fire!']
+  };
+  const hallSay = c => HUB[c.part][c.tidy ? 0 : c.herePct >= 75 ? 1 : c.herePct >= 50 ? 2 : c.herePct >= 25 ? 3 : 4];
+  const BHUB = {
+    4: 'I’ve dropped anchor! They took my beam for a mast, and I didn’t correct them. Every customer here is a sailor, and every sailor haggles. You’re not a sailor, are you? What can I get you?',
+    5: 'A decent place at last! Dark, damp, and there’s ceiling everywhere. My mother would be proud. Don’t look at the crystals too long, they distract from the goods. What can I get you?',
+    6: 'Shh! One has to sell in a whisper here. I don’t do lending, but I must say the idea of late fees has moved me deeply. What can I get you, dear reader? Customer, I mean.',
+    7: 'I’ve just spent half an hour haggling with a bush. A tough opponent: it didn’t say a word, and in the end it won. At least you talk. What can I get you?',
+    8: 'Frosty greetings! My glasses have steamed up, so everybody looks like a regular. I don’t sell scarves, they’re giving them away here. As a businessman, I’m appalled. Otherwise it’s lovely. What can I get you?'
+  };
+  const meet = (n, text, a) => ({
+    who: 'morgo', text, opts: [
+      { t: a, to: null, do: once('ismer' + n, 100) },
+      { t: 'I’d like to ask something else.', to: 'hub', do: once('ismer' + n, 100) }
+    ]
+  });
+
   const nodes = {
     // ===== Morgó: first meeting =====
     elso: {
@@ -213,7 +345,7 @@ L.loading('en');
     hub: {
       who: 'morgo',
       text: c => {
-        const say = c.part === 3 ? (c.tidy ? 'Every star is in its place, every cake is on its shelf. If I sneezed now, I might blow them all the way to the Moon. But I won’t.'
+        const say = HUB[c.part] ? hallSay(c) : c.part === 3 ? (c.tidy ? 'Every star is in its place, every cake is on its shelf. If I sneezed now, I might blow them all the way to the Moon. But I won’t.'
           : c.herePct >= 75 ? 'Last night I counted the stars. I woke up at eleven. That’s a personal best.'
           : c.herePct >= 50 ? 'The big planet machine is turning again! I thought it was broken. It turns out one of my socks was in the way.'
           : c.herePct >= 25 ? 'It’s so quiet up here, you can hear the clouds saying hello to each other.'
@@ -232,6 +364,7 @@ L.loading('en');
           : 'Hrrr… is that you, treasurer? Something clinked. I do hope it was you, and not my left knee again.';
         const tail = c.mood >= 8 ? ' Come closer, you may even have my warm side.'
           : c.mood <= 2 ? ' Well, what do you want? Keep it short, and preferably kind.'
+          : HUB[c.part] ? HUB[c.part][5]
           : c.part === 3 ? ' What can I do for you? Whispering is fine.'
           : c.part === 2 ? ' What can I do for you? I’m not getting up from the sunny spot.'
           : c.won ? ' What can I do for you? I could even do it standing up.'
@@ -245,7 +378,8 @@ L.loading('en');
         { t: 'I’d like a riddle, or some good advice.', to: 'talanyok' },
         { t: 'I’m off. Sweet dreams!', to: null },
         { t: 'What’s behind the door?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
-        { t: 'What’s a hot-air balloon doing in the garden?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy }
+        { t: 'What’s a hot-air balloon doing in the garden?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy },
+        { t: 'Where does the balloon go from here?', to: 'h_ut', if: c => c.part >= 3 && c.part < 8 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
       ]
     },
 
@@ -276,7 +410,22 @@ L.loading('en');
         { t: 'Why aren’t the stars shining?', to: 'aj_csillagok', if: offer('csillagok') },
         { t: 'What’s missing from under your head?', to: 'aj_parna', if: offer('parna') },
         { t: 'What’s this date, underlined three times?', to: 'aj_torta', if: offer('torta') },
-        { t: 'Are you expecting a letter?', to: 'aj_level', if: offer('level') }
+        { t: 'Are you expecting a letter?', to: 'aj_level', if: offer('level') },
+        { t: 'Why is the beach so dark?', to: 'aj_teendo4', if: offer('teendo4') },
+        { t: 'Why does your list say “hush”?', to: 'aj_papagaj', if: offer('papagaj') },
+        { t: 'What’s this drawing of a bottle?', to: 'aj_palack', if: offer('palack') },
+        { t: 'Why are the crystals so pale?', to: 'aj_teendo5', if: offer('teendo5') },
+        { t: 'Who’s hammering under the ground?', to: 'aj_vakond', if: offer('vakond') },
+        { t: 'Why does your list say “lukewarm”?', to: 'aj_ostojas', if: offer('ostojas') },
+        { t: 'Where did the letters in the books go?', to: 'aj_teendo6', if: offer('teendo6') },
+        { t: 'Who’s the “deputy” on your list?', to: 'aj_bagoly', if: offer('bagoly') },
+        { t: 'Why does your list end in three dots?', to: 'aj_tekercs', if: offer('tekercs') },
+        { t: 'Why is the forest so dark at night?', to: 'aj_teendo7', if: offer('teendo7') },
+        { t: 'Who ran right across your list?', to: 'aj_suni', if: offer('suni') },
+        { t: 'What did that bush whisper to you?', to: 'aj_tunder', if: offer('tunder') },
+        { t: 'Whose beak is chattering?', to: 'aj_teendo8', if: offer('teendo8') },
+        { t: 'Who’s missing from the penguins?', to: 'aj_pingvin', if: offer('pingvin') },
+        { t: 'Why is the top of the tree empty?', to: 'aj_csucs', if: offer('csucs') }
       ]
     },
     beadas: {
@@ -299,7 +448,22 @@ L.loading('en');
         { t: 'Twelve stars have woken up.', to: 'kesz_csillagok', if: ready('csillagok'), do: handIn('csillagok') },
         { t: 'I found your pillow.', to: 'kesz_parna', if: ready('parna'), do: handIn('parna') },
         { t: 'I found the cake.', to: 'kesz_torta', if: ready('torta'), do: handIn('torta') },
-        { t: 'You’ve got mail.', to: 'kesz_level', if: ready('level'), do: handIn('level') }
+        { t: 'You’ve got mail.', to: 'kesz_level', if: ready('level'), do: handIn('level') },
+        { t: 'Twelve lanterns are shining on the shore.', to: 'kesz_teendo4', if: ready('teendo4'), do: handIn('teendo4') },
+        { t: 'The parrot’s on the shelf, telling everyone everything.', to: 'kesz_papagaj', if: ready('papagaj'), do: handIn('papagaj') },
+        { t: 'I’ve got the very first message in a bottle.', to: 'kesz_palack', if: ready('palack'), do: handIn('palack') },
+        { t: 'Twelve crystals are shining again.', to: 'kesz_teendo5', if: ready('teendo5'), do: handIn('teendo5') },
+        { t: 'The chief mole has taken up its post.', to: 'kesz_vakond', if: ready('vakond'), do: handIn('vakond') },
+        { t: 'I’ve got the egg. It’s still warm.', to: 'kesz_ostojas', if: ready('ostojas'), do: handIn('ostojas') },
+        { t: 'The letters have come home to twelve books.', to: 'kesz_teendo6', if: ready('teendo6'), do: handIn('teendo6') },
+        { t: 'The owl is asleep on its shelf.', to: 'kesz_bagoly', if: ready('bagoly'), do: handIn('bagoly') },
+        { t: 'I’ve found the story without an ending.', to: 'kesz_tekercs', if: ready('tekercs'), do: handIn('tekercs') },
+        { t: 'Twelve fireflies are awake.', to: 'kesz_teendo7', if: ready('teendo7'), do: handIn('teendo7') },
+        { t: 'Mr Hedgehog has arrived at his shelf.', to: 'kesz_suni', if: ready('suni'), do: handIn('suni') },
+        { t: 'I’ve found the fairy palace.', to: 'kesz_tunder', if: ready('tunder'), do: handIn('tunder') },
+        { t: 'Twelve penguins are wearing scarves.', to: 'kesz_teendo8', if: ready('teendo8'), do: handIn('teendo8') },
+        { t: 'The smallest penguin is back among the others.', to: 'kesz_pingvin', if: ready('pingvin'), do: handIn('pingvin') },
+        { t: 'I’ve got the star for the top of the tree.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') }
       ]
     },
     elfogadva: {
@@ -719,7 +883,7 @@ L.loading('en');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (c.part === 3 ? 'I’ve moved up in the world! The height doesn’t bother me, I hang upside down: to me this is the cellar. My prices are astronomical, but they all fit in your pocket. What can I get you?'
+      text: c => (BHUB[c.part] ? BHUB[c.part] : c.part === 3 ? 'I’ve moved up in the world! The height doesn’t bother me, I hang upside down: to me this is the cellar. My prices are astronomical, but they all fit in your pocket. What can I get you?'
         : c.part === 2 ? 'I brought the whole shop over! The beam too, or what would I hang from? Sunlight costs more here, but it’s included in the prices. What can I get you?'
         : c.won ? 'The dragon’s awake! Did you see? Strolled right across the hall and bought a cabbage from me. For a gold coin. I didn’t have the heart to haggle.'
         : c.pct >= 50 ? 'Since you started tidying, I can see the front door from here! I always thought I was trading in a cellar. What can I get you, dear customer?'
@@ -1019,6 +1183,305 @@ L.loading('en');
     }
   });
 
+  // ===== five keys: every friend lends a house, and Morgó always travels ahead "to make a start" =====
+  Object.assign(nodes, {
+    h_ut: {
+      who: 'morgo',
+      text: c => (c.part === 3 ? 'See these five keys? I got them at the tea party, from five friends. Five holiday homes, and of every single one they said: “It only needs airing.” I know my friends. Bring your bag! We’re starting at the seaside.'
+        : c.part === 4 ? 'The second key is covered in soil. It goes to Digby’s mine, deep underground, by hot-air balloon. Don’t ask how! The balloon doesn’t know either, but it’s keen.'
+        : c.part === 5 ? 'The third key is the size of my left foot. It opens the Giants’ Library. Bring a feather duster! It takes two people to carry a speck of dust there.'
+        : c.part === 6 ? 'By this morning the fourth key had sprouted. It has two leaves. We’re off to the Mushroom Forest! I hear the mushrooms out there are very comfortable. As an expert, I shall look into it.'
+        : 'The last key is made of ice, so for once we’re in a hurry. We’re going to the Ice Palace! Dennis sends word that he’s lit the fire, and that we should mind the stairs. He built those himself too.'),
+      opts: [
+        { t: 'Let’s go!', to: null },
+        { t: 'Are you coming in the balloon too?', to: 'h_ut2' }
+      ]
+    },
+    h_ut2: {
+      who: 'morgo',
+      text: 'I’ll go ahead and make a start. I know what you’re thinking. But this time will be different: I’m taking an alarm clock. Two of them! So I have something to switch off.',
+      opts: [
+        { t: 'See you there. I’ll wake you up.', to: null, mood: 1 },
+        { t: 'Let’s talk about something else.', to: 'hub' }
+      ]
+    },
+
+    // ===== 4: the pirate cove. Tekla, the sea serpent, is so long that she arrives in instalments =====
+    kal_elso: {
+      who: 'morgo',
+      text: 'Land! I mean, you! Welcome to Pirate Cove, treasurer. At the tea party five friends gave me the keys to five holiday homes, and all of them could do with a little tidying. I came ahead to make a start. This is the start.',
+      opts: [
+        { t: 'What a place! Whose cove is it?', to: 'kal_elso2', mood: 1 },
+        { t: 'You’ve started? There’s sand in your ear.', to: 'kal_elso3' }
+      ]
+    },
+    kal_elso2: meet(4,
+      'It’s Tekla’s, the sea serpent’s. A wonderful friend, just long. She arrives in instalments: her head on Tuesday, her tail on Thursday. At the tea party one half was saying goodbye while the other was still saying hello. Here, a small advance.',
+      'By the time her tail’s here, it’ll be tidy.'),
+    kal_elso3: meet(4,
+      'I’ve surveyed the site. Lying down, that way more of it touches me. The cove is Tekla’s, she’s a sea serpent, and so long that she arrives in instalments. The head’s due on Tuesday, the tail on Thursday. You’ll be done by then. Here’s your advance!',
+      'Then I’ve got until Thursday.'),
+    kal_vege: {
+      who: 'morgo',
+      text: 'Tekla’s here! All of her! That has never happened before. She says it’s the first time there’s been room to curl up. She looked around her cove and heaved such a sigh that half the beach moved house.',
+      opts: [
+        { t: 'I’m glad she likes it.', to: 'kal_vege2', mood: 1 },
+        { t: 'So I can start again with the sand?', to: 'kal_vege2' }
+      ]
+    },
+    kal_vege2: {
+      who: 'morgo',
+      text: 'Not at all, sand is never in the wrong place. Tekla sent you a shell. If you blow into it, all our friends will hear, wherever they are. It’s for emergencies, or for when the tea’s ready. And here are three hundred scales. Slightly salty.',
+      opts: [
+        { t: 'I’ll take good care of the shell.', to: null, do: once('unnep4', 300, 2) },
+        { t: 'And where to next?', to: 'hub', do: once('unnep4', 300, 2) }
+      ]
+    },
+    aj_teendo4: offerNode('teendo4',
+      'There are twenty-four lanterns on the jetties, all of them dark. Tekla finds her way home by their light. Without them she lands in the cove next door and stays for dinner, out of politeness. There are embers in the campfire. Twelve would be enough of a hint.',
+      'I’ll bring the embers.', 'A dragon who can’t light a lantern?', 'Twelve are already burning!'),
+    kesz_teendo4: thanksNode(
+      'They’re shining! I could have lit them myself, but the last lantern I tried is now a lighthouse. Tekla says she’s having dinner at home tonight. Here’s your reward!',
+      'I hope she only sets one place.'),
+    aj_papagaj: offerNode('papagaj',
+      'The ship used to have a captain. A fine man, except that he had to ask his parrot which way was north. That bird knows every secret and has never kept one. Put it on its shelf before it gets to the ones about me!',
+      'I’ll find the bird.', 'First I’d like to hear what it says.', 'It’s on the shelf already, talking!'),
+    kesz_papagaj: thanksNode(
+      'What did it say about me? That I sing at night? Slander! I snore, only with a tune. Take your reward, and if anyone asks, the bird has mixed me up with somebody else. Another dragon. Who is also me.',
+      'You have a lovely voice in your sleep.'),
+    aj_palack: offerNode('palack',
+      'Once, when I was little, the sea washed up a bottle. In it was the first letter I ever got in my life. It must still be here somewhere. If you come across it, put it on the shelf and I’ll read it to you!',
+      'I’ll find your letter.', 'Another letter? I’m turning into a postman.', 'The bottle’s already on the shelf.'),
+    kesz_palack: thanksNode(
+      '“Hi! They say there’s a monster living in the sea. It’s me. Have you got time? Tekla.” …I got such a fright that I wrote back: “No.” Then I sent another bottle after it: “Actually, yes.” She only kept the second one. I’ve had time ever since.',
+      'I’m glad you wrote one more.'),
+
+    // ===== 5: the crystal mine. Göröngy, the mole, is never lost; he only arrives somewhere else =====
+    bany_elso: {
+      who: 'morgo',
+      text: 'Mind your head! I’m minding mine, that’s why I’m lying down. Welcome to the Crystal Mine, treasurer! It belongs to Digby, the mole. He never gets lost. He just sometimes arrives somewhere other than where he was going.',
+      opts: [
+        { t: 'Wonderful! Even the walls are sparkling.', to: 'bany_elso2', mood: 1 },
+        { t: 'And where is he right now?', to: 'bany_elso3' }
+      ]
+    },
+    bany_elso2: meet(5,
+      'Digby says crystals are stars too, only these ones are afraid of heights. That’s why they live down here. I came to the very bottom because that’s where I stopped rolling. Here, a small advance. Don’t drop it, it bounces for ages!',
+      'I’ll hold on tight and get started.'),
+    bany_elso3: meet(5,
+      'He set out for my birthday, by tunnel. Three hundred years ago. He popped up in the middle of the tea party, muddy, with a bunch of roots, and said: right on time. Nobody argued. He’s been on his way home since. Here, a small advance.',
+      'By the time he’s home, it’ll be tidy.'),
+    bany_vege: {
+      who: 'morgo',
+      text: 'Digby found his way home! At the first attempt! He says the mine’s so bright now, there was nowhere left to get lost. Then he stopped by the egg he’s been keeping warm for three hundred years. And the egg knocked. Once.',
+      opts: [
+        { t: 'And what did you two do?', to: 'bany_vege2', mood: 1 },
+        { t: 'Sure it wasn’t your tummy rumbling?', to: 'bany_vege2' }
+      ]
+    },
+    bany_vege2: {
+      who: 'morgo',
+      text: 'We knocked back. It’s been quiet since, but the good kind of quiet. We’re not rushing it: nobody knows more about “five more minutes” than I do. Digby wants you to have his lamp. It always shines towards where you’re expected. And here are three hundred scales.',
+      opts: [
+        { t: 'Look, it’s shining at the balloon!', to: null, do: once('unnep5', 300, 2) },
+        { t: 'Right now it’s shining at you.', to: 'hub', do: once('unnep5', 300, 2) }
+      ]
+    },
+    aj_teendo5: offerNode('teendo5',
+      'Twenty-four crystals have faded, because for three hundred years nobody told them they were pretty. Digby would have, but he’s short-sighted and spent the whole time complimenting a bucket. There’s light-water in the lake, that perks them up. Twelve, and you’ll be able to see my nose.',
+      'I’ll scoop up some light for them.', 'Your nose is visible in the dark.', 'Twelve are already shining!'),
+    kesz_teendo5: thanksNode(
+      'I can see my nose! It’s bigger than I remember. And the crystals are glowing as if they’d had good news. Digby came by too, and this time he complimented the right ones. Here’s your reward!',
+      'I’ll break it to the bucket gently.'),
+    aj_vakond: offerNode('vakond',
+      'Digby’s crew has been digging without a break for three hundred years. The chief mole got lost, and nobody else is allowed to say “break”. Put it on its shelf, please! The poor things are worn out, and they’ve already got as far as my treasury.',
+      'I’ll find the boss.', 'Couldn’t you announce a break yourself?', 'It’s already giving orders from the shelf!'),
+    kesz_vakond: thanksNode(
+      'Hear that? Nothing. That’s a break! The crew sat down, unpacked their sandwiches and finally got talking. It turns out two of them are brothers. Here, your reward.',
+      'Enjoy your sandwiches, crew!'),
+    aj_ostojas: offerNode('ostojas',
+      'Digby wasn’t late for my birthday by mistake. He found an egg on the way. It was cold, and all alone. He sat down next to it to warm it up, just for five minutes. Now it’s got lost among the heaps, and Digby can’t sleep. Would you look for it?',
+      'I’ll find it, Grumble.', 'Five minutes is three hundred years, right?', 'It’s on the shelf, and it’s still warm!'),
+    kesz_ostojas: thanksNode(
+      'Warm. Still. Digby never told anybody why he was late, in case it sounded like an excuse. And I thought he’d forgotten me. Some people don’t turn up because they’re busy sitting beside somebody. Here, your reward.',
+      'Let’s sit beside it for a bit too.'),
+
+    // ===== 6: the giants' library. Rozália, the giant grandmother of the cup, whispers like a thunderstorm =====
+    konyv_elso: {
+      who: 'morgo',
+      text: 'Shh! We’re in a library. It’s Rosalind’s, Granny Giant’s. Yes, the one whose teacup I was looking after. She has the loveliest whisper in the world. Only the windows fall out, the hills stay where they are.',
+      opts: [
+        { t: 'Such huge books! I’d get lost in them.', to: 'konyv_elso2', mood: 1 },
+        { t: 'You’re lying in an open book?', to: 'konyv_elso3' }
+      ]
+    },
+    konyv_elso2: meet(6,
+      'I already got lost in one. I lay down at chapter three, and then it was evening. Rosalind took me for a bookmark. At last she knows where she’d got to. Here, a small advance. Turn the pages gently, there’s a draught!',
+      'I’ll get started on tiptoe.'),
+    konyv_elso3: meet(6,
+      'I’m reading! From below. That way the words soak in slowly. I’ve reached chapter three, it’s a very soft one. Rosalind thinks I’m a bookmark, and I didn’t have the heart to correct her. Here, a small advance.',
+      'Tell me when the pillow gets exciting.'),
+    konyv_vege: {
+      who: 'morgo',
+      text: 'Rosalind walked along all the shelves and didn’t say a word. The hills were relieved. Then she sat down and took out a story. She broke off three hundred years ago because I fell asleep, and she refused to turn the page without me.',
+      opts: [
+        { t: 'And did you hear it all this time?', to: 'konyv_vege2', mood: 1 },
+        { t: 'Now that’s what I call an overdue book.', to: 'konyv_vege2' }
+      ]
+    },
+    konyv_vege2: {
+      who: 'morgo',
+      text: 'I listened right through. Awake! It’s about a dragon who waits a very long time for someone. And where the ending should be, the paper’s blank. Rosalind gave you her pen. She thinks the two of us will work it out. The three hundred scales are from me.',
+      opts: [
+        { t: 'We’ll find it a good ending.', to: null, do: once('unnep6', 300, 2) },
+        { t: 'Just don’t fall asleep before we do!', to: 'hub', do: once('unnep6', 300, 2) }
+      ]
+    },
+    aj_teendo6: offerNode('teendo6',
+      'The letters have faded out of twenty-four books. Without letters a book is just a badly stuffed pillow, and I speak from experience. There’s fresh ink in the giant inkwell, they’ll follow the smell home. Twelve already counts as a library.',
+      'I’ll call the letters home.', 'So you slept on them.', 'You can already read twelve of them!'),
+    kesz_teendo6: thanksNode(
+      'The letters are back! In one book they lined up the wrong way round, but it’s more exciting like that: everyone introduces themselves at the end. Rosalind was so pleased, she clapped. Once. I’ve been looking for my eyebrows ever since. Here’s your reward!',
+      'They’re behind your left ear.'),
+    aj_bagoly: offerNode('bagoly',
+      'Rosalind’s deputy is an owl. It’s supposed to be awake at night, but at night it sleeps. In the daytime too, so nobody gets suspicious. I think the world of it. Put it on its shelf, so that it at least looks as if it’s supervising!',
+      'I’ll carry it quietly, so it won’t wake.', 'It reminds me of someone. Now, who?', 'It’s already asleep on the shelf!'),
+    kesz_bagoly: thanksNode(
+      'It sits there with its eyes shut, and everybody turns their pages more quietly. That’s what they call authority. I asked it for advice, but it fell asleep halfway through the answer. What a master! Here, your reward.',
+      'We could both learn from that owl.'),
+    aj_tekercs: offerNode('tekercs',
+      'I promised the stars a story. I’d tell it, too, only I don’t know the ending: I always fell asleep before it. Rosalind used to read it to me from a scroll, and that’s lying around here somewhere. I’d like to know if it ends well.',
+      'I’ll find it, and we’ll look together.', 'You were late for your own bedtime story?', 'The scroll’s on the shelf.'),
+    kesz_tekercs: thanksNode(
+      'There’s a dragon in it, sitting on his treasure, and he thinks he’s guarding the treasure. Really he’s waiting for someone. And then… nothing, the paper’s blank. Rosalind says the ending isn’t lost, it just hasn’t happened yet. Here, your reward.',
+      'Maybe it’s already started.'),
+
+    // ===== 7: the mushroom forest. Moha, the spirit of the wood, turns into a bush when looked at =====
+    gomba_elso: {
+      who: 'morgo',
+      text: 'Slowly, treasurer, no sudden looks! This is the Mushroom Forest, and it belongs to Moss, the spirit of the wood. Moss is so shy that one glance is enough to turn into a bush. At the tea party we’d been watering our guest for three hours before we noticed.',
+      opts: [
+        { t: 'Hello, Moss! Your forest is beautiful.', to: 'gomba_elso2', mood: 1 },
+        { t: 'Which bush is it?', to: 'gomba_elso3' }
+      ]
+    },
+    gomba_elso2: meet(7,
+      'Did you see that? One of the bushes blushed! Nobody’s ever said hello that nicely before. I do try, but until now I always talked to the wrong bush. A very good listener, mind you. Here, a small advance.',
+      'From now on I’ll greet every bush.'),
+    gomba_elso3: meet(7,
+      'It’s rude to ask. Also, I don’t know. Yesterday we had an hour-long chat, and then it turned out to be a bramble. Say hello to all of them, it can’t do any harm! Here, a small advance.',
+      'Good day, bushes! I’ll get started.'),
+    gomba_vege: {
+      who: 'morgo',
+      text: 'Moss was here! Not as a bush. Came out from among the trees, stopped beside me and looked at how tidy it all was. I didn’t dare look round. And then Moss said a word. The first in three hundred years.',
+      opts: [
+        { t: 'What was the word?', to: 'gomba_vege2', mood: 1 },
+        { t: 'Are you sure it wasn’t the bramble?', to: 'gomba_vege2' }
+      ]
+    },
+    gomba_vege2: {
+      who: 'morgo',
+      text: 'It was “Stay.” Then Moss was a bush again, but a very happy bush. The fairy palace has two rooms, and the second one is for guests. Here’s the key, for you and me. It’s the size of a pin. And three hundred scales.',
+      opts: [
+        { t: 'Thank you, Moss! I’m not looking.', to: null, mood: 1, do: once('unnep7', 300, 2) },
+        { t: 'We’ll have to take turns fitting in.', to: 'hub', do: once('unnep7', 300, 2) }
+      ]
+    },
+    aj_teendo7: offerNode('teendo7',
+      'Twenty-four fireflies are asleep in the forest. They ought to be shining at night, but somebody was snoring, and they thought it was a storm and hid. Who it was, we’re all in the dark about. There’s honey in the hive, that wakes them. Twelve should shed some light on it.',
+      'I’ll bring the honey.', 'In the dark? I know who was snoring.', 'Twelve are already flying about!'),
+    kesz_teendo7: thanksNode(
+      'Look, they’re dancing! One has landed on my nose, you could read by it. And they did shed some light on it: the snorer was me. I’ve apologised to each of them separately. Here’s your reward!',
+      'To each one? That was kind of you.'),
+    aj_suni: offerNode('suni',
+      'Mr Hedgehog has been hurrying somewhere for three hundred years. He’s always running, but he never gets far, because he forgets where he was going. I think it was a shelf. Help him get there, please! It tires me out to watch.',
+      'I’ll walk him over.', 'So he’s your exact opposite.', 'He’s already standing on the shelf!'),
+    kesz_suni: thanksNode(
+      'He’s arrived! He looked around and said: “This is it!” Then he asked what one does next. I said: nothing. He’s been taking notes ever since. Tomorrow I’m giving him lesson two: the same, but lying down. Here’s your reward!',
+      'He couldn’t have found a better teacher.'),
+    aj_tunder: offerNode('tunder',
+      'Moss built a palace. It has two rooms: one for Moss and one for a guest. But the guest never came, because Moss didn’t dare tell anybody they were expected. Would you look for the palace? Casually, as if by accident.',
+      'By accident, I’m just going that way.', 'Two rooms, and that makes it a palace?', 'By accident, it’s already on the shelf.'),
+    kesz_tunder: thanksNode(
+      'In the second room the bed’s been made, and there’s a card on the pillow: “Grumble.” The ink is three hundred years old. Moss is standing right behind us, as a bush, rustling with joy. Don’t turn round! …I’m not turning round either. It’s just my nose running. Here, your reward.',
+      'Your big toe might fit in.'),
+
+    // ===== 8: the ice palace. Dénes, the snow giant, melts when he is moved =====
+    jeg_elso: {
+      who: 'morgo',
+      text: 'Shut the door, you’re letting the cold out! Welcome to the Ice Palace, treasurer. It belongs to Dennis, the snow giant. He’s terribly strong and terribly soft-hearted: when he’s touched, he starts to melt. So we only talk to him about dry subjects.',
+      opts: [
+        { t: 'It’s like being inside a snowflake!', to: 'jeg_elso2', mood: 1 },
+        { t: 'A fireplace in an ice palace?', to: 'jeg_elso3' }
+      ]
+    },
+    jeg_elso2: meet(8,
+      'Don’t tell him that! Somebody once praised his staircases, and Dennis wept all over two of them. By morning they were both slides. So don’t let anyone tell me that crying gets you nowhere. Here, your advance.',
+      'I’ll keep my compliments dry.'),
+    jeg_elso3: meet(8,
+      'He built it for his guests. He never sits by it himself, for obvious reasons. He stands outside the window and watches how warm we are. He says that’s the best view. Here, a small advance.',
+      'I’ll wave to him, then I’ll get started.'),
+    jeg_vege: {
+      who: 'morgo',
+      text: 'Five keys, eight halls, and everything in its place. I borrowed your shell and blew into it. I put Digby’s lamp in the window. I thought it would be a long wait. I’m good at waiting. But look outside, treasurer: they’re already coming.',
+      opts: [
+        { t: 'Is everyone here?', to: 'jeg_vege2', mood: 1 },
+        { t: 'I’ll put the kettle on.', to: 'jeg_vege2' }
+      ]
+    },
+    jeg_vege2: {
+      who: 'morgo',
+      text: 'Everyone. Tekla came in one piece. Digby came up through the floor and says that’s exactly what he planned. Rosalind said a quiet hello, and only two icicles fell. We’ve got two Christmas trees as well. One of them is Moss. And for the first time ever, Dennis has come in from the window.',
+      opts: [
+        { t: 'Won’t he melt?', to: 'jeg_vege3' },
+        { t: 'Then the star can go on the tree.', to: 'jeg_vege3' }
+      ]
+    },
+    jeg_vege3: {
+      who: 'morgo',
+      text: 'He’s dripping a little. He says it’s worth it. He put the star on the tree, and then for a very long time nobody said anything. After that the egg opened, just a crack. Somebody looked out, yawned, and pulled the shell shut again. Just like me.',
+      opts: [
+        { t: 'Let’s give it five more minutes.', to: 'jeg_vege4', mood: 1 },
+        { t: 'And the story? Does it have an ending?', to: 'jeg_vege4' }
+      ]
+    },
+    jeg_vege4: {
+      who: 'morgo',
+      text: 'I’ve written the ending in, with Rosalind’s pen. “Then somebody came in who didn’t want to take anything away. And stayed.” I read it out to them. It’s the first time in my life I’ve reached the end of a story awake. Look around: they’re all asleep.',
+      opts: [
+        { t: 'That was the loveliest story, Grumble.', to: 'jeg_vege5', mood: 1 },
+        { t: 'Will you tell the stars as well?', to: 'jeg_vege5' }
+      ]
+    },
+    jeg_vege5: {
+      who: 'morgo',
+      text: 'The stars were listening at the window. Geoffrey too. …There was a twenty-fifth scarf at the bottom of the basket. It has your name knitted into it, and three hundred scales wrapped up inside. Lie down, treasurer! All this time you worked while I slept. Tonight I’ll stay awake.',
+      opts: [
+        { t: 'All right. But only for five minutes.', to: null, do: once('unnep8', 300, 2) },
+        { t: 'Good night, Grumble.', to: null, do: once('unnep8', 300, 2) }
+      ]
+    },
+    aj_teendo8: offerNode('teendo8',
+      'Twenty-four penguin chicks are shivering in the palace. They claim they’re not cold, they’re just practising the castanets. Rosalind knitted them scarves, the basket’s by the fireplace. Once twelve are warm, the rest will snuggle up to them.',
+      'I’ll bring the scarves.', 'Dragon, wouldn’t it be easier to heat?', 'Twelve are already wearing theirs!'),
+    kesz_teendo8: thanksNode(
+      'They’ve lined up like a very proud washing line! I could have done some heating, but in an ice palace that’s bad manners. First the cold goes, then the palace. Here’s your reward!',
+      'Pride suits them.'),
+    aj_pingvin: offerNode('pingvin',
+      'The smallest penguin keeps getting lost, because everybody takes it for a snowball. Once it was very nearly thrown, and it’s been wary ever since. Put it with the others, please! In the middle, if you can. That’s the warmest spot.',
+      'I’ll make room for it.', 'A snowball with a beak. Got it.', 'It’s already standing with the others!'),
+    kesz_pingvin: thanksNode(
+      c => 'The penguins counted each other, and for the first time ever the numbers added up. ' +
+        (c.finished('takaro') ? 'I’ve lent the smallest one my green blanket. Just imagine, treasurer: on that one it isn’t too short.' : 'They were so happy, they slapped each other on the back, and the whole row fell over. The smallest one asked to do it again.') + ' Here, your reward.',
+      'Now everybody’s here.'),
+    aj_csucs: offerNode('csucs',
+      'Dennis has a big Christmas tree, and for three hundred years there’s been no star on top. My friends stood around it every winter, and they swore they’d only put it up when everyone was there. I was the one missing. Would you find that star?',
+      'I’ll find it. You’re here now.', 'You slept through three hundred winters?', 'The star’s shining on the shelf.'),
+    kesz_csucs: thanksNode(
+      'That’s the one! Every winter they polished it and put it back in its box. Three hundred times. And not one of them ever said, oh, let’s just leave it. …I’m not crying, I’m melting. I caught it from Dennis. Here, your reward.',
+      'This year it’s not going back in the box.')
+  });
+
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
   Object.keys(nodes).forEach(id => nodes[id].opts.forEach(o => {
     const n = o.mood, act = o.do;
@@ -1033,6 +1496,7 @@ L.loading('en');
   window.DIALOG = {
     start(who, c) {
       if (who === 'bogyo') return c.flag('bogyo_ismer') ? 'b_hub' : 'b_elso';
+      if (HALLKEY[c.part]) return !c.flag('ismer' + c.part) ? HALLKEY[c.part] + '_elso' : c.tidy && !c.flag('unnep' + c.part) ? HALLKEY[c.part] + '_vege' : 'hub';
       if (c.part === 3) return !c.flag('torony_ismer') ? 't_elso' : c.tidy && !c.flag('torony_unnep') ? 't_vege' : 'hub';
       if (c.part === 2 && !c.flag('kert_ismer')) return 'k_elso';
       if (c.part === 2) return c.tidy && !c.flag('kert_unnep') ? 'k_vege' : 'hub';

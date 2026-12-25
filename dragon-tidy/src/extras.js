@@ -9,7 +9,7 @@ const mesh = (g, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(g, new TH
 const spots = [], web = (x, y, z, face, side, size = 1, bend = 0) => { const h = .475 * size; spots.push([x + Math.cos(face) * side * h, y - h, z - Math.sin(face) * side * h, face, side, size, bend]); };
 const P3 = PART.n === 3, P2 = PART.n === 2 || P3, HX = HALL.hx, W = -Math.PI / 2;
 // two in every shelf, high in the outer corners of the upper compartments, where no relic reaches
-for (const s of [-1, 1]) for (const z of HALL.shelfZ) for (const e of [-1, 1]) web(s * (HX - .65), 2.86, z + e * 1.585, s * W, -e * s, (e > 0) === (z > 0) ? .62 : .5);
+if (HALL.shelfZ) for (const s of [-1, 1]) for (const z of HALL.shelfZ) for (const e of [-1, 1]) web(s * (HX - .65), 2.86, z + e * 1.585, s * W, -e * s, (e > 0) === (z > 0) ? .62 : .5);
 if (P3) {
   for (const s of [-1, 1]) for (const [k, z] of [-10, -5, 0, 5, 10].entries()) { const e = k % 2 ? 1 : -1; web(s * 21.62, 2.85, z + e * .8, s * W, -e * s, .62); if (s < 0 && !z) web(-21.62, 2.85, z - e * .8, -W, -e, .62); } // from the side of a shelf to the column beside it
   for (const [x, e] of [[-13.43, 1], [-12.07, -1], [-8.93, 1], [-7.57, -1], [-4.43, 1]]) web(x, 2.6, 17.78, Math.PI, -e, .54); // from the arches behind the chests to the columns
@@ -34,6 +34,7 @@ function webTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function webs(scene) {
+  if (HALL.floors) return { count: 0, at: [], gone: [], load() { }, wipe() { }, update() { } }; // no cobwebs out here
   const g = new THREE.PlaneGeometry(.95, .95, P2 ? 1 : 4, 1), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: webTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 }), spots.length);
   if (!P2) { g.setAttribute('bend', new THREE.InstancedBufferAttribute(new Float32Array(spots.map(s => s[6])), 1)); m.material.onBeforeCompile = sh => { sh.vertexShader = 'attribute float bend;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z -= bend * position.x * position.x;'); }; }
   m.frustumCulled = false; m.renderOrder = 2; scene.add(m);
