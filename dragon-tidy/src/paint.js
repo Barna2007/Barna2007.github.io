@@ -153,12 +153,13 @@ lit += vec3(.05, .03, .03) + vec3(.40, .22, .20) * pow(1. - max(lv.y, 0.), 4.); 
   uniforms: o => own(o) ? { uPaper: brushTex() } : null, defs: o => pix(o) ? '#define LITE_SUNPIX\n' : '',
   // lit colour, then the window-shaped sun on top; shadows on the floor turn indigo; the last line is the grading
   paint: o => 'vec3 em0 = vec3(0.);\n' + (own(o) ? BRUSH : '')
-    + (o.floor ? `vec3 fl = texture2D(floorMap, vFl).rgb; vec3 li = vLit * mix(${U.vec(L.shadow)}, vec3(1.), fl.r) * (.80 + .40 * fl.b);` + (L.patches ? ' em0 = (outgoingLight * .9 + vec3(.10, .055, .02)) * vSun * vec3(2.5, 1.7, .8) * fl.g * (.45 + .55 * fl.r);\n' : ' li += vSun * fl.r; li *= mix(vec3(.80, .72, 1.12), vec3(1.20, 1.0, .84), smoothstep(.25, .75, fl.b)) * ' + U.num(L.floor) + ';\n') : pix(o) ? 'vec3 li = vLit + vSun * sunMask(vSp);\n' : 'vec3 li = vLit + vSun;\n')
+    + (o.floor ? `vec3 fl = texture2D(floorMap, vFl).rgb; vec3 li = vLit * mix(${U.vec(L.shadow)}, vec3(1.), fl.r) * (.80 + .40 * fl.b);` + (L.patches ? ' em0 = (outgoingLight * .9 + vec3(.10, .055, .02)) * vSun * vec3(2.5, 1.7, .8) * fl.g * (.45 + .55 * fl.r);\n' : ' li += vSun * fl.r; li *= mix(vec3(.80, .72, 1.12), vec3(1.20, 1.0, .84), smoothstep(.25, .75, fl.b)) * ' + U.num(L.floor) + ';\n') : pix(o) ? 'vec3 li = vLit + vSun * sunMask(vSp);\n' + KNEE : 'vec3 li = vLit + vSun;\n' + KNEE)
     + U.emit(o) + 'outgoingLight = outgoingLight * li; outgoingLight = max(mix(vec3(dot(outgoingLight, vec3(.3, .5, .2))), outgoingLight, 1.08), 0.) + em + em0 + vGlow;\n',
   // the edge has its own strip in the picture, lit above and dark below
   coin: { h: .029, up: .95, tilt: .3, edge(put, x, z, R, j, k) { const u = j === k ? .012 : .135; put(x * R, .029, z * R, x * .85, .53, z * .85, u, .99); put(x * R * .96, -.029, z * R * .96, x * .97, -.24, z * .97, u, .86); } },
   tint(P, C) { let lo = 1e9, hi = -1e9; for (let i = 1; i < P.length; i += 3) { lo = Math.min(lo, P[i]); hi = Math.max(hi, P[i]); } for (let i = 0; i < P.length; i += 3) { const u = (P[i + 1] - lo) / (hi - lo || 1), q = .03 * Math.sin(P[i] * 23 + P[i + 1] * 31) * Math.sin(P[i + 2] * 27 + 1); C[i] *= .74 + .34 * u + q; C[i + 1] *= .68 + .38 * u + q; C[i + 2] *= .84 + .20 * u + q; } }
 }; };
+const KNEE = '{ float m = max(li.r, max(li.g, li.b)); if (m > .9) li *= (.9 + (m - .9) / (1. + (m - .9) * .9)) / m; }\n'; // full sun levels off: cloth and stone keep their drawing
 const BRUSH = 'vec3 bt = texture2D(uPaper, vPap).rgb; outgoingLight *= max(vec3(1.12) + (bt - vec3(.83, .81, .84)) * 3.2, .3);\n';
 window.Paint = { light, style, wall, floor, wood, brush, rug, PAL, coin, scales, floorSun, GLSL, DY, DZ, dab, make, rnd, rr, reseed(v) { s0 = v; } };
 })();

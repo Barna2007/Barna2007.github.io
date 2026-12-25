@@ -121,8 +121,8 @@ float sunAt(vec3 p) {
 const vec3 S = ${U.vec(L.dir)}; float w = dot(ln, S), up = ln.y * .5 + .5;
 vec3 lit = mix(${U.vec(L.shadow)}, ${U.vec(L.sun)}, smoothstep(-.8, .95, w)) + mix(${U.vec(L.low)}, ${U.vec(L.high)}, up);
 ${L.patches ? `float sun = sunAt(lp + ln * .04) * clamp(w * 1.1 + .3, 0., 1.);
-lit += vec3(2.5, 1.62, .70) * sun;` : 'float sun = 0.; ' + U.own('.5')}
-${L.lamp ? `{ vec3 d = ${U.vec(L.lamp)} - lp; float q = length(d); lit += vec3(.85, .62, .34) * max(dot(ln, d / q), 0.) * smoothstep(.82, .95, dot(-d / q, normalize(vec3(-1.5, -6., -6.4)))); }` : ''}
+lit += vec3(1.75, 1.10, .46) * sun;` : 'float sun = 0.; ' + U.own('.5')}
+${L.lamp ? `{ vec3 d = ${U.vec(L.lamp)} - lp; float q = length(d); lit += vec3(.62, .44, .23) * max(dot(ln, d / q), 0.) * smoothstep(.82, .95, dot(-d / q, normalize(vec3(-1.5, -6., -6.4)))); }` : ''}
 #ifdef LITE_BAKE
 lit += bake * uFlick * vec3(.12, .115, .10);
 #else
@@ -138,7 +138,7 @@ vLit = lit;
     vary: L.patches ? '' : 'uniform sampler2D uPaper; varying vec2 vPap;\n', uniforms: o => L.patches ? null : { uPaper: brushTex() }, defs: () => '',
     map: 'float cT = sqrt(texture2D(map, vMapUv).r);', // the coin's picture is a tone, its colour comes from the metal
     paint: o => (o.coin ? `vec3 c = diffuseColor.rgb; float tn = cT * vLit.x * 2.; outgoingLight = mix(c * c * vec3(.62, .50, .34), c, smoothstep(.12, .72, tn)); outgoingLight = mix(outgoingLight, mix(c, vec3(1., .86, .54), .5) * 2.1, smoothstep(.72, 1.55, tn)) * (vec3(.80, .74, .64) + vec3(1.7, 1.18, .56) * vLit.y);\n`
-      : o.floor ? `vec3 fl = texture2D(floorMap, vFl).rgb, fs = vec3(3.9, 2.45, 1.0) * ${L.patches ? 'fl.g' : '0.'} * (.3 + .7 * fl.r);\noutgoingLight *= vLit * mix(vec3(.17, .24, .11), vec3(.80, .72, .60), fl.r) * ${L.patches ? '(.72 + .5 * fl.b)' : 'mix(vec3(.80, .92, .72), vec3(1.40, 1.26, 1.06), smoothstep(.25, .75, fl.b)) * ' + U.num(L.floor)} + fs;\n`
+      : o.floor ? `vec3 fl = texture2D(floorMap, vFl).rgb, fs = vec3(2.9, 1.8, .74) * ${L.patches ? 'fl.g' : '0.'} * (.3 + .7 * fl.r);\noutgoingLight *= vLit * mix(vec3(.17, .24, .11), vec3(.80, .72, .60), fl.r) * ${L.patches ? '(.72 + .5 * fl.b)' : 'mix(vec3(.80, .92, .72), vec3(1.40, 1.26, 1.06), smoothstep(.25, .75, fl.b)) * ' + U.num(L.floor)} + fs;\n`
         : (L.patches ? '' : BRUSH) + U.emit(o) + 'outgoingLight = outgoingLight * vLit + em + vGlow;\n')
       + `{ vec3 o = outgoingLight; float m = max(o.r, max(o.g, o.b)); outgoingLight = mix(o * (1. - exp(-1.5 * m)) / max(m, .001), 1. - exp(-1.5 * o), .45); outgoingLight = mix(vec3(.012, .016, .008), vec3(1., .98, .93), outgoingLight); }\n`, // the tone curve of paper: no black, no burnt white
     coin: { h: .025, up: .99, tilt: .3, edge(put, x, z, R, j) { const q = j % 2 ? .028 : 0; put(x * R, .025, z * R, x, .55, z, .075 + q, .925 + q); put(x * R, -.025, z * R, x, -.55, z, .02 + q, .98 + q); } }

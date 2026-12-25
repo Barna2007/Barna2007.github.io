@@ -3,7 +3,7 @@
 <script>try { const m = /[?&]look=(\w+)/.exec(location.search) || /"look":"(\w+)"/.exec(window.Native && Native.load() || localStorage.getItem('sarkanyrend-v2') || ''); if (m && /^[abc]$/.test(m[1])) document.documentElement.dataset.look = m[1]; } catch (e) { } // the colours of the chosen look from the first picture on</script>
 <title>Dragon Tidy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="fonts/fonts.css?v=4982a910">
+<link rel="stylesheet" href="fonts/fonts.css?v=2ce44cc2">
 <script>
 (() => { // only in the browser version, before everything else
 const say = { en: ['A file of the game did not load. Check your connection.', 'Try again', 'This browser does not let the game save: your progress lasts only until this tab is closed.'], hu: ['A játék egyik fájlja nem töltődött be. Nézd meg az internetkapcsolatot.', 'Újra', 'Ez a böngésző nem engedi a mentést: az állásod csak a lap bezárásáig marad meg.'], de: ['Eine Datei des Spiels wurde nicht geladen. Prüfe deine Verbindung.', 'Noch einmal', 'Dieser Browser erlaubt kein Speichern: Dein Spielstand bleibt nur, bis dieser Tab geschlossen wird.'], es: ['Un archivo del juego no se ha cargado. Comprueba tu conexión.', 'Reintentar', 'Este navegador no deja guardar: tu partida solo dura hasta que cierres esta pestaña.'] };
@@ -195,7 +195,7 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 </style>
 <section id="talk" hidden data-l="Beszélgetés" aria-label="Beszélgetés"><div id="box"><h2 id="who"></h2><p id="line"><span id="full" aria-live="polite"></span><span id="say" aria-hidden="true"></span></p><div id="opts"></div></div><div id="gain" role="status"></div></section>
 
-<link rel="stylesheet" href="src/panels.css?v=4982a910"><link rel="stylesheet" href="src/map.css?v=4982a910"><link rel="stylesheet" href="src/looks.css?v=4982a910">
+<link rel="stylesheet" href="src/panels.css?v=2ce44cc2"><link rel="stylesheet" href="src/map.css?v=2ce44cc2"><link rel="stylesheet" href="src/looks.css?v=2ce44cc2">
 <section id="shop" class="over" hidden><div id="awning"></div><div id="stall"><div id="keeper">
 <div class="bar"><p id="purse" class="count" role="status"></p><button id="shopx" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav><button id="tipb" hidden></button></div>
@@ -206,13 +206,13 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 <section id="looks" hidden aria-labelledby="lookh"><div><div class="lk-top"><h2 id="lookh" data-t="Kinézet">Look</h2><button id="lookx" class="q" data-t="Bezárás">Close</button></div><div id="lookl"></div>
 <div class="lk-foot"><p data-t="A játék egy pillanatra újraindul, a haladásod megmarad.">The game restarts for a moment, your progress is kept.</p><button id="lookgo"></button></div></div></section>
 
-<script src="lib/three.min.js?v=4982a910"></script>
-<script src="src/i18n.js?v=4982a910"></script><script src="src/lang/en.js?v=4982a910"></script><script src="src/lang/de.js?v=4982a910"></script><script src="src/lang/es.js?v=4982a910"></script>
-<script src="src/items.js?v=4982a910"></script><script src="src/items2.js?v=4982a910"></script><script src="src/items3.js?v=4982a910"></script><script src="src/items4.js?v=4982a910"></script><script src="src/hall4.js?v=4982a910"></script><script src="src/hall5.js?v=4982a910"></script><script src="src/hall6.js?v=4982a910"></script><script src="src/hall7.js?v=4982a910"></script><script src="src/hall8.js?v=4982a910"></script>
-<script src="src/relics4.js?v=4982a910"></script><script src="src/relics5.js?v=4982a910"></script><script src="src/relics6.js?v=4982a910"></script><script src="src/relics7.js?v=4982a910"></script><script src="src/relics8.js?v=4982a910"></script>
-<script src="src/story.js?v=4982a910"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=4982a910"></script><script src="src/halls.js?v=4982a910"></script><script src="src/gouache.js?v=4982a910"></script><script src="src/aqua.js?v=4982a910"></script><script src="src/paint.js?v=4982a910"></script><script src="src/room.js?v=4982a910"></script>
-<script src="src/world.js?v=4982a910"></script><script src="src/audio.js?v=4982a910"></script><script src="src/fx.js?v=4982a910"></script><script src="src/lite.js?v=4982a910"></script><script src="src/dialog.js?v=4982a910"></script><script src="src/lang/dialog.en.js?v=4982a910"></script><script src="src/lang/dialog.de.js?v=4982a910"></script><script src="src/lang/dialog.es.js?v=4982a910"></script><script src="src/icons.js?v=4982a910"></script><script src="src/extras.js?v=4982a910"></script><script src="src/extras2.js?v=4982a910"></script>
-<script src="src/decor.js?v=4982a910"></script><script src="src/map.js?v=4982a910"></script><script src="src/game.js?v=4982a910"></script><script src="src/layout.js?v=4982a910"></script><script src="src/ui.js?v=4982a910"></script>
+<script src="lib/three.min.js?v=2ce44cc2"></script>
+<script src="src/i18n.js?v=2ce44cc2"></script><script src="src/lang/en.js?v=2ce44cc2"></script><script src="src/lang/de.js?v=2ce44cc2"></script><script src="src/lang/es.js?v=2ce44cc2"></script>
+<script src="src/items.js?v=2ce44cc2"></script><script src="src/items2.js?v=2ce44cc2"></script><script src="src/items3.js?v=2ce44cc2"></script><script src="src/items4.js?v=2ce44cc2"></script><script src="src/hall4.js?v=2ce44cc2"></script><script src="src/hall5.js?v=2ce44cc2"></script><script src="src/hall6.js?v=2ce44cc2"></script><script src="src/hall7.js?v=2ce44cc2"></script><script src="src/hall8.js?v=2ce44cc2"></script>
+<script src="src/relics4.js?v=2ce44cc2"></script><script src="src/relics5.js?v=2ce44cc2"></script><script src="src/relics6.js?v=2ce44cc2"></script><script src="src/relics7.js?v=2ce44cc2"></script><script src="src/relics8.js?v=2ce44cc2"></script>
+<script src="src/story.js?v=2ce44cc2"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=2ce44cc2"></script><script src="src/halls.js?v=2ce44cc2"></script><script src="src/gouache.js?v=2ce44cc2"></script><script src="src/aqua.js?v=2ce44cc2"></script><script src="src/paint.js?v=2ce44cc2"></script><script src="src/room.js?v=2ce44cc2"></script>
+<script src="src/world.js?v=2ce44cc2"></script><script src="src/audio.js?v=2ce44cc2"></script><script src="src/fx.js?v=2ce44cc2"></script><script src="src/lite.js?v=2ce44cc2"></script><script src="src/dialog.js?v=2ce44cc2"></script><script src="src/lang/dialog.en.js?v=2ce44cc2"></script><script src="src/lang/dialog.de.js?v=2ce44cc2"></script><script src="src/lang/dialog.es.js?v=2ce44cc2"></script><script src="src/icons.js?v=2ce44cc2"></script><script src="src/extras.js?v=2ce44cc2"></script><script src="src/extras2.js?v=2ce44cc2"></script>
+<script src="src/decor.js?v=2ce44cc2"></script><script src="src/map.js?v=2ce44cc2"></script><script src="src/game.js?v=2ce44cc2"></script><script src="src/layout.js?v=2ce44cc2"></script><script src="src/ui.js?v=2ce44cc2"></script>
 <script>
 (() => { // only in the browser version: no page zoom, a hint for iPhones, and playing without a connection
 for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });

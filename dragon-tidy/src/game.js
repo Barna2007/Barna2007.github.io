@@ -162,7 +162,7 @@ function makeEnvironment() { // a small candlelit box, so that metal has somethi
   const t = g.fromScene(s, .03).texture; g.dispose(); return t;
 }
 scene.environment = makeEnvironment();
-const room = Room.build(scene, { lowPower: touch || PAINTED });
+const room = Room.build(scene, { lowPower: touch });
 const doneLamp = new Array(CATS.length).fill(false);
 
 // ---------- coins: one stack per floor cell, always taken from the top ----------
@@ -252,7 +252,7 @@ coins.forEach((c, i) => {
   O.matrix.toArray(mats, i * 16); tint.set(isLucky(i) ? AQ ? AQ.LUCKY : 0x2effc4 : COIN_COLOR[c.type]).multiplyScalar(.85 + rnd() * .25).toArray(cols, i * 3);
 });
 const coinFar = coinShape(7, [[0, .024], [.165, .024], [.165, -.024], [0, -.024]]);
-const liteCoins = [Lite.coin(P1 ? 6 : 5), Lite.coin(8), Lite.coin(10), Lite.coin(16), Lite.coin(4)]; // round up close, plain in the distance
+const liteCoins = (touch ? [P1 ? 6 : 5, 8, 10, 16, 4] : [9, 14, 24, 24, 6]).map(n => Lite.coin(n)); // round up close, plain in the distance
 // Drawn in square chunks, and only those coins that can be seen: the inside of a pile costs nothing.
 const CH = LV ? 18 : 14, CW = Math.ceil(NX / CH), chunks = [], dirty = new Set();
 for (let j = 0; j < NZ; j += CH) for (let i = 0; i < NX; i += CH) {
@@ -299,9 +299,9 @@ shadeTex.magFilter = shadeTex.minFilter = THREE.LinearFilter;
 // Painted looks: besides the wide soft shade a small dark one right under each loose coin, the rim of a pile and every relic on the ground. One draw call.
 const SPOTS = 1800, spots = PAINTED ? AQ ? AQ.blobs(THREE, SPOTS) : (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = GO ? g.createRadialGradient(32, 32, 0, 32, 32, 32) : g.createRadialGradient(32, 32, 4, 32, 32, 31);
-  (GO ? [[0, .85], [.5, .8], [.68, .5], [.85, .14], [1, 0]] : [[0, .92], [.52, .74], [1, 0]]).forEach(q => r.addColorStop(q[0], `rgba(255,255,255,${q[1]})`)); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  (GO ? [[0, .66], [.42, .5], [.72, .17], [1, 0]] : [[0, .92], [.52, .74], [1, 0]]).forEach(q => r.addColorStop(q[0], `rgba(255,255,255,${q[1]})`)); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: !PT, polygonOffset: !!GO, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), SPOTS);
-  if (GO) m.material.color.setRGB(.022, .03, .01); else { m.material.color.set(P1 ? 0x1c0e44 : 0x3a2a63); m.material.opacity = P1 ? 1 : .62; } m.frustumCulled = false; m.renderOrder = GO ? 1.5 : 4; return m;
+  if (GO) { m.material.color.setRGB(.022, .03, .01); m.material.opacity = P1 ? 1 : .85; } else { m.material.color.set(P1 ? 0x1c0e44 : 0x3a2a63); m.material.opacity = P1 ? 1 : .62; } m.frustumCulled = false; m.renderOrder = GO ? 1.5 : 4; return m;
 })() : null;
 if (spots) { spots.count = 0; scene.add(spots); }
 function redrawSpots() {
@@ -1345,8 +1345,8 @@ function step(dt) {
   }
   if (dirty.size) { redrawChunks(); shadeDirty = true; }
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
-    lodIn = .25; const c = camera.position, sharp = touch ? 6 : 9;
-    for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > 15 ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
+    lodIn = .25; const c = camera.position, sharp = touch ? 6 : 11;
+    for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on && !touch ? liteCoins[d < 8 ? 2 : d < 14 ? 1 : LV && d > 15 ? 4 : 0] : Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > 15 ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
     if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? PAINTED ? .5 : 1 : .25; redrawShade(); }
     if (Lite.on && (liteIn -= .25) < 0) { liteIn = 1; Lite.apply(); }
     for (const q of relics) if (q.where !== 'hand') q.outer.visible = q.move || q.outer.position.distanceTo(c) < (touch ? 14 : 25);

@@ -104,9 +104,10 @@ function twin(m, merged) {
     const def = '#define LITE_TWO ' + (two ? 'true' : 'false') + '\n' + ['baked:BAKE', 'floor:FLOOR', 'merged:MERGED', 'coin:COIN', 'wall:WALL'].map(q => q.split(':')).filter(q => o[q[0]]).map(q => '#define LITE_' + q[1] + '\n').join('') + STYLE.defs(o);
     sh.vertexShader = def + HEAD + STYLE.head + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PLACE + STYLE.body + TAIL);
     sh.fragmentShader = def + 'uniform vec3 uEmit; varying vec3 vLit; varying vec3 vGlow;\n' + (floor ? 'uniform sampler2D floorMap; varying vec2 vFl;\n' : '') + STYLE.vary + sh.fragmentShader.replace('#include <opaque_fragment>', STYLE.paint(o) + '#include <opaque_fragment>');
+    if (m.userData.wick) m.userData.wick(sh); // lanterns lit during play (world.js)
     if (STYLE.map && o.coin) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', STYLE.map);
   };
-  t.customProgramCacheKey = () => 'lite' + STYLE.key + [two, ...Object.values(o)].map(Number).join('');
+  t.customProgramCacheKey = () => 'lite' + STYLE.key + [two, ...Object.values(o)].map(Number).join('') + (m.userData.wick ? 'w' : '');
   t.userData.of = m; if (m.emissive) glowing.push([m, emit]);
   twins.set(m, t); return t;
 }
