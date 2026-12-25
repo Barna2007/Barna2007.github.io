@@ -248,9 +248,9 @@ coins.forEach((c, i) => {
   O.matrix.toArray(mats, i * 16); tint.set(isLucky(i) ? 0x2effc4 : COIN_COLOR[c.type]).multiplyScalar(.85 + rnd() * .25).toArray(cols, i * 3);
 });
 const coinFar = coinShape(7, [[0, .024], [.165, .024], [.165, -.024], [0, -.024]]);
-const liteCoins = [Lite.coin(P1 ? 6 : 5), Lite.coin(8), Lite.coin(10), Lite.coin(16)]; // round up close, plain in the distance
+const liteCoins = [Lite.coin(P1 ? 6 : 5), Lite.coin(8), Lite.coin(10), Lite.coin(16), Lite.coin(4)]; // round up close, plain in the distance
 // Drawn in square chunks, and only those coins that can be seen: the inside of a pile costs nothing.
-const CH = 14, CW = Math.ceil(NX / CH), chunks = [], dirty = new Set();
+const CH = LV ? 18 : 14, CW = Math.ceil(NX / CH), chunks = [], dirty = new Set();
 for (let j = 0; j < NZ; j += CH) for (let i = 0; i < NX; i += CH) {
   const cells = []; let n = 0;
   for (let b = j; b < Math.min(NZ, j + CH); b++) for (let a = i; a < Math.min(NX, i + CH); a++) { const c = b * NX + a; if (stacks[c].length) { cells.push(c); n += stacks[c].length; } }
@@ -367,7 +367,7 @@ const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'ha
 const DIGIT = Array.from({ length: 36 }, (_, i) => i.toString(36)); // no pile is higher than 35 coins
 const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => DIGIT[s.length]).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
   total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]);
-  if (S.held.length && LV) { d.pos = { ...S.pos }; for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +player.z.toFixed(2), +player.y.toFixed(2)]; }
+  if (S.held.length && LV) { d.pos = { ...S.pos }; const p = footing(), [x, z] = beside(p.x, p.z, ride ? p.y : floorHere); for (const r of S.held) d.pos[r.data.id] = [+x.toFixed(2), +z.toFixed(2), +p.y.toFixed(2)]; }
   else if (S.held.length) { d.pos = { ...S.pos }; const z = clamp(player.z, -HALF_Z + 4.5, HALF_Z - 4.5); for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +(kept(player.x, player.z) || Math.abs(player.z) > HALF_Z ? z : player.z).toFixed(2)]; }
   return d; };
 const save = () => { if (resetting) return; if (sum(slid)) landSlide(); const d = JSON.stringify(snapshot()); try { localStorage.setItem(KEY, d); } catch (e) { } if (N) N.save(d); };
@@ -433,7 +433,10 @@ function toShelf(r) {
   r.where = 'shelf'; r.outer.position.copy(SLOT(r.slot)).applyMatrix4(g.matrixWorld);
   scene.attach(r.outer); r.outer.quaternion.copy(g.quaternion); r.outer.scale.setScalar(1); r.model.rotation.set(0, 0, 0);
 }
-function lay(r, x, z, y) { const b = LV ? HALL.ground(x, z, y === undefined ? 0 : y) : 0; if (b === null) { r.pos.copy(r.home); r.base = r.homeBase; } else { r.base = b; r.pos.set(x, b + 9, z); } }
+function lay(r, x, z, y = 0) {
+  let b = LV ? HALL.ground(x, z, y) : 0; if (LV && (b === null || y - b > .3)) { const X = x, Z = z; for (const [a, c] of [[.02, 0], [-.02, 0], [0, .02], [0, -.02]]) { const h = HALL.ground(X + a, Z + c, y); if (h !== null && (b === null || h > b + .3)) { b = h; x = X + a; z = Z + c; } } } // the save rounds to centimetres: at the brim of a floor that must not push it over
+  if (b === null) { r.pos.copy(r.home); r.base = r.homeBase; } else { r.base = b; r.pos.set(x, b + 9, z); }
+}
 function settle(r, now) { // a relic sinks as the coins below it disappear
   const s = Math.min(r.pos.y, r.base + smoothHeight(r.pos.x, r.pos.z, LV ? r.base : undefined)); r.pos.y = s;
   if (now) {
@@ -456,7 +459,7 @@ function movePlayer(dt) {
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick.x, mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y;
   yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * dt * 2;
   const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-  const ground = smoothHeight(player.x, player.z, LV ? player.y : undefined), gate = room.gate;
+  const ground = smoothHeight(player.x, player.z, level0()), gate = room.gate;
   const speed = (!has('v1') || touch || keys.ShiftLeft || keys.ShiftRight ? pace() : pace() * .6) * (ground > .25 && !has('v2') ? .72 : 1);
   const s = Math.sin(yaw), c = Math.cos(yaw), k = 1 - Math.exp(-dt * 12);
   vel.x += ((mx * c + mz * s) * speed - vel.x) * k; vel.z += ((mz * c - mx * s) * speed - vel.z) * k;
@@ -483,31 +486,50 @@ function movePlayer(dt) {
 let feet = 0, floorHere = 0, sunk = 0, flap = false; // feet: height of the soles; floorHere: the bare floor under them
 function walkFloors(dt) {
   const ox = player.x, oz = player.z; if (air <= 0 && vy <= 0) feet = player.y; const up = air > 0 || vy > 0;
-  const try1 = (x, z) => { const h = HALL.ground(x, z, feet); return h === null || !up && h < floorHere - .75 ? null : h; };
+  const try1 = (x, z) => { const h = HALL.ground(x, z, feet); if (h === null || !up && h < floorHere - .75) return null; if (up) { const roof = HALL.above(x, z, feet); if (roof !== null && roof < feet + 1.7) return null; } return h; }; // in the air the edge of a gallery is a wall until the feet are high enough
   let x = ox + vel.x * dt, z = oz + vel.z * dt;
   if (try1(x, z) === null) { if (try1(x, oz) !== null) z = oz; else if (try1(ox, z) !== null) x = ox; else { x = ox; z = oz; } }
+  const most = Math.hypot(vel.x, vel.z) * dt + dt * 5; // whoever lands in the middle of a chest slides off it instead of being thrown aside
   for (const b of room.colliders) {
     if (b.y0 !== undefined && (feet > b.y1 - .12 || feet + 1.6 < b.y0)) continue; const R = .32;
-    if (b.r) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), m = b.r + R; if (d < m && d > .001) { x = b.x + dx / d * m; z = b.z + dz / d * m; } continue; }
+    if (b.r) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), m = Math.min(b.r + R, d + most); if (d < b.r + R && d > .001) { x = b.x + dx / d * m; z = b.z + dz / d * m; } continue; }
     const a = x - b.minX + R, e = b.maxX + R - x, f = z - b.minZ + R, h = b.maxZ + R - z; if (a <= 0 || e <= 0 || f <= 0 || h <= 0) continue;
-    const m = Math.min(a, e, f, h); if (m === a) x -= a; else if (m === e) x += e; else if (m === f) z -= f; else z += h;
+    let m = Math.min(a, e, f, h); // out by the shortest way that has a floor: behind a shelf there is only the wall
+    if (try1(m === a ? x - a : m === e ? x + e : x, m === a || m === e ? z : m === f ? z - f : z + h) === null) { const w = [[a, x - a, z], [e, x + e, z], [f, x, z - f], [h, x, z + h]].filter(q => try1(q[1], q[2]) !== null).sort((p, q) => p[0] - q[0])[0]; if (w) m = w[0]; }
+    const s = Math.min(m, most); if (m === a) x -= s; else if (m === e) x += s; else if (m === f) z -= s; else z += s;
   }
-  let h = try1(x, z); if (h === null) { x = ox; z = oz; h = HALL.ground(x, z, feet); if (h === null) h = floorHere; } player.x = x; player.z = z; floorHere = h;
+  let h = try1(x, z); if (h === null) { x = ox; z = oz; h = HALL.ground(x, z, feet); if (h === null) h = floorHere; if (!up && (wedged += dt) > .4) { wedged = 0; if (unstick()) return; } } else wedged = 0; player.x = x; player.z = z; floorHere = h;
   const top = h + smoothHeight(x, z, h);
   if (up) {
     vy -= 14 * dt; if ((has('x1') || power[0] > 0) && holdJump && vy < -1.6) vy = -1.6; feet += vy * dt; const roof = HALL.above(x, z, feet - .4); if (vy > 0 && roof !== null && feet + 1.75 > roof) { feet = Math.max(top, roof - 1.75); vy = 0; }
-    if (feet <= top) { const v = -vy; feet = top; vy = air = 0; second = 0; landed(v); } else air = feet - top; player.y = top;
+    if (feet <= top) { const v = -vy; feet = top; vy = air = 0; second = 0; player.y = top; landed(v); if (unstick()) return; } else air = feet - top; player.y = top;
   } else { player.y += (top - player.y) * (1 - Math.exp(-dt * 12)); feet = player.y; }
   for (const p of HALL.pads || []) if (vy <= 0 && air < .15 && Math.abs(feet - p.y) < .5 && Math.hypot(x - p.x, z - p.z) < p.r) { vy = p.v; air = Math.max(air, .02); feet = player.y + air; second = 0; if (Sfx.boing) Sfx.boing(); else Sfx.jump(); buzz('click'); if (room.made.pad) room.made.pad(p); break; }
   const v = Math.hypot(vel.x, vel.z); if (!air) { bob += v * dt * 2.1; stride += v * dt; if (stride > 1.7) { stride = 0; Sfx.step(top > h + .04); } }
   eye = 1.6 + (calm ? 0 : Math.sin(bob * 2) * .018 * Math.min(1, v / 3)); camera.position.set(player.x, player.y + air + eye, player.z); camera.rotation.set(pitch, yaw, 0);
+}
+// Whoever falls down behind or into the furniture, where no way leads out, is set on the nearest open spot.
+let wedged = 0;
+const inside = (x, z, y) => room.colliders.some(b => (b.y0 === undefined || y <= b.y1 - .12 && y + 1.6 >= b.y0) && (b.r ? Math.hypot(x - b.x, z - b.z) < b.r + .3 : x > b.minX - .3 && x < b.maxX + .3 && z > b.minZ - .3 && z < b.maxZ + .3));
+function roomy(x, z, y) { // is there a way on from here?
+  if (inside(x, z, y)) return false; const q = [[0, 0, y]], seen = new Set(['0,0,' + Math.round(y)]);
+  for (let k = 0; k < q.length && q.length < 120; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const i = q[k][0] + a, j = q[k][1] + b, h = HALL.ground(x + i * .3, z + j * .3, q[k][2]); if (h === null || h < q[k][2] - .75) continue;
+    const key = i + ',' + j + ',' + Math.round(h); if (!seen.has(key) && !inside(x + i * .3, z + j * .3, h)) { seen.add(key); q.push([i, j, h]); } }
+  return q.length >= 120;
+}
+function unstick() {
+  if (roomy(player.x, player.z, floorHere)) return false;
+  for (const lift of [0, 5]) for (let r = .3; r < 5; r += .3) for (let k = 0; k < 16; k++) { const x = player.x + Math.sin(k * Math.PI / 8) * r, z = player.z + Math.cos(k * Math.PI / 8) * r, h = HALL.ground(x, z, floorHere + lift); if (h === null || !roomy(x, z, h)) continue;
+    feet = h + smoothHeight(x, z, h); floorHere = h; player.set(x, feet, z); vel.set(0, 0, 0); return true; }
+  return false;
 }
 let sweepIn = 0;
 function landed(v) {
   if (has('x4') && dropFrom - player.y - air > .9 && clockT > sweepIn && takeCoins(player.x, player.z, 2.6, Math.min(60, 14 + Math.round((dropFrom - player.y) * 10)))) { sweepIn = clockT + 2.5; FX.pulse('magic', .7); Sfx.boing && Sfx.boing(); } dropFrom = -1e9;
   if (v > 5) { Sfx.step(true); buzz('click'); } }
 // Rides: down the ice slide, along the rails… The path carries the player, who sweeps up what lies beside it.
-let ride = null;
+let ride = null; const footing = () => { const e = ride && ride.q.path[ride.q.path.length - 1]; return e ? { x: e[0], y: e[1] + .4, z: e[2] } : player; }; // where a relic goes that is let go of: from a ride, to where it ends
 function startRide(i) { const q = HALL.rides[i]; if (ride || mode !== 'play') return; if (!q.curve) { q.curve = new THREE.CatmullRomCurve3(q.path.map(p => V(...p)), false, 'centripetal'); q.long = q.curve.getLength(); } ride = { q, u: 0, i, v: q.slow ? q.speed : 2 }; vel.set(0, 0, 0); vy = air = second = 0; dropFrom = -1e9; { const f = Sfx[q.sound || 'whoosh'] || Sfx.ability; f(); } buzz('click'); }
 const rideAt = V(), rideTo = V();
 function runRide(dt) {
@@ -590,16 +612,19 @@ function look(nx, ny) { // the crosshair, or a point tapped on the screen
     const miss = tmp.lengthSq() - t * t;
     if (miss < .13 && t - .45 < best) { best = t - .45; target = { kind: 'relic', r }; }
   }
-  const hit = (b, o) => { const p = ray.intersectBox(b, tmp); if (p) { const t = p.distanceTo(eyeP); if (t < best) { best = t; target = o; } } };
-  chestBox.forEach((b, i) => hit(b, { kind: 'chest', i }));
-  shelfBox.forEach((b, i) => hit(b, { kind: 'shelf', i }));
+  // Coins and relics that lie within the box of a shelf, the tree, a well… would otherwise be out of reach: while there is room for them they come first, unless there is something to do at this box.
+  const room4 = slide > 0 || bagged() < capacity(), coinIn = b => room4 && target && target.kind === 'coins' && b.containsPoint(tmp2.set(target.x, (target.y || 0) + .05, target.z)), free = S.held.length < hands(), relicIn = b => free && target && target.kind === 'relic' && b.containsPoint(tmp2.set(target.r.pos.x, target.r.pos.y + .1, target.r.pos.z));
+  const hit = (b, o, busy) => { const p = ray.intersectBox(b, tmp); if (p) { const t = p.distanceTo(eyeP); if (t < best && (busy || !coinIn(b) && !relicIn(b))) { best = t; target = o; } } };
+  chestBox.forEach((b, i) => hit(b, { kind: 'chest', i }, bagged() > 0));
+  shelfBox.forEach((b, i) => hit(b, { kind: 'shelf', i }, S.held.length > 0));
   npcBox.forEach(([who, b]) => hit(b, { kind: 'npc', who }));
   const near = (p, room, slack, o, more = .6) => { tmp.copy(p).sub(eyeP); const t = tmp.dot(dir); if (t > 0 && t < far + more && tmp.lengthSq() - t * t < room && t - slack < best) { best = t - slack; target = o; } };
-  if (!S.held.length) webs.at.forEach((p, i) => { if (!webs.gone[i]) near(p, own('duster') ? .2 : .11, .6, { kind: 'web', i }, own('duster') ? 2.6 : .6); });
+  const clear = !S.held.length || !target || target.kind !== 'shelf'; // whoever carries a relic to a shelf wants to put it there
+  if (clear) webs.at.forEach((p, i) => { if (!webs.gone[i]) near(p, own('duster') ? .2 : .11, .6, { kind: 'web', i }, own('duster') ? 2.6 : .6); });
   if (room.gate && room.gate.ready) hit(gateBox, { kind: 'gate' });
   if (room.balloon && room.balloon.ready) hit(room.balloon.box, { kind: 'balloon' });
-  if (chores) { hit(chores.source, { kind: 'source' }); if (!S.held.length) chores.at.forEach((p, i) => { if (!S.chores[i]) near(p, .16, .5, { kind: 'chore', i }); }); }
-  if (HALL.rides) HALL.rides.forEach((q, i) => near(tmp2.set(q.at[0], q.at[1] + .8, q.at[2]), .5, .4, { kind: 'ride', i }));
+  if (chores) { hit(chores.source, { kind: 'source' }); if (clear) chores.at.forEach((p, i) => { if (!S.chores[i]) near(p, .16, .5, { kind: 'chore', i }); }); }
+  if (HALL.rides) HALL.rides.forEach((q, i) => free && target && target.kind === 'relic' && Math.hypot(target.r.pos.x - q.at[0], target.r.pos.z - q.at[2]) < 1 || near(tmp2.set(q.at[0], q.at[1] + .8, q.at[2]), .5, .4, { kind: 'ride', i }));
   if (bird.here) near(bird.center, .2, .8, { kind: 'bird' });
 }
 function nearCoin(p, y) { const r = reach(); for (let x = -r; x <= r; x += CELL) for (let z = -r; z <= r; z += CELL) if (heightAt(p.x + x, p.z + z, y)) return true; return false; }
@@ -610,9 +635,9 @@ let grabWait = 0, scoopDebt = 0, streakFull = 0;
 const bagPoint = V();
 // Lifts up to n coins around (x, z). `room` limits them; where they go is up to the caller.
 function lift3(x, z, r, n, to, time = .28, y) {
-  const cells = [], m = Math.ceil(r / CELL), got = [0, 0, 0]; x = X0 + (Math.floor((x - X0) / CELL) + .5) * CELL; z = Z0 + (Math.floor((z - Z0) / CELL) + .5) * CELL; // from the middle of the cell: on its edge rounding could give one cell twice
+  const cells = [], m = Math.ceil(r / CELL), got = [0, 0, 0], i0 = Math.floor((x - X0) / CELL), j0 = Math.floor((z - Z0) / CELL); // whole steps from the middle cell: adding up metres could count a cell twice, and the second time it is empty
   for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) {
-    const c = cellAt(x + a * CELL, z + b * CELL);
+    const i = i0 + a, j = j0 + b, c = i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i;
     if (c >= 0 && stacks[c].length && onFloorOf(c, y) && Math.hypot(a, b) * CELL <= r + .1) cells.push(c);
   }
   while (n-- > 0 && cells.length) {
@@ -643,7 +668,8 @@ function runStreak(dt) {
   if (heat > 0 && (cool -= dt) < 0) { heat = Math.max(0, heat - dt * .6); if (!heat) heatStep = 0; }
   const m = heatNow(), e = $('combo'); put('combo', m > 1 ? '×' + m.toLocaleString(L.lang, { maximumFractionDigits: 1 }) : ''); e.style.setProperty('--h', Math.min(1, heat / (heatMax() || 1)).toFixed(2));
 }
-function takeCoins(x, z, r, n, y = LV ? player.y : undefined) {
+const level0 = () => !LV ? undefined : ride ? player.y : floorHere; // the floor whose coins are at hand: on top of a pile the soles are far above it
+function takeCoins(x, z, r, n, y = level0()) {
   if (!(n > 0)) return 0;
   if (slide > 0) { const got = lift3(x, z, r, n, inChest, .7, y), k = sum(got); if (k) { got.forEach((v, i) => slid[i] += v); streak(k); Sfx.coin(k); buzz('tick'); gained(k); } return k; } // the golden slide: past the bag, straight into the chests
   const got = lift3(x, z, r, Math.min(n, capacity() - bagged()), bagPoint, undefined, y), k = sum(got);
@@ -654,7 +680,7 @@ const inChest = i => PLACE ? V(HALL.chests[i][0] + (Math.random() - .5) * .5, HA
 function coinAhead() {
   camera.getWorldDirection(dir); let best = 1.3, hit = null;
   for (let d = .9; d < 3; d += .4) { const x = player.x - Math.sin(yaw) * d, z = player.z - Math.cos(yaw) * d;
-    for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const X = x + a * CELL, Z = z + b * CELL; if (!heightAt(X, Z, LV ? player.y : undefined)) continue; const q = Math.hypot(a, b) * CELL + d * .15; if (q < best) { best = q; hit = { kind: 'coins', x: X, z: Z, y: LV ? player.y : undefined }; } } }
+    for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const X = x + a * CELL, Z = z + b * CELL; if (!heightAt(X, Z, level0())) continue; const q = Math.hypot(a, b) * CELL + d * .15; if (q < best) { best = q; hit = { kind: 'coins', x: X, z: Z, y: level0() }; } } }
   return hit;
 }
 function wipe(i) {
@@ -753,13 +779,20 @@ function pick(r) {
   r.outer.visible = true; r.where = 'hand'; delete S.pos[r.data.id]; shadeDirty = true; S.held.push(r); camera.attach(r.outer); arrange();
   shadeIn = .4; Sfx.pickup(); buzz('click'); { const x = L.relic(r.data); toast(x.name, x.desc, 3800); }; refresh();
 }
+// Whoever lets go of a relic above a chest or a shelf finds it beside it, not inside, where no hand could reach it.
+function beside(x, z, y) {
+  const shut = (x, z) => { const h = HALL.ground(x, z, y); return h === null || Math.abs(h - y) > 1 || blocked(x, z, .3, h) || [...chestBox, ...shelfBox].some(b => b.containsPoint(tmp.set(x, h + .3, z))); };
+  if (shut(x, z)) for (let d = .4; d < 3; d += .4) for (let a = 0; a < 6.2; a += .52) if (!shut(x + Math.cos(a) * d, z + Math.sin(a) * d)) return [x + Math.cos(a) * d, z + Math.sin(a) * d];
+  return [x, z];
+}
 function drop() {
   const r = S.held.pop(); if (!r || mode !== 'play') { if (r) S.held.push(r); return; }
   let x = player.x - Math.sin(yaw) * 1.3, z = player.z - Math.cos(yaw) * 1.3;
-  if (LV) { const h = HALL.ground(x, z, player.y); if (h === null || Math.abs(h - player.y) > 1 || blocked(x, z, .35, h)) { x = player.x; z = player.z; } }
+  const p = footing();
+  if (LV) { const h = HALL.ground(x, z, floorHere); if (ride || h === null || Math.abs(h - floorHere) > 1 || blocked(x, z, .35, h)) { x = p.x; z = p.z; } [x, z] = beside(x, z, ride ? p.y : floorHere); }
   else if (Math.abs(x) > HALF_X - .8 || Math.abs(z) > HALF_Z - .6 || blocked(x, z, .35)) { x = player.x; z = player.z; }
   if (!LV && kept(x, z)) z = 11.3;
-  r.move = null; r.where = 'floor'; lay(r, x, z, player.y); settle(r, true); r.outer.position.y = Math.max(r.pos.y, player.y + 1.1);
+  r.move = null; r.where = 'floor'; lay(r, x, z, ride ? p.y : LV ? floorHere : 0); settle(r, true); r.outer.position.y = Math.max(r.pos.y, player.y + 1.1);
   S.pos[r.data.id] = LV ? [+x.toFixed(2), +z.toFixed(2), +r.base.toFixed(2)] : [+x.toFixed(2), +z.toFixed(2)]; S.drops++; shadeIn = .5; shadeDirty = true; arrange(); Sfx.step(true); progress();
 }
 function arrange() {
@@ -807,7 +840,7 @@ function landSlide() { const got = slid.slice(); if (sum(got)) { slid.fill(0); b
 function hop() { // to the chests, and back again
   if (mode !== 'play' || !has('v8') || inDoor || ride || !wasAt && hopWait > 0) return;
   const to = wasAt || (LV ? { x: HALL.hop[0], z: HALL.hop[1], y: HALL.hop[2], yaw: HALL.hop[3], pitch: -.12 } : { x: CHEST_X[1], z: HALF_Z - 3.5, yaw: Math.PI, pitch: -.12 }); if (wasAt) { wasAt = null; hopWait = 12; } else wasAt = { x: player.x, y: player.y, z: player.z, yaw, pitch, for: 40 };
-  if (LV) { player.set(to.x, to.y, to.z); feet = floorHere = to.y; } else player.set(to.x, smoothHeight(to.x, to.z) + room.stepAt(to.x, to.z), to.z); yaw = to.yaw; pitch = to.pitch; vel.set(0, 0, 0); vy = air = second = 0; dropFrom = -1e9; Sfx.ability(); buzz('click'); FX.pulse('magic', 1); refresh();
+  if (LV) { player.set(to.x, to.y, to.z); feet = floorHere = to.y; lodIn = 0; } else player.set(to.x, smoothHeight(to.x, to.z) + room.stepAt(to.x, to.z), to.z); yaw = to.yaw; pitch = to.pitch; vel.set(0, 0, 0); vy = air = second = 0; dropFrom = -1e9; Sfx.ability(); buzz('click'); FX.pulse('magic', 1); refresh();
 }
 // Coins from anywhere in the hall come home by themselves.
 function coinRain(n) {
@@ -839,15 +872,15 @@ let petJob = 0, petIn = 6; const petAt = V();
 function runPet(dt) {
   if (!pet) return; pet.show(has('d3') && !S.won); if (!has('d3')) return; const n = nearestRelic();
   if (petJob > 0) { petJob -= dt; const c = inChest(2), d = Math.hypot(c.x - petAt.x, c.z - petAt.z) || 1, q = Math.min(1, dt * 3.4 / d); petAt.x += (c.x - petAt.x) * q; petAt.z += (c.z - petAt.z) * q; pet.goto(petAt.x, petAt.y, petAt.z); if (petJob <= 0) pet.mood(''); return; }
-  if (has('d5') && (petIn -= dt) < 0) { petIn = 9; let c = null; for (let k = 0; k < 24 && !c; k++) { const a = Math.random() * 6.28, d = 1.5 + Math.random() * 3.5, x = player.x + Math.cos(a) * d, z = player.z + Math.sin(a) * d; if (heightAt(x, z, LV ? player.y : undefined)) c = [x, z]; }
-    if (c) { const got = lift3(c[0], c[1], .7, 15, inChest, 1.1, LV ? player.y : undefined); if (sum(got)) { petJob = 2.6; petAt.set(c[0], player.y + 1.3, c[1]); pet.mood('carry'); later(got, 1200); return; } } }
+  if (has('d5') && (petIn -= dt) < 0) { petIn = 9; let c = null; for (let k = 0; k < 24 && !c; k++) { const a = Math.random() * 6.28, d = 1.5 + Math.random() * 3.5, x = player.x + Math.cos(a) * d, z = player.z + Math.sin(a) * d; if (heightAt(x, z, level0())) c = [x, z]; }
+    if (c) { const got = lift3(c[0], c[1], .7, 15, inChest, 1.1, level0()); if (sum(got)) { petJob = 2.6; petAt.set(c[0], player.y + 1.3, c[1]); pet.mood('carry'); later(got, 1200); return; } } }
   if (n && !n.up && n.dist < 4.5) { const q = n.pos; pet.goto(q.x, Math.max(q.y, player.y) + 1, q.z); pet.mood('point'); return; }
   const a = n ? Math.atan2(n.pos.x - player.x, n.pos.z - player.z) : yaw + Math.PI + .5; pet.goto(player.x + Math.sin(a) * 2.1, player.y + 1.45 + (n && n.up ? Math.sign(n.up) * .5 : 0), player.z + Math.cos(a) * 2.1); pet.mood('');
 }
 let fireWait = 0;
 function dragonFire() { // a golden breath along the floor, five metres long
   if (mode !== 'play' || !has('d4') || fireWait > 0) return; const got = [0, 0, 0], sx = -Math.sin(yaw), sz = -Math.cos(yaw);
-  for (let d = 1.2; d < 6.5; d += 1.1) { const x = player.x + sx * d, z = player.z + sz * d, y = LV ? HALL.ground(x, z, player.y) : undefined; if (y === null) break; lift3(x, z, .5 + d * .22, 40, inChest, .9 + d * .05, y).forEach((v, i) => got[i] += v); }
+  for (let d = 1.2; d < 6.5; d += 1.1) { const x = player.x + sx * d, z = player.z + sz * d, y = LV ? HALL.ground(x, z, floorHere) : undefined; if (y === null) break; lift3(x, z, .5 + d * .22, 40, inChest, .9 + d * .05, y).forEach((v, i) => got[i] += v); }
   if (!sum(got)) { toast('', t('Itt nincs mit hazarepíteni.')); return; }
   fireWait = 40; Sfx.bomb(); FX.pulse('gold', 1.4); gained(sum(got)); later(got, 1100, () => Sfx.pour(sum(got))); refresh();
 }
@@ -868,7 +901,7 @@ function special() {
 }
 function bomb() {
   if (mode !== 'play' || !own('bomb') || bombWait > 0) return;
-  let x = player.x - Math.sin(yaw) * 2.5, z = player.z - Math.cos(yaw) * 2.5, y = LV ? player.y : undefined; if (target && target.kind === 'coins') { x = target.x; z = target.z; y = target.y; }
+  let x = player.x - Math.sin(yaw) * 2.5, z = player.z - Math.cos(yaw) * 2.5, y = level0(); if (target && target.kind === 'coins') { x = target.x; z = target.z; y = target.y; }
   const got = lift3(x, z, 2.2, 50, inChest, 1, y); if (!sum(got)) { toast('', t('Itt nincs mit felrobbantani.')); return; }
   bombWait = 2.5; S.items.bomb--; Sfx.bomb(); later(got, 900, () => Sfx.pour(80)); refresh();
 }
@@ -885,7 +918,7 @@ function burrow(dt, time) {
     const p = m.g.position; m.wait -= dt; m.life = (m.life || 0) + dt;
     if (!m.goal) {
       m.g.scale.setScalar(Math.max(.001, 1 - m.life * 4)); if (m.wait > 0 || !S.left) return;
-      let c = -1; if (own('whistle')) for (let k = 0; k < 24 && c < 0; k++) { const a = Math.random() * 6.28, d = 1 + Math.random() * 5, q = cellAt(player.x + Math.cos(a) * d, player.z + Math.sin(a) * d); if (q >= 0 && len(q) && onFloorOf(q, player.y)) c = q; }
+      let c = -1; if (own('whistle')) for (let k = 0; k < 24 && c < 0; k++) { const a = Math.random() * 6.28, d = 1 + Math.random() * 5, q = cellAt(player.x + Math.cos(a) * d, player.z + Math.sin(a) * d); if (q >= 0 && len(q) && onFloorOf(q, level0())) c = q; }
       for (let k = 0; k < 40 && c < 0; k++) { const q = Math.floor(Math.random() * stacks.length); if (len(q)) c = q; } if (c < 0) c = stacks.findIndex(s => s.length); if (c < 0) return;
       m.goal = V(X0 + (c % NX + .5) * CELL, base[c], Z0 + (Math.floor(c / NX) + .5) * CELL); p.set(m.goal.x, base[c] + smoothHeight(m.goal.x, m.goal.z, base[c]), m.goal.z); m.g.rotation.y = Math.random() * 6.28; m.life = 0; m.wait = 1.1; return;
     }
@@ -1273,7 +1306,7 @@ function step(dt) {
   if (dirty.size) { redrawChunks(); shadeDirty = true; }
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
     lodIn = .25; const c = camera.position, sharp = touch ? 6 : 9;
-    for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : 7) ? (gfx && P1 ? 2 : 1) : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
+    for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > 15 ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
     if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? 1 : .25; redrawShade(); }
     if (Lite.on && (liteIn -= .25) < 0) { liteIn = 1; Lite.apply(); }
     for (const q of relics) if (q.where !== 'hand') q.outer.visible = q.move || q.outer.position.distanceTo(c) < (touch ? 14 : 25);
@@ -1293,7 +1326,8 @@ function frame(now) {
   const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, .05);
   if (raw < .5) fps += (1 / Math.max(raw, .004) - fps) * .02;
   if (mode !== 'pause' && mode !== 'fly') { // the balloon draws its own departure
-    step(dt); if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
+    try { step(dt); } catch (e) { setTimeout(() => { throw e; }); } // one bad moment must not stop the picture for good
+    if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
     Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(dt);
     if (raw > .0215 && raw < .5) { if (++slow > 45) { slow = 0; if (gfx > 0 && !gfxByHand) setGfx(gfx - 1); else if (quality > .65) { quality -= .12; resize(); } } } else slow += slow > 0 ? -1 : slow < 0 ? 1 : 0;
   }
@@ -1327,7 +1361,7 @@ function boot(data) {
   $('play').disabled = false; window.claude?.hot?.snapshot?.(snapshot);
   if (!window.TEST) requestAnimationFrame(frame);
 }
-const nearCoinAt = (x, z) => { const y = LV ? player.y : undefined; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (heightAt(x + a * CELL, z + b * CELL, y)) return true; return false; };
+const nearCoinAt = (x, z) => { const y = level0(); for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (heightAt(x + a * CELL, z + b * CELL, y)) return true; return false; };
 window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL, step, act, pick, place, deliver, takeCoins, summon, useVision, snapshot, setup, coins,
   get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { letGo(); if (document.pointerLockElement) document.exitPointerLock(); } },
   PART: PART.n, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo' && PLACE) return { x: HALL.stall[0], y: HALL.stall[1] + 1.7, z: HALL.stall[2] }; if (who === 'bogyo') return { x: HALL.stallX, y: 1.7, z: HALF_Z - 1.1 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },

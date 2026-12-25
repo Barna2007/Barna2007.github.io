@@ -47,7 +47,7 @@ function bake(K, into) {
   const im = new THREE.Matrix4(), M = new THREE.Matrix4(), jobs = [];
   K.root.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); let tint = null; if (o.instanceColor) { tint = new THREE.Color(); o.getColorAt(i, tint); } jobs.push([o, new THREE.Matrix4().multiplyMatrices(o.matrixWorld, im), tint]); } else jobs.push([o, o.matrixWorld, null]); });
   for (const [o, mw, tint] of jobs) {
-    const m = o.material; let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(mw).getCenter(ctr);
+    const m = o.material; let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(mw).getCenter(ctr); const near = K.lamps.filter(l => b.distanceToPoint(V(l[0], l[1], l[2])) < l[4]); // only the lamps within reach
     if (m.flatShading && g.index) { g = g.toNonIndexed(); g.computeVertexNormals(); }
     const lit = m.isMeshStandardMaterial, shines = lit && m.emissiveIntensity > 0 && m.emissive.getHex() > 0 && !m.emissiveMap, own = m.map || m.transparent || !lit, kind = own ? m.uuid : shines ? 'glow' : (m.metalness > .3 ? 'metal' : 'solid') + (m.side === THREE.DoubleSide ? '2' : '');
     const span = b.max.x - b.min.x > 26 || b.max.z - b.min.z > 26, key = kind + (span ? 'all' : Math.floor(ctr.x / BLOCK) + '|' + Math.floor(ctr.z / BLOCK));
@@ -57,7 +57,7 @@ function bake(K, into) {
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(mw); k.P.push(v.x, v.y, v.z); if (na) n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); else n.set(0, 1, 0); k.N.push(n.x, n.y, n.z);
       let r = own ? 1 : c.r, e = own ? 1 : c.g, a = own ? 1 : c.b; if (vc && (m.vertexColors || !own)) { r *= vc.getX(i); e *= vc.getY(i); a *= vc.getZ(i); }
-      if (kind !== 'glow') { let lr = 1, lg = 1, lb = 1; for (const [x, y, z, col, reach, pow] of K.lamps) { const dx = x - v.x, dy = y - v.y, dz = z - v.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > reach) continue; const f = pow * (1 - d / reach) ** 2 * Math.max(0, .35 + .65 * (n.x * dx + n.y * dy + n.z * dz) / (d || 1)) * 2.2; lr += col.r * f; lg += col.g * f; lb += col.b * f; } r *= Math.min(3, lr); e *= Math.min(3, lg); a *= Math.min(3, lb); }
+      if (kind !== 'glow') { let lr = 1, lg = 1, lb = 1; for (const [x, y, z, col, reach, pow] of near) { const dx = x - v.x, dy = y - v.y, dz = z - v.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d > reach) continue; const f = pow * (1 - d / reach) ** 2 * Math.max(0, .35 + .65 * (n.x * dx + n.y * dy + n.z * dz) / (d || 1)) * 2.2; lr += col.r * f; lg += col.g * f; lb += col.b * f; } r *= Math.min(3, lr); e *= Math.min(3, lg); a *= Math.min(3, lb); }
       k.C.push(r, e, a); if (own) k.U.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0);
     }
     const flip = mw.determinant() < 0, ix = g.index, cnt = ix ? ix.count : p.count; for (let i = 0; i < cnt; i += 3) { const A = ix ? ix.getX(i) : i, B = ix ? ix.getX(i + 1) : i + 1, C = ix ? ix.getX(i + 2) : i + 2; flip ? k.I.push(from + A, from + C, from + B) : k.I.push(from + A, from + B, from + C); }
@@ -67,7 +67,7 @@ function bake(K, into) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(k.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.C, 3)); if (k.own) g.setAttribute('uv', new THREE.Float32BufferAttribute(k.U, 2)); g.setIndex(k.I); tris += k.I.length / 3;
     const m = k.own ? k.m : std[k.kind]; if (k.own) { m.vertexColors = true; m.needsUpdate = true; } const o = new THREE.Mesh(g, m); o.castShadow = k.kind !== 'glow' && !m.transparent; o.receiveShadow = true; into.add(o);
   }
-  K.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return { tris, meshes: kinds.size };
+  K.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); K.root.clear(); return { tris, meshes: kinds.size };
 }
 
 // ---------- the hall ----------
@@ -84,14 +84,17 @@ Room.build = function (scene, opts) {
   take(old.merchant.group, H.stall); take(old.tree.group, H.tree);
   { const g = take(old.dragon.group, H.dragon); g.scale.setScalar(1.25); g.position.y += .12; g.updateMatrixWorld(true); }
   let balloon = old.balloon; if (balloon) { const o = new THREE.Group(), p = balloon.group.position; o.position.set(H.balloon[0] - p.x, H.balloon[1], H.balloon[2] - p.z); o.add(balloon.group); hall.add(o); }
+  attic.children.forEach(o => o.clear()); // what is left of the tower can go
   const L = H.sun || {}, hemi = new THREE.HemisphereLight(L.sky || 0xcfe4ff, L.ground || 0x8a7a68, L.fill || 1.4), sun = new THREE.DirectionalLight(L.color || 0xffe8c8, L.power || 2.4); sun.position.set(...(L.at || [-8, 20, 12])); scene.add(hemi, sun, sun.target);
-  sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); { const c = sun.shadow.camera, r = Math.max(H.hx, H.hz) + 2; c.left = c.bottom = -r; c.right = c.top = r; c.near = .5; c.far = 80; } sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
+  sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); { const c = sun.shadow.camera, r = Math.max(H.hx, H.hz) + 2; c.left = c.bottom = -r; c.right = c.top = r; c.near = .5; c.far = 80; } sun.shadow.bias = -.0012; sun.shadow.normalBias = .1; sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
   scene.fog = new THREE.FogExp2(H.fog ? H.fog[0] : 0x88a0c0, H.fog ? H.fog[1] : .006); scene.background = new THREE.Color(H.back || (H.fog ? H.fog[0] : 0x88a0c0));
   hall.traverse(o => { if (o.material && o.material.isMeshStandardMaterial) o.material.envMapIntensity = o.material.userData.env || (o.material.metalness > .3 ? .9 : .3); });
   const boxOf = (g, w, h, d, y = 0, out = 0) => { const b = new THREE.Box3(); for (const x of [-w / 2, w / 2]) for (const z of [-d / 2 + out, d / 2 + out]) for (const e of [y, y + h]) b.expandByPoint(V(x, e, z).applyMatrix4(g.matrixWorld)); return b; };
   const solid = (H.colliders || []).slice(), wall = (b, pad = 0) => solid.push({ minX: b.min.x + pad, maxX: b.max.x - pad, minZ: b.min.z + pad, maxZ: b.max.z - pad, y0: b.min.y, y1: b.max.y });
   const spin = (p, w, h, d) => { const g = new THREE.Object3D(); g.position.set(p[0], p[1], p[2]); g.rotation.y = p[3] || 0; g.updateMatrixWorld(true); return boxOf(g, w, h, d); };
-  H.shelves.forEach(p => wall(spin(p, 3.2, 3, .8), .06)); H.chests.forEach(p => wall(spin(p, 1.6, 1.2, 1), .04)); wall(spin(H.stall, 3, 2.4, 1), .05); wall(spin(H.tree, 1, 1, 1), .05); if (H.dragon[4] !== 'open') wall(spin(H.dragon, 4.2, 1.6, 2.6), .2);
+  // what stands askew is a row of round posts: the box around it would be an invisible wall in front of it
+  const askew = (p, w, h, d, pad) => { const a = p[3] || 0; if (Math.abs(Math.sin(2 * a)) < .1) return wall(spin(p, w, h, d), pad); const r = d / 2 - pad, l = w / 2 - pad - r, n = Math.max(1, Math.ceil(l / r)); for (let i = -n; i <= n; i++) { const x = p[0] + Math.cos(a) * l * i / n, z = p[2] - Math.sin(a) * l * i / n; solid.push({ x, z, r, minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, y0: p[1], y1: p[1] + h }); } };
+  H.shelves.forEach(p => askew(p, 3.2, 3, .8, .06)); H.chests.forEach(p => askew(p, 2, 1.2, 1, .04)); askew(H.stall, 3.8, 2.4, 1.3, .05); wall(spin(H.tree, 1, 1, 1), .05); if (H.dragon[4] !== 'open') askew(H.dragon, 4.8, 1.6, 3, .2);
   if (balloon) wall(spin([H.balloon[0], H.balloon[1], H.balloon[2], 0], 1.4, 1.2, 1.4), 0);
   if (H.piles) window.__hallStats = stats;
   return Object.assign({}, old, {

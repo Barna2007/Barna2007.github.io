@@ -132,8 +132,9 @@
   }
 
   /* ----------------------------------------------------------------- textures */
+  var HID = !!window.HALL.floors, blank = false; // halls 4 to 8 only take the furniture (world.js): the tower around it is neither built nor painted
   function canvas(w, h, draw) {
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var c = document.createElement('canvas'); if (blank) { c.width = c.height = 1; return c; } c.width = w; c.height = h;
     draw(c.getContext('2d'), w, h); return c;
   }
   function tex(c, repeat, linear) {
@@ -854,7 +855,7 @@
 
     /* ---- materials */
     var stoneT = tex(grainCanvas(false), true), woodT = tex(grainCanvas(true), true), glowT = tex(glowCanvas());
-    var WS = low ? 512 : 1024, wallC = P3 ? veined(WS) : P2 ? masonry(WS, 8, 0.2, 0.36, 42, 24, 70, 3) : masonry(WS, 8, 0.14, 0.27, 194, 27, 35, 4), floorC = P3 ? marble(WS) : P2 ? masonry(WS, 4, 0.24, 0.26, 38, 26, 62, 4, true) : masonry(WS, 4, 0.2, 0.36, 205, 12, 27, 4.5, true);
+    var WS = low ? 512 : 1024, none = HID && { color: document.createElement('canvas') }, wallC = none || P3 ? none || veined(WS) : P2 ? masonry(WS, 8, 0.2, 0.36, 42, 24, 70, 3) : masonry(WS, 8, 0.14, 0.27, 194, 27, 35, 4), floorC = none || P3 ? none || marble(WS) : P2 ? masonry(WS, 4, 0.24, 0.26, 38, 26, 62, 4, true) : masonry(WS, 4, 0.2, 0.36, 205, 12, 27, 4.5, true);
     var wallT = tex(wallC.color, true), floorT = tex(floorC.color, true);
     function std(o) { return new THREE.MeshStandardMaterial(o); }
     /* Baked light: every static vertex carries the glow of nearby torches, candles and lanterns, so the hall can be
@@ -898,8 +899,8 @@
     var mCloth = baked(std({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
     var mWall = baked(std({ vertexColors: true, map: wallT, roughness: 0.9 })), mFloor = baked(std({ map: floorT, roughness: 0.8 }), true); mFloor.userData.env = 0.75; mWall.userData.wall = true;
     if (!low) {
-      var wr = relief(wallC.height, 5.5, 9), frl = relief(floorC.height, 3.6, 5, P3 ? [0.28, 0.5] : [0.5, 0.85]);
-      mWall.normalMap = wr.normal; mWall.normalScale.set(0.85, 0.85); mFloor.normalMap = frl.normal; mFloor.normalScale.set(0.7, 0.7); mFloor.roughnessMap = frl.rough; mFloor.roughness = 1;
+      if (!HID) { var wr = relief(wallC.height, 5.5, 9), frl = relief(floorC.height, 3.6, 5, P3 ? [0.28, 0.5] : [0.5, 0.85]);
+      mWall.normalMap = wr.normal; mWall.normalScale.set(0.85, 0.85); mFloor.normalMap = frl.normal; mFloor.normalScale.set(0.7, 0.7); mFloor.roughnessMap = frl.rough; mFloor.roughness = 1; }
       mStone.normalMap = relief(canvas(256, 256, function (g) { g.fillStyle = '#888'; g.fillRect(0, 0, 256, 256); for (var k = 0; k < 520; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, rr(1, 9), rr(1, 3.5), 0.8 + rr(-0.4, 0.4), 0, TAU); g.fill(); } }), 3, 14).normal; mStone.normalScale.set(0.6, 0.6);
       mWood.normalMap = relief(woodT.image, 4, 5).normal; mWood.normalScale.set(0.5, 0.5);
     } else { mWall.bumpMap = wallT; mWall.bumpScale = 2.5; }
@@ -912,7 +913,7 @@
     function add(m, parent) { (parent || room).add(m); return m; }
 
     /* ---- floor, carpet */
-    var fg = new THREE.PlaneGeometry(HX * 2, HZ * 2, low ? HX * 2 : 64, low ? HZ * 2 : 48).rotateX(-Math.PI / 2), fu = fg.attributes.uv; for (var i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * HX * 2 / 4.4, fu.getY(i) * HZ * 2 / 4.4);
+    var fg = new THREE.PlaneGeometry(HX * 2, HZ * 2, HID ? 1 : low ? HX * 2 : 64, HID ? 1 : low ? HZ * 2 : 48).rotateX(-Math.PI / 2), fu = fg.attributes.uv; for (var i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * HX * 2 / 4.4, fu.getY(i) * HZ * 2 / 4.4);
     if (P3) for (i = 0; i < fu.count; i++) { var fp = fg.attributes.position, fx = fp.getX(i), fz = fp.getZ(i), over = (Math.abs(fx) + Math.abs(fz) - HX - HZ + 3.2) / 2; if (over > 0) { fx -= Math.sign(fx) * over; fz -= Math.sign(fz) * over; fp.setX(i, fx); fp.setZ(i, fz); fu.setXY(i, (fx + HX) / 4.4, (HZ - fz) / 4.4); } } // the corners of the tower are cut off
     var floor = add(new THREE.Mesh(fg, mFloor)); floor.receiveShadow = true;
     // carpet and banner colours can be changed from the shop
@@ -930,7 +931,7 @@
       for (k = 0; k < 420; k++) { g.fillStyle = k % 2 ? 'rgba(0,0,0,.07)' : 'rgba(255,215,160,.07)'; g.fillRect(rnd() * w, rnd() * h, rr(5, 40), 1.5); } // uneven dye
       for (k = 0; k < 60; k++) { g.fillStyle = 'rgba(230,200,150,.05)'; g.beginPath(); g.arc(rnd() * w, rnd() * h, rr(5, 30), 0, TAU); g.fill(); }
     }
-    var rugC = canvas(256, 1536, function (g, w, h) { drawRug(g, w, h, RUGS[0]); }), carpetT = tex(rugC), rug = 0;
+    var rugC = none ? none.color : canvas(256, 1536, function (g, w, h) { drawRug(g, w, h, RUGS[0]); }), carpetT = tex(rugC), rug = 0;
     function setCarpet(i) { i = clamp(i | 0, 0, 3); if (P2) { i = i || 1; if (i !== rug && mosaicT) { rug = i; (P3 ? starMap : mosaic)(rugC2.getContext('2d'), RUGS[i], i); mosaicT.needsUpdate = true; } return; } if (i === rug) return; rug = i; drawRug(rugC.getContext('2d'), rugC.width, rugC.height, RUGS[i]); carpetT.needsUpdate = true; }
     var mRug = baked(std({ map: carpetT, color: 0xc4b6b0, roughness: 0.98, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     if (!low) { // basket weave
@@ -1430,6 +1431,11 @@
     for (i = 0; i < 22; i++) { var an = i / 22 * TAU; stone.add(slab(0.42, 0.3, 0.28, 0.04), i % 11 === 5 ? STONE_L : STONE, mat4(Math.cos(an) * 1.55, RY + Math.sin(an) * 1.55, -HZ + 0.07, 0, 0, an + Math.PI / 2), 0.12); }
     shaftFrom(N, RY, 2.4, 2.4, 7.5, RY - 0.01, 0xffe2b0);
     add(new THREE.Mesh(win.geo(), new THREE.MeshBasicMaterial({ map: winT, color: new THREE.Color(1.25, 1.3, 1.45), vertexColors: true, fog: false })));
+    } else if (HID) { // the light of its lamps stays on the furniture
+      seed = low ? 599323677 : 1957145975;
+      [[0, 7, 0, 8.4, 4.2, 1.428, 100], [0, 3.6, -14, 4.2, 2.1, 0.714, 36], [0, 1.9, 0, 3, 1.5, 0.51, 25], [9.169, 1.3, -13.012, 0.5, 0.7, 1.6, 16], [13.5, 0.655, -17.3, 1.32, 0.66, 0.224, 11.56], [-14.95, 1.225, -17.25, 1.32, 0.66, 0.224, 11.56]].forEach(function (l) { LB.push(l); });
+      [[-14.99, -6.898], [-15.056, 0], [-14.99, 6.898], [14.99, -6.898], [15.056, 0], [14.99, 6.898], [-3.911, -12.383], [3.911, -12.383], [-5.746, 12.349], [5.712, 12.35]].forEach(function (l) { LB.push([l[0], 4.35, l[1], 4.8, 2.4, 0.816, 64]); });
+      [[-13, -6], [-3, -9], [9, -4], [14, 6], [-8, 7]].forEach(function (l) { LB.push([l[0] - 3.917, 0.9, l[1] + 2.308, 1.5, 1.2, 0.8, 9], [l[0] - 0.157, 10, l[1] + 0.424, 0.6, 1.1, 1.9, 9]); });
     } else if (P3) tower(); else garden();
     // light shafts: soft-edged sheets that fade when seen edge-on, with slow dusty streaks
     var mShaft = new THREE.ShaderMaterial({
@@ -1533,6 +1539,7 @@
     wood.add(cyl(0.025, 0.025, 1.7, 7), OAK, mat4(-14.17, 1.12, -11.72, -0.17)); cloth.add(cyl(0.07, 0.21, 0.42, 9), 0xe2b95c, mat4(-14.17, 0.22, -11.56, -0.17)); metal.add(cyl(0.085, 0.085, 0.07, 9), 0x9c2a33, mat4(-14.17, 0.44, -11.6, -0.17)); solid(-14.6, -11.5, 1.35, 0.9);
 
     /* ---- cobwebs */
+    blank = HID;
     var webT = tex(canvas(256, 256, function (g) {
       g.strokeStyle = 'rgba(240,248,255,.85)'; g.lineWidth = 1.6; var A = [0, 0.2, 0.42, 0.66, 0.9, 1.15, 1.38, Math.PI / 2];
       A.forEach(function (a) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 250, Math.sin(a) * 250); g.stroke(); });
@@ -1545,6 +1552,7 @@
     PX.forEach(function (x) { PZ.forEach(function (z) { var s = x < 0 ? 1 : -1; web.add(new THREE.PlaneGeometry(0.8, 0.8), 0xffffff, mat4(x + s * 0.88, 4.85, z, 0, 0, 0, s, 1, 1)); }); });
     add(new THREE.Mesh(web.geo(), new THREE.MeshBasicMaterial({ map: webT, color: 0x9fb8b8, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide })));
     }
+    blank = false;
     /* ================================================================ SHELVES */
     var sw = new Batch('grain'), sm = new Batch('grain'), slamp = new Batch('keep');
     if (P3) { var S3 = {}; S3[OAK] = 0x6a68c4; S3[OAK_D] = 0x3f3d8e; S3[0xa8824d] = 0xf0d6a0; S3[0x745532] = 0x5552a8; S3[0x54402c] = 0xb7b2ee; S3[0x75593b] = 0xe0dcff; sw.add = function (geo, c, m, j) { return Batch.prototype.add.call(this, geo, S3[c] || c, m, j); }; }
@@ -1552,7 +1560,7 @@
     (function () {
       var D = 0.8;
       sw.add(cbox(3.4, 0.14, D, 0.03), OAK_D, mat4(0, 0.07, 0)); sw.add(cbox(3.24, 0.52, D - 0.1, 0.02), 0x745532, mat4(0, 0.38, -0.02));           // cupboard base
-      sw.add(cbox(3.4, 0.09, D, 0.02), 0xa8824d, mat4(0, 0.705, 0)); sw.add(cbox(3.3, 0.09, D - 0.04, 0.02), 0xa8824d, mat4(0, 1.805, -0.01));          // boards: tops .75 / 1.85
+      sw.add(cbox(3.4, 0.09, D, 0.02), 0xa8824d, mat4(0, 0.705, 0)); sw.add(cbox(3.3, 0.09, D - 0.06, 0.02), 0xa8824d, mat4(0, 1.805, 0));          // boards: tops .75 / 1.85
       sw.add(cbox(3.24, 2.25, 0.06, 0.01), 0x54402c, mat4(0, 1.8, -0.36)); for (var k = 0; k < 8; k++) sw.add(slab(0.375, 2.1, 0.03, 0.012), 0x75593b, mat4(-1.36 + k * 0.39, 1.8, -0.325), 0.13);
       [-1, 1].forEach(function (s) {
         sw.add(cbox(0.1, 2.2, D - 0.08, 0.02), OAK, mat4(s * 1.64, 1.83, -0.03));
@@ -1861,7 +1869,7 @@
     })();
     }
     /* ---- floor map: contact shadows under everything solid, worn walkways, old stains */
-    FLOORMAP.value = tex(canvas(low ? 512 : 1024, Math.round((low ? 512 : 1024) * HZ / HX), function (g, W, H) { // same shape as the floor, or the shadows slide away from their objects
+    blank = HID; FLOORMAP.value = tex(canvas(low ? 512 : 1024, Math.round((low ? 512 : 1024) * HZ / HX), function (g, W, H) { // same shape as the floor, or the shadows slide away from their objects
       var u = W / (HX * 2), k; function X(x) { return (x + HX) * u; } function Z(z) { return (z + HZ) * u; }
       g.fillStyle = 'rgb(255,70,128)'; g.fillRect(0, 0, W, H);
       function blob(x, z, rx, rz, c, a) { g.save(); g.translate(X(x), Z(z)); g.scale(rx * u, rz * u); var q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(' + c + ',' + a + ')'); q.addColorStop(0.5, 'rgba(' + c + ',' + a * 0.55 + ')'); q.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); }
@@ -1874,7 +1882,7 @@
       colliders.forEach(function (c) { soft(c.minX, c.minZ, c.maxX, c.maxZ, 0.75, 0.85); soft(c.minX, c.minZ, c.maxX, c.maxZ, 0.2, 0.5); });
       soft(-HX - 1, -HZ - 1, -HX, HZ + 1, 1.3, 0.8); soft(HX, -HZ - 1, HX + 1, HZ + 1, 1.3, 0.8); soft(-HX - 1, -HZ - 1, HX + 1, -HZ, 1.3, 0.8); soft(-HX - 1, HZ, HX + 1, HZ + 1, 1.3, 0.8); soft(-1.55, -8.3, 1.55, 9.1, 0.12, 0.4);
     }), false, true);
-    bake(fg); if (rugG) bake(rugG); if (P3) add(new THREE.Mesh(bake(later.map[0]), baked(std({ map: later.map[1], roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })))).receiveShadow = true; curtains.forEach(function (c) { bake(c[0].geometry); add(c[0]); });
+    blank = false; bake(fg); if (rugG) bake(rugG); if (P3 && !HID) add(new THREE.Mesh(bake(later.map[0]), baked(std({ map: later.map[1], roughness: 0.42, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })))).receiveShadow = true; curtains.forEach(function (c) { bake(c[0].geometry); add(c[0]); });
 
     /* ---- emit the merged room meshes */
     [[stone, mStone, 1], [arch, mStone], [wall, mWall], [wood, mWood, 1], [beams, mWood], [metal, mMetal], [cloth, mCloth]].concat(G2 ? [[leafy, mLeaf]] : []).forEach(function (b) { var m = b[0].mesh(b[1], b[2]); bake(m.geometry); add(m); });
@@ -1901,7 +1909,7 @@
       var b = beamsL[k % beamsL.length], u = Math.pow(rnd(), 0.8), s = 0.35 + 0.6 * u; if (k % 5 === 0) { p[k * 3] = rr(-14, 14); p[k * 3 + 1] = rr(0.6, 6); p[k * 3 + 2] = rr(-10, 11); return; }
       p[k * 3] = b[0].x + (b[1].x - b[0].x) * u + rr(-s, s) * b[2] * 0.7; p[k * 3 + 1] = b[0].y + (b[1].y - b[0].y) * u * 0.92 + rr(-0.4, 0.4); p[k * 3 + 2] = b[0].z + (b[1].z - b[0].z) * u + rr(-s, s) * b[2] * 0.7;
     }
-    var dust = low ? null : points(330, 0.055, 0xcfe2ff, 0.6, mote), dust2 = low ? null : points(220, 0.038, 0xffe6bc, 0.6, mote);
+    var dust = low || HID ? null : points(330, 0.055, 0xcfe2ff, 0.6, mote), dust2 = low || HID ? null : points(220, 0.038, 0xffe6bc, 0.6, mote);
 
     /* ================================================================= LIGHTS */
     scene.fog = P3 ? new THREE.FogExp2(0x5a58b0, 0.007) : P2 ? new THREE.FogExp2(0xcfe6ea, 0.006) : new THREE.FogExp2(0x1a3040, 0.008); scene.background = new THREE.Color(P3 ? 0x4a4aa0 : P2 ? 0xa9d6ea : 0x12272a);

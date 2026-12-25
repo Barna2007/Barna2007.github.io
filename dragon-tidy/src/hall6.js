@@ -17,8 +17,8 @@ const FLOORS = [
     if (a > 204 && a < 206 && r > 13.6 && r < 14.35) return null; if (a > S2[0] - .5 && a < 246 && r > 13.6) return null; return 4; } }, // the ring gallery
   { y: (x, z) => { const r = Math.hypot(x, z); if (r < 13.4 || r > OUT) return null; const a = deg(x, z); return a > 262 || a < 29.3 ? 8 : null; } }, // the half ring
   { y: (x, z) => x > BX - BW && x < BX + BW && Math.abs(z - BZ) < 1.68 ? bridgeY(x) : null, loose: 0 }, // the open book as a bridge
-  { y: (x, z) => { const r = Math.hypot(x, z); if (r < 14.35 || r > OUT) return null; const a = deg(x, z); return a > 152.6 && a < 206.4 ? stair(a, S1, 0) : null; }, loose: 0 },
-  { y: (x, z) => { const r = Math.hypot(x, z); if (r < 14.35 || r > OUT) return null; const a = deg(x, z); return a > 213.4 && a < 263.6 ? stair(a, S2, 4) : null; }, loose: 0 },
+  { y: (x, z) => { const r = Math.hypot(x, z); if (r < 14.35 || r > OUT) return null; const a = deg(x, z); return a > 152.6 && a < 206.4 ? Math.min(4, stair(a, S1, .17)) : null; }, loose: 0 },
+  { y: (x, z) => { const r = Math.hypot(x, z); if (r < 14.35 || r > OUT) return null; const a = deg(x, z); return a > 213.4 && a < 263.6 ? Math.min(8, stair(a, S2, 4.17)) : null; }, loose: 0 },
 ];
 const SHELF = [[247.5, 0], [292.5, 0], [360, 0], [270, 4], [337.5, 4], [22.5, 4], [292.5, 8], [360, 8]];
 const INK = [-9.5, 3.5], GLOBE = [-10.3, -1.9], LAMP = [11, 1.3], TREE = [9.8, 5.1], BALLOON = [-5.5, 8.6], FLY = [0, -9.9], DOCK = 324;
@@ -28,15 +28,15 @@ const PENCILS = [[222, 11.75, 0], [240, 11.75, 0], [258, 11.75, 0], [280, 13, 0]
 const CUSH = Array.from({ length: 14 }, (_, i) => i * 25.7 + 7), PADS = [1, 4, 8, 12]; // cushions on the bench; four of them are springy
 const pads = PADS.map(i => { const [x, z] = P(CUSH[i], 6.62); return { x, z, y: -.5, r: .62, v: 12.6, i }; });
 const cb = (x, z, w, d, y0, y1) => ({ minX: x - w, maxX: x + w, minZ: z - d, maxZ: z + d, y0, y1 });
-const FREE = [[...INK, 2.1], [...GLOBE, 1.8], [...LAMP, 1.6], [...TREE, 1.7], [...BALLOON, 1.5], [...FLY, 1.5], ...LOOSE.map(q => [q[0], q[1], 1.2]), [5.8, 11.9, 1.4]]; // nothing lies here on the ground floor
+const FREE = [[...INK, 2.1], [...GLOBE, 1.8], [...LAMP, 1.6], [...TREE, 1.7], [...BALLOON, 1.5], [...FLY, 1.5], ...LOOSE.map(q => [q[0], q[1], 1.2]), [5.4, 11.7, 1.4], [-1.5, 13.3, 1.2]]; // nothing lies here on the ground floor
 const [dx, dz] = P(DOCK, 14.5);
 
 const H = {
   name: 'Az Óriások Könyvtára', cats: ['Könyvjelzők', 'Tollak', 'Földgömbök', 'Baglyok', 'Tintatartók', 'Írógépek', 'Társasjátékok', 'Tekercsek'],
   hx: 17.7, hz: 17.7, floors: FLOORS,
   kept: (x, z, y) => { if (y === undefined) return false; if (y > 7) return Math.hypot(x - dx, z - dz) < 1.2; if (y > -.2 && y < .2) for (const [a, b, r] of FREE) if (Math.hypot(x - a, z - b) < r) return true; return false; },
-  start: [-.4, 12.1, 0, 0], startPitch: .02, hop: [5.8, 11.7, 0, 0], menu: [[-.9, 1.9, 13.3], [-.3, 4.1, 0]],
-  chests: [[3.7, 0, 9.3, .1], [5.95, 0, 9, -.06], [8.1, 0, 8.2, -.32]],
+  start: [-1.5, 13.3, 0, 0], startPitch: .02, hop: [5.4, 11.7, 0, -.25], menu: [[-2.4, 2, 13.9], [-2, 4.1, 0]],
+  chests: [[4.6, 0, 9, .02], [6.8, 0, 8.6, -.12], [8.85, 0, 7.75, -.34]],
   shelves: SHELF.map(([a, y]) => { const [x, z] = P(a, 16.85); return [x, y, z, inward(a)]; }),
   stall: [10.9, 0, -2.9, inward(345)], tree: [TREE[0], .46, TREE[1], -2.1], dragon: [.1, -.2, .05, .35], balloon: [BALLOON[0], 0, BALLOON[1]],
   piles: [...[[14, 8, 1.75, 1.45], [35, 4, 1.8, 1.55], [50, 0, 1.85, 1.6], [65, 4, 1.8, 1.5], [80, 0, 1.85, 1.6], [95, 4, 1.8, 1.5], [110, 0, 1.85, 1.55], [125, 4, 1.8, 1.5], [139, 0, 1.45, 1.2], [226, 0, 1.9, 1.6], [252, 4, 1.6, 1.3, 13.6], [268, 0, 1.75, 1.5], [280.5, 8, 1.45, 1.25], [304, 4, 1.8, 1.55], [318, 0, 1.8, 1.6], [337, 8, 1.8, 1.5], [352, 4, 1.7, 1.45]].map(([a, y, r, h, R]) => [...P(a, R || 14.95), r * 1.07, h * 1.1, y / 2 | 0 ? y === 4 ? 4 : 5 : 0]),
@@ -141,9 +141,10 @@ function build(k, low) {
   PENCILS.forEach(([a, r, y], i) => { const [x, z] = P(a, r), c = [0xffb82e, 0x1c9a98, 0xd8432f][i % 3], hex = (r1, r2, h, m, Y) => put(new THREE.CylinderGeometry(r1, r2, h, 6), m, x, y + Y, z); hex(.24, .24, 2.9, c, 2.2); hex(.24, .05, .5, 0xf2cf98, .5); cyl(.085, .02, .2, 0x333a44, x, y + .3, z, 6); cyl(.38, .45, .2, GOLD, x, y + .1, z, 14); cyl(.3, .3, .26, GOLD, x, y + 3.5, z, 12); });
   // ---------- spiral stairs of curved giant books
   { const cov = [BURG, TEAL, 0xe0952e, 0x2a5390, 0xb83350, 0x1c9a98, 0x4a8f52, BURG, 0xe0952e, TEAL, 0x74407f, 0xe06a34], N = 12;
-    const flight = ([a0, a1], y, solid) => { const da = (a1 - a0) / N, st = low ? 4.4 : 2.2; for (let j = 0; j < N; j++) { const s = a0 + da * j, e = solid ? a1 : Math.min(a1, s + da * 2.6), Y = y + 4 * (j + 1) / N, t = 4 / N, o = { step: st }, c = mat(cov[j]), r0 = 14, l = solid ? Y - t : Y - t * 1.05;
+    const flight = ([a0, a1], y, solid) => { const da = (a1 - a0) / N, st = low ? 4.4 : 2.2; for (let j = 0; j < N; j++) { const s = a0 + da * j, e = solid ? a1 : Math.min(a1, s + da * 2.6), Y = y + 4 * (j + 1) / N + (j === N - 1 ? .015 : 0), t = 4 / N, o = { step: st }, c = mat(cov[j]), r0 = 14, l = solid ? Y - t : Y - t * 1.05;
         sweep([[r0, Y - .07], [r0, Y], [17.3, Y]], s, Math.min(a1 + .2, s + da * 1.15), c, o); sweep([[r0, Y - .07], [r0, Y]], s + da, e, c, o); sweep([[r0 + .1, l + .06], [r0 + .1, Y - .07]], s + .3, e, mat(PAGE), o); sweep([[r0, l], [r0, l + .06]], s, e, c, o); if (!solid) sweep([[17.3, l], [r0, l]], s, e, c, o); sweep([[r0 - .02, l], [r0 - .02, Y]], s + .5, s + 1, GOLD, { step: 1 });
         const [x, z] = P(s, 15.65), g = group(x, 0, z, inward(s) - Math.PI / 2); box(3.3, .07, .04, c, 0, Y - .035, 0, Math.PI / 2 * 0, g); box(3.3, t - .13, .03, PAGE, 0, Y - t / 2, -.03, 0, g); box(3.3, .06, .04, c, 0, l + .03, 0, 0, g); if (j % 2) box(.34, t + .02, .06, GOLD, .9, Y - t / 2, .01, 0, g); } };
+    { const [x, z] = P(S1[1], 15.65), g = group(x, 0, z, inward(S1[1]) - Math.PI / 2); for (let j = 0; j < N; j++) { box(3.3, .27, .06, PAGE, 0, (j + .5) / 3, .02, 0, g); for (const e of [.03, .3]) box(3.36, .06, .1, mat(cov[j]), 0, j / 3 + e, .03, 0, g); } } // the end of the stack
     flight(S1, 0, true); flight(S2, 4, false); rail(14.12, 155.5, 204.8, a => stair(a, S1, 0) + .1); rail(14.12, 216, 261.8, a => stair(a, S2, 4) + .1); }
   // ---------- the banister slide
   { const y = a => chute(a), a0 = 147, a1 = 262.2, o = { step: low ? 4 : 2.5, y }; sweep([[13.86, .42], [13.72, .1], [13.45, 0], [13.15, 0], [12.88, .1], [12.74, .42]].reverse(), a0, a1, mat(0xf0b24e), o); sweep([[13.84, .36], [13.7, .02], [13.45, -.1], [13.15, -.1], [12.9, .02], [12.7, .42]], a0, a1, mat(0xb8662c), o);
@@ -168,7 +169,7 @@ function build(k, low) {
   // ---------- the globe
   { const m = canvas(1024, 512, (c, w, h) => { c.fillStyle = '#1f9fb0'; c.fillRect(0, 0, w, h); for (let i = 0; i < 11; i++) { const x = rnd(w), y = rnd(90, 420); c.fillStyle = pick(['#f0b84a', '#6fae4e', '#e9853f', '#8fbf55']); c.beginPath(); for (let j = 0; j < 6; j++) { const X = x + rnd(-70, 70), Y = y + rnd(-45, 45), r = rnd(28, 60); c.moveTo(X + r, Y); c.arc(X, Y, r, 0, 7); } c.fill(); } c.strokeStyle = '#ffffff44'; c.lineWidth = 3; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(i * 85, 0); c.lineTo(i * 85, h); c.stroke(); } }), g = group(GLOBE[0], 0, GLOBE[1]); g.scale.setScalar(1.05); const b = put(new THREE.SphereGeometry(1.35, low ? 22 : 30, low ? 14 : 18), pic(0xffffff, { map: m, roughness: .35 }), 0, 2.15, 0, 0, g); b.rotation.set(.3, 1, .4); const t = put(new THREE.TorusGeometry(1.55, .09, 7, 36), GOLD, 0, 2.15, 0, .5, g); t.rotation.z = .35; put(new THREE.TorusGeometry(1.65, .11, 7, 36), RAIL, 0, 2.15, 0, 0, g).rotation.x = Math.PI / 2; for (let i = 0; i < 4; i++) { const c = Math.cos(i * Math.PI / 2 + .6), s = Math.sin(i * Math.PI / 2 + .6); tube([[1.65 * c, 2.15, 1.65 * s], [1.25 * c, 1, 1.25 * s], [1.35 * c, 0, 1.35 * s]], .11, RAIL, g, 3); } cyl(.5, .6, .2, GOLD, 0, .55, 0, 18, g); }
   // ---------- ladders on a brass rail, small stacks, the tree's book
-  const ladder = (a, y, h) => { const [x, z] = P(a, 16.75), g = group(x, y, z, inward(a)), l = group(0, 0, h * .17, 0, g); l.rotation.x = -.17; for (const s of [-.42, .42]) box(.12, h, .14, 0xffb94a, s, h / 2 + .1, 0, 0, l); for (let i = 0; i * .42 < h - .3; i++) box(.84, .07, .16, 0xc97a34, 0, .45 + i * .42, 0, 0, l); };
+  const ladder = (a, y, h) => { const [x, z] = P(a, 16.75), g = group(x, y, z, inward(a)), l = group(0, 0, h * .17, 0, g); l.rotation.x = -.17; { const [u, v] = P(a, 16.35); H.colliders.some(c => c.tag === 'l' + a) || H.colliders.push(Object.assign(cb(u, v, .42, .42, y, y + 3), { tag: 'l' + a })); } for (const s of [-.42, .42]) box(.12, h, .14, 0xffb94a, s, h / 2 + .1, 0, 0, l); for (let i = 0; i * .42 < h - .3; i++) box(.84, .07, .16, 0xc97a34, 0, .45 + i * .42, 0, 0, l); };
   ladder(326, 8, 4); ladder(56, 4, 5.2); for (const [a0, a1, y] of [[264, 389, 11.55], [34, 200, 9.1]]) sweep([[16.62, y], [16.55, y + .06], [16.62, y + .12]], a0, a1, GOLD);
   const TOP = LOOSE.map(([x, z, y, r]) => stack(x, y, z, [[.34, pick([TEAL, BURG])], [.28, 0xe0952e], [.24, 0x2a5390]], 1.5, 1.2, .25, r));
   book(2.5, .46, 2.3, TEAL, TREE[0], 0, TREE[1], -2.1);
