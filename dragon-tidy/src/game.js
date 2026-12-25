@@ -137,7 +137,8 @@ let seed = 77123;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
 // ---------- renderer and world ----------
-const touch = matchMedia('(pointer:coarse)').matches;
+const PCAPP = (() => { try { return !!window.Native && !!Native.isPc && !!Native.isPc(); } catch (e) { return false; } })(); // the Android app on a computer (Google Play Games): mouse and keyboard
+const touch = !PCAPP && matchMedia('(pointer:coarse)').matches;
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !touch, powerPreference: 'high-performance' }); }
 catch (e) { L.page(); $('load').textContent = t('Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.'); throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -608,7 +609,7 @@ const opens = n => !!earned[n] || n === PART.n + 1 && (S.won || n > 3 && given()
 const trips = () => ALLHALLS.filter(n => n !== PART.n && hallOpen(n));
 // The map of the world: where one can go, and how tidy it is there.
 function openMap() {
-  if (!window.WorldMap || leaving || !PART.full || !['play', 'pause', 'menu'].includes(mode)) return; const from = mode; mode = 'map'; letGo(); if (document.pointerLockElement) document.exitPointerLock();
+  if (!window.WorldMap || leaving || !PART.full || !['play', 'pause', 'menu'].includes(mode)) return; const from = mode; mode = 'map'; letGo(); unlock();
   $('panel').hidden = $('hud').hidden = true; if (from === 'menu') $('menu').hidden = true; Sfx.map && Sfx.map();
   let gone = false; WorldMap.onclose = () => { if (!gone) closeMap(from); };
   WorldMap.open(ALLHALLS.filter(n => PART.has(n)).map(n => { const r = n === PART.n ? null : S.rooms[n], done = r ? tidyIn(r) : n === PART.n ? given() / TOTAL : 0, won = r ? !!r.won : n === PART.n && S.won;
@@ -1091,7 +1092,7 @@ const PLACES = [0, 'Itt kezdődött minden. Morgó szerint itt kellett volna abb
 const hallOpen = n => n === PART.n || PART.full && (n === 1 || n === 2 && PART.exists || n === 3 && PART.tower && !!(S.flags.torony || S.rooms[3] || opens(3) || shopNews.test || window.WEB_FULL) || n > 3 && PART.has(n) && !!(S.flags['terkep' + n] || S.rooms[n] || opens(n) || shopNews.test || window.WEB_FULL));
 function openPanel(win) {
   drawTunes(); mode = 'pause'; letGo();
-  if (document.pointerLockElement) document.exitPointerLock();
+  unlock();
   put('ptitle', win ? t('Rend van!') : t('Szünet'));
   put('ptext', win && TALE ? t(TALE.win) + ' ' + t('{0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}.', TOTAL, relics.length, clock(S.time)) : win && P3 ? t('A Csillagtorony ragyog! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó azt mondja, innen már csak a Hold rendetlen.', TOTAL, relics.length, clock(S.time)) : win && P2 ? t('Az Üvegkert megint kert! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó meghatódott, és ezt a pollenre fogja.', TOTAL, relics.length, clock(S.time)) : win ? t('Morgó felébredt, körülnézett, és háromszáz év óta először látja a saját padlóját. {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Menj oda hozzá, van mondanivalója!', TOTAL, relics.length, clock(S.time)) : N ? t('Eddigi játékidő: {0}. A játék automatikusan ment a telefonodra.', clock(S.time)) : t('Eddigi játékidő: {0}. A játék automatikusan ment ebben a böngészőben.', clock(S.time)));
   $('again').hidden = !S.won; put('again', t('Hapci! Új kör'));
@@ -1119,7 +1120,8 @@ function startPlay() { arrived = false;
   else if (S.time < 1) toast(t('Jó munkát!'), t('Gyűjts érméket, ásd ki az ereklyéket, és köszönj be Morgónak a terem végén.'), 5000);
   newPlace(); checkWin(); // what an older version, or closing the app with the last coins in the air, has left undone
 }
-function lock() { if (touch) return; try { const p = $('c').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+function unlock() { if (PCAPP) { Native.capture(false); return; } if (document.pointerLockElement) document.exitPointerLock(); }
+function lock() { if (touch) return; if (PCAPP) { Native.capture(true); return; } try { const p = $('c').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 // Sound: music and effects each have a volume of their own (0..100, 0 = off), and there is one switch for everything.
 const keepPref = (k, v) => { try { localStorage.setItem('sarkanyrend-' + k, v); } catch (e) { } }, pref = k => { try { return localStorage.getItem('sarkanyrend-' + k); } catch (e) { return null; } };
 const vol = { music: 70, sfx: 70 }, volWas = { music: 70, sfx: 70 }; let tune = 0; // 0 = the tune of the hall
@@ -1184,6 +1186,7 @@ function supporterNow(on) {
 window.gameNative = (what, v) => { // news from the Android side
   if (what === 'reward') giveGift(v); else if (what === 'noreward') UI.gift(v, false); else if (what === 'nostore') UI.gift('support', false); else if (what === 'pending') UI.gift('support', null);
   else if (what === 'supporter') { supporterNow(v); PART.full = !!v; if (v) { UI.dealDone(); S.hat = 'stars'; room.dragon.setHat('stars'); UI.gift('support', true); } save(); }
+  else if (what === 'capture') { const was = locked; locked = !!v; if (was && !locked && mode === 'play') openPanel(false); if (locked && mode !== 'play') unlock(); return; }
   else shopNews[what] = v;
   $('adpriv').hidden = !shopNews.privacy; UI.redrawShop();
 };
@@ -1228,6 +1231,9 @@ addEventListener('mousemove', e => {
   if (locked) { if (Math.abs(e.movementX) < 400) turn(e.movementX, e.movementY, .0022); }
   else { if (lastX !== null && Math.abs(e.clientX - lastX) < 200) turn(e.clientX - lastX, e.clientY - lastY, .005); lastX = e.clientX; lastY = e.clientY; }
 });
+// On a computer the Android shell holds the mouse and tells how far it moved and what is pressed.
+window.gameMouse = (dx, dy) => { if (mode === 'play' && locked) turn(dx, dy, .0022); };
+window.gameButton = down => { if (down && mode === 'play') acting = pressed = true; else acting = false; };
 $('c').addEventListener('mousedown', e => { if (mode !== 'play' || touch || e.button) return; if (!locked) lock(); acting = pressed = true; });
 addEventListener('mouseup', () => { if (!touch) acting = false; });
 
@@ -1395,7 +1401,7 @@ function boot(data) {
   resize(); language();
   let m = false; try { m = !!localStorage.getItem('sarkanyrend-v1-mute'); sens = +localStorage.getItem('sarkanyrend-v1-sens') || 1; $('sens').value = sens; } catch (e) { }
   { const q = (k, d) => { const v = pref(k); return v === null || v === '' || isNaN(+v) ? d : +v; }; setVol('sfx', q('vol-sfx', 70), true); setVol('music', q('vol-music', 70), true); setTune(q('tune', 0)); }
-  mute(m); { let q = null; try { q = localStorage.getItem('sarkanyrend-gfx2'); } catch (e) { } setGfx(q !== null ? clamp(+q || 0, 0, 2) : touch ? 1 : 2, q !== null); }
+  mute(m); { let q = null; try { q = localStorage.getItem('sarkanyrend-gfx2'); } catch (e) { } setGfx(q !== null ? clamp(+q || 0, 0, 2) : touch || PCAPP ? 1 : 2, q !== null); }
   booted = { saved: !!(d && S.time > 1), moved }; menuText();
   if (N && N.showAd) try { const now = JSON.parse(N.status()); for (const k of ['ads', 'privacy', 'price']) shopNews[k] = now[k]; $('adpriv').hidden = !now.privacy; if (!!now.supporter !== PART.full) gameNative('supporter', !!now.supporter); } catch (e) { }
   if (arrived && P1 && S.won) { room.gate.open(true, true); player.set(0, room.stepAt(0, -8), -8); yaw = Math.PI; } // back through the open door
@@ -1406,7 +1412,7 @@ function boot(data) {
 }
 const nearCoinAt = (x, z) => { const y = level0(); for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (heightAt(x + a * CELL, z + b * CELL, y)) return true; return false; };
 window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL, step, act, pick, place, deliver, takeCoins, summon, useVision, snapshot, setup, coins,
-  get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { letGo(); if (document.pointerLockElement) document.exitPointerLock(); } },
+  get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { letGo(); unlock(); } },
   PART: PART.n, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo' && PLACE) return { x: HALL.stall[0], y: HALL.stall[1] + 1.7, z: HALL.stall[2] }; if (who === 'bogyo') return { x: HALL.stallX, y: 1.7, z: HALF_Z - 1.1 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },
   setLook, setFeet(v) { feet = floorHere = v; vy = air = 0; }, bubbles, pet, nearestRelic, CATS, TREE, TREE2, skyOpen, SKILL, power, catchBubble, coinRain, dragonFire, openMap, CHORE, SHOP, ACH, drop, rate, grab, xp, chores, decor, DECOR, tended, refill, tend, board, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, goldSlide, hop, dragonPuff, useNow, recharging, special, effect, hands, pace, setTune, setVol, vol, get tune() { return tune; }, get slide() { return slide; }, get ride() { return ride; }, startRide, base, blocked, get feet() { return feet; }, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
   get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };
