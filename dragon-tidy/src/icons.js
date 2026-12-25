@@ -67,6 +67,7 @@ const I = {
   scale: P('M32 4C50 11 60 27 54 43 49 54 40 59 32 61 24 59 15 54 10 43 4 27 14 11 32 4z', '#2f9d8c') + P('M32 4C50 11 60 27 54 43 49 54 40 59 32 61z', '#1f7a78', N) + P('M32 14v38M18 26l14 9 14-9M17 39l15 9 15-9', 'none', 'stroke="#c9fff0" stroke-width="4"') + P('M32 4C50 11 60 27 54 43 49 54 40 59 32 61 24 59 15 54 10 43 4 27 14 11 32 4z', 'none', 'stroke-width="3.5"'),
   point: P('M32 60C28 48 30 40 32 32', 'none', 'stroke-width="8"') + P('M32 60C28 48 30 40 32 32', 'none', 'stroke="#c9fff0" stroke-width="4"') + P('M32 34C10 36 5 21 7 8c17-1 27 8 25 26z', '#7dffe0', 'stroke-width="3"') + P('M32 40c2-17 12-22 26-20 1 15-9 23-26 20z', '#ffc64a', 'stroke-width="3"') + P('M14 15l13 14M50 27l-13 9', 'none', 'stroke-width="2.4"'),
   lock: P('M20 30V20c0-16 24-16 24 0v10', 'none', 'stroke-width="9"') + P('M20 30V20c0-16 24-16 24 0v10', 'none', 'stroke="#dfe8ee" stroke-width="5"') + R(12, 28, 40, 30, 7, '#ffc64a', 'stroke-width="3"') + P('M32 39v9', 'none', 'stroke-width="6"'),
+  look: P('M32 8C15 8 6 20 6 33c0 14 11 23 24 23 7 0 7-5 5-9-2-5 1-9 7-9h7c6 0 9-4 9-9C58 16 46 8 32 8z', '#e9cf9b', 'stroke-width="3"') + [[18, 27, '#ff7f6e'], [29, 18, '#ffc64a'], [43, 21, '#7dffe0'], [18, 41, '#8f7ae0']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke-width="2.4"/>`).join(''), // the painter's palette
   check: P('M12 34l14 14 26-32', 'none', 'stroke="currentColor" stroke-width="9"')
 };
 for (const k in I) I[k] = wrap(I[k]);

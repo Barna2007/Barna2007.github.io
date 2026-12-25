@@ -1,0 +1,30 @@
+/* Sárkányrend – the chooser of the looks (UI.openLooks), and one set of colours for each painted look. The old look has the values in index.html. */
+#looks{position:fixed;inset:0;z-index:25;overflow:auto;overscroll-behavior:contain;background:rgb(var(--pt)/.97);display:flex;padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}#looks[hidden]{display:none}
+#looks>div{width:100%;max-width:1080px;margin:auto;display:grid;gap:12px}
+#looks .lk-top{display:flex;align-items:center;justify-content:space-between;gap:12px}#looks h2{color:var(--gold);font-size:clamp(30px,5vw,52px)}
+#looks .lk-top button{min-height:44px;padding:8px 18px}
+#lookl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#lookl button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;padding:6px 6px 10px;text-align:left;border-radius:14px;background:var(--field);color:var(--cream);box-shadow:inset 0 0 0 2px var(--line);transform:none;font-weight:500;hyphens:auto}
+#lookl button:hover{background:var(--moss)}#lookl button[aria-pressed=true]{background:var(--moss);box-shadow:0 0 0 3px var(--gold)}
+#lookl img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:9px}
+#lookl b{margin:5px 5px 0;font:700 23px/1.02 "Grenze Gotisch","Palatino Linotype",serif;color:var(--gold)}#lookl span{margin:0 5px;font-size:15.5px;line-height:1.2}
+#lookl i{position:absolute;right:11px;top:11px;width:32px;height:32px;padding:6px;border-radius:50%;background:rgb(var(--glt));color:#06302a;box-shadow:0 0 0 2px #0008}#lookl i svg{display:block;width:100%;height:100%}
+#looks .lk-foot{display:flex;align-items:center;justify-content:space-between;gap:10px 20px}#looks .lk-foot p{margin:0;font-size:16px;line-height:1.25}
+#lookgo{flex:none;min-width:250px;min-height:54px;font-size:21px}#lookgo:disabled{opacity:1}
+#tolooks{min-height:44px;padding:8px 14px;font-size:17px;box-shadow:none}#tolooks::after{content:"›";margin-left:9px;color:var(--gold)}#prefs .lk-row{display:flex;gap:10px;align-items:center;min-height:52px}
+#menu #halls button{display:inline-flex;align-items:center}#menu #halls svg{flex:none;margin:-4px 8px -4px 0}
+@media(max-width:699px){#lookl{grid-template-columns:1fr 1fr;gap:10px}#lookl b{font-size:21px}#lookl span{font-size:15px}#looks .lk-foot{flex-direction:column-reverse;align-items:stretch}#looks .lk-foot p{font-size:15px;text-align:center}#lookgo{width:100%}}
+@media(orientation:landscape) and (max-height:480px){#looks{padding-top:calc(8px + var(--st));padding-bottom:calc(8px + var(--sb))}#looks>div{gap:8px}#looks h2{font-size:30px}#lookl{gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}#lookl button{padding:5px 5px 7px;gap:1px}#lookl b{font-size:19px;margin-top:3px}#lookl span{font-size:14px;line-height:1.15}#looks .lk-foot{flex-direction:row}#looks .lk-foot p{font-size:15px;text-align:left}#lookgo{width:auto;min-height:46px;font-size:19px;padding:8px 18px}}
+
+/* a: golden storybook – forest green, honey */
+html[data-look=a]{--lf1:#3c7d45;--lf0:#1b4027;--nt:11 32 21;--pt:15 41 27;--well:6 22 13;--glt:190 240 140;--glow:#bef08c;--gold:#ffcb5c;--act:#ffc24d;--acth:#ffd57f;--deep:#12301f;--moss:#24543a;--cream:#fff3d8;--box:#102c1df5;--field:#173d29;--line:#3f7a53;--hov:#2f6a49;--mossd:#08190f;--tbtn:#1c4a31e6;--pow:#12301f;--off:#3a5a45;--soft:#cdf2a6;--soft2:#ffd98a;--actt:#ffc24de6;--dis:#2b4636;
+--sh1:#0f2417;--sh2:#1b3a26;--sh3:#15301f;--sh4:#12281a;--awn:#2f6b3f;--tr1:#3d7a4699;--tr2:#6b4a1a88;--fr1:#3a5640;--fr2:#17301f;--fr3:#4d6b50;--fr4:#47703f;--sl1:#2f5540;--sl2:#17301f;--sl3:#396650;--sl4:#1d3b28;--wm1:#2c6341;--wm2:#0e2818;--wm3:#112e1d;--wm4:#173f29;--wm5:#557a5c}
+/* b: watercolour and ink – parchment brown, terracotta, a little sage */
+html[data-look=b]{--lf1:#75804b;--lf0:#4f4a31;--nt:52 33 22;--pt:62 40 27;--well:34 20 12;--glt:200 222 160;--glow:#c8dea0;--gold:#f7c587;--act:#ec9468;--acth:#f5aa83;--deep:#3e281b;--moss:#6b4730;--cream:#fff2da;--box:#3e281bf5;--field:#523625;--line:#a8623f;--hov:#7f553a;--mossd:#28170d;--tbtn:#5e3e2ae6;--pow:#3e281b;--off:#7a5f4b;--soft:#d6e6b4;--soft2:#ffd3a3;--actt:#ec9468ee;--actd:#8f4526;--actd2:#8f4526;--on:#cf7345;--dis:#5b4636;
+--sh1:#3a2014;--sh2:#5e3422;--sh3:#4d2a1b;--sh4:#40241a;--awn:#b4583a;--tr1:#8a6a3f99;--tr2:#8f452688;--fr1:#6f5642;--fr2:#3d2a1d;--fr3:#86694f;--fr4:#6f7a4c;--sl1:#6a4731;--sl2:#3c261a;--sl3:#7a543b;--sl4:#472e20;--wm1:#7d5a3a;--wm2:#3a2417;--wm3:#40291b;--wm4:#573a27;--wm5:#94775d}
+/* c: sunset – indigo, apricot, turquoise */
+html[data-look=c]{--lf1:#2c7a8c;--lf0:#332c74;--nt:25 20 58;--pt:33 27 74;--well:16 12 40;--glt:112 232 222;--glow:#70e8de;--gold:#ffbd85;--act:#ffad69;--acth:#ffc28e;--deep:#211b4a;--moss:#3c3488;--cream:#fff0e2;--box:#211b4af5;--field:#2d2665;--line:#6457b8;--hov:#4c42a3;--mossd:#120e30;--tbtn:#352d7ae6;--pow:#211b4a;--off:#524a86;--soft:#9cf0e6;--soft2:#ffcfa6;--actt:#ffad69ee;--actd:#ad5a35;--actd2:#ad5a35;--on:#d97f45;--dis:#3a3468;
+--sh1:#17113a;--sh2:#2b2260;--sh3:#221a4f;--sh4:#1d1646;--awn:#1f7f86;--tr1:#4a3fa099;--tr2:#a8503f77;--fr1:#4c4486;--fr2:#221b4d;--fr3:#5f56a0;--fr4:#2f7a80;--sl1:#40378a;--sl2:#231c52;--sl3:#4d439e;--sl4:#2c2464;--wm1:#4b3f9c;--wm2:#1b1545;--wm3:#1f184d;--wm4:#2d2665;--wm5:#7468b8}
+/* the painted halls are brighter than the old one: the plates under the words let less of them through */
+html[data-look] :is(#prog,#hint,#bag,#skills,#quest){background:rgb(var(--nt)/.86)}html[data-look] #toast{background:rgb(var(--nt)/.9)}
+html[data-look] #grove .top #sky button:not(.here){color:#d8c7a0}html[data-look] :is(#cat li.no,#ach .no){opacity:.7}html[data-look=b] #goods #special s{opacity:.85}

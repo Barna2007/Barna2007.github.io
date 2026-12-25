@@ -904,7 +904,20 @@
     "A sárkány kincstára, belső nézetben": "The dragon’s treasury, seen from inside",
     "G: kincsbomba ({0} db)": "G: treasure bomb ({0})",
     "Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.": "The 3D picture cannot start here right now. Close other tabs, update the browser, or restart the device. Your save is safe.",
-    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Your payment is on its way. Everything opens by itself as soon as it arrives."
+    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Your payment is on its way. Everything opens by itself as soon as it arrives.",
+    "Kinézet": "Look",
+    "Eredeti": "Original",
+    "Kékes kőcsarnok, fáklyafény.": "Bluish stone hall, torchlight.",
+    "Aranyló mesekönyv": "Golden storybook",
+    "Mézszínű napfény, puha ecsetvonások.": "Honey-coloured sunlight, soft brushstrokes.",
+    "Akvarell és tus": "Watercolour and ink",
+    "Könnyed vízfesték, barna tollrajz.": "Light washes, brown pen lines.",
+    "Naplemente": "Sunset",
+    "Barackszín fény, levendula árnyék.": "Apricot light, lavender shadows.",
+    "Ezt választom": "Choose this one",
+    "Ez van most": "This is on now",
+    "A játék egy pillanatra újraindul, a haladásod megmarad.": "The game restarts for a moment. Your progress is kept.",
+    "Bezárás": "Close"
   },
   relics: {
     hetfo_korona: ["King Monday’s Crown","Nobody dared wake the king underneath it until Tuesday."],

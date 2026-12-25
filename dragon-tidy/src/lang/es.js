@@ -904,7 +904,20 @@
     "A sárkány kincstára, belső nézetben": "La cámara del tesoro del dragón, vista desde dentro",
     "G: kincsbomba ({0} db)": "G: bomba de tesoros ({0})",
     "Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.": "La imagen 3D no puede iniciarse ahora. Cierra otras pestañas, actualiza el navegador o reinicia el dispositivo. Tu partida se conserva.",
-    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Tu pago está en camino. En cuanto llegue, todo se abrirá solo."
+    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Tu pago está en camino. En cuanto llegue, todo se abrirá solo.",
+    "Kinézet": "Aspecto",
+    "Eredeti": "Original",
+    "Kékes kőcsarnok, fáklyafény.": "Sala de piedra azulada, luz de antorchas.",
+    "Aranyló mesekönyv": "Cuento dorado",
+    "Mézszínű napfény, puha ecsetvonások.": "Sol color miel, pinceladas suaves.",
+    "Akvarell és tus": "Acuarela y tinta",
+    "Könnyed vízfesték, barna tollrajz.": "Acuarela ligera, trazos de pluma marrón.",
+    "Naplemente": "Atardecer",
+    "Barackszín fény, levendula árnyék.": "Luz de albaricoque, sombras de lavanda.",
+    "Ezt választom": "Elijo este",
+    "Ez van most": "Es el actual",
+    "A játék egy pillanatra újraindul, a haladásod megmarad.": "El juego se reinicia un momento. Tu progreso se conserva.",
+    "Bezárás": "Cerrar"
   },
   relics: {
     hetfo_korona: ["Corona del Rey Lunes","Hasta el martes, nadie se atrevía a despertar al rey que había debajo."],

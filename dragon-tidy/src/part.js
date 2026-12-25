@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const KEY = 'sarkanyrend-v2', N = window.Native, OWN = ['stacks', 'total', 'placed', 'bag', 'time', 'won', 'pos', 'webs', 'job', 'chores', 'can'];
-  let d = null, news = {};
-  if (N) { try { const x = JSON.parse(N.load()); if (x && x.v) d = x; } catch (e) { } try { news = JSON.parse(N.status()); } catch (e) { } }
-  if (!d) try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v) d = x; } catch (e) { }
+  let d = null, news = {}, look = null; // look: after a new game the save holds nothing else
+  if (N) { try { const x = JSON.parse(N.load()); if (x && x.v) d = x; else if (x && x.look) look = x.look; } catch (e) { } try { news = JSON.parse(N.status()); } catch (e) { } }
+  if (!d) try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v) d = x; else if (x && x.look && !look) look = x.look; } catch (e) { }
   // what a put-away hall was worth, worked out from its save alone
   const worth = (d, n0) => { const L = P.relics(n0) || [], put = Array.isArray(d.placed) ? d.placed : [], left = [...(typeof d.stacks === 'string' ? d.stacks : '')].reduce((a, c) => a + (parseInt(c, 36) || 0), 0) + (Array.isArray(d.bag) ? d.bag : []).reduce((a, b) => a + b, 0), n = {};
     for (const r of L) if (!put.includes(r.id)) n[r.cat] = 1;
@@ -17,6 +17,8 @@
       if (back) for (const k of OWN) q[k] = back[k]; else Object.assign(q, { stacks: '', total: 0, placed: [], bag: [0, 0, 0], time: 0, won: false, pos: {}, webs: {}, job: {}, chores: {}, can: 0 });
       return q;
     } };
+  // how the world is painted: old = as it always was, a = storybook, b = watercolour and ink, c = sunset. Chosen in the settings.
+  { const ok = l => ['a', 'b', 'c'].includes(l) ? l : 'old', q = /[?&]look=(\w+)/.exec(location.search), h = document.documentElement; P.look = ok(d ? d.look : look); window.LOOK = q ? ok(q[1]) : P.look; if (LOOK === 'old') h.removeAttribute('data-look'); else h.dataset.look = LOOK; } // the panels take their colours from data-look (src/looks.css)
   if (d && d.part > 1) {
     if (P.full && P.has(d.part)) P.n = d.part;
     else { d = P.swap(d, d.part, 1, ...worth(d, d.part)); const j = JSON.stringify(d); if (N) N.save(j); try { localStorage.setItem(KEY, j); } catch (e) { } } // the purchase was taken back

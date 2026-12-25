@@ -7,7 +7,9 @@ const t = L.t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const P1 = PART.n === 1, P2 = PART.n === 2, P3 = PART.n === 3, P4 = PART.n > 3, REL = PART.relics(PART.n), LV = HALL.floors || null, PL = room => room.places; // the treasury, the glass garden, the star tower
 const CATS = HALL.cats;
 const METAL = ['arany', 'ezüst', 'réz'];
-const COIN_COLOR = [0xffbe3a, 0xe9f1f8, 0xe57a48];
+// The painted looks of the hall: GO storybook, AQ watercolour and ink, PT sunset; at most one of them is there, and only where that look exists.
+const GO = window.GOUACHE || null, AQ = window.Aqua || null, PT = window.Paint || null, PAINTED = !!(GO || AQ || PT);
+const COIN_COLOR = GO ? [0xffc02c, 0xd9d9cc, 0xd0592c] : AQ ? AQ.COINS : PT ? [0xffc233, 0xe9ebff, 0xec8350] : [0xffbe3a, 0xe9f1f8, 0xe57a48];
 const CAT_COLOR = ['#ffd24a', '#ff9d5c', '#8fd0ff', '#ff6f6f', '#d49bff', '#8dffae', '#ffb3d9', '#7ff0ff', '#e6ff7a', '#ffffff', '#ffc08a', '#b8ffd8'];
 const SHELF_Z = HALL.shelfZ || [], CHEST_X = HALL.chestX || [0, 0, 0], HALF_X = HALL.hx, HALF_Z = HALL.hz, NS = SHELF_Z.length, START_Z = HALL.startZ, kept = HALL.kept || (() => false);
 // The skill tree: three branches, learned from the bottom up. [id, name, cost, what it does]
@@ -160,7 +162,7 @@ function makeEnvironment() { // a small candlelit box, so that metal has somethi
   const t = g.fromScene(s, .03).texture; g.dispose(); return t;
 }
 scene.environment = makeEnvironment();
-const room = Room.build(scene, { lowPower: touch });
+const room = Room.build(scene, { lowPower: touch || PAINTED });
 const doneLamp = new Array(CATS.length).fill(false);
 
 // ---------- coins: one stack per floor cell, always taken from the top ----------
@@ -221,7 +223,7 @@ function coinShape(seg, pts) {
 const RIM = [[0, .01], [.118, .01], [.13, .026], [.158, .026], [.165, .018], [.165, -.02], [.158, -.026], [0, -.024]];
 const coinGeo = coinShape(touch ? 10 : 20, touch ? [[0, .01], [.118, .01], [.13, .026], [.165, .022], [.165, -.024], [0, -.024]] : RIM);
 const coinMid = coinShape(touch ? 8 : 12, [[0, .012], [.12, .012], [.13, .025], [.165, .022], [.165, -.024], [0, -.024]]);
-const coinArt = (() => { // a flame inside a ring of beads, drawn as a height map and turned into relief
+const coinArt = AQ ? (() => { const x = new THREE.CanvasTexture(AQ.coin()); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return { map: x, normalMap: null }; })() : (() => { // a flame inside a ring of beads, drawn as a height map and turned into relief
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   g.fillStyle = '#777'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2);
   g.strokeStyle = '#bbb'; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 92, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 64, 0, 7); g.lineWidth = 3; g.stroke();
@@ -236,16 +238,18 @@ const coinArt = (() => { // a flame inside a ring of beads, drawn as a height ma
     const v = 185 + (H(x, y) - 119) * .5 - Math.hypot(dx, dy) * 26 + Math.random() * 10; col.data[k] = col.data[k + 1] = col.data[k + 2] = v; col.data[k + 3] = 255;
   }
   const tex = (d, srgb) => { const q = document.createElement('canvas'); q.width = q.height = N; q.getContext('2d').putImageData(d, 0, 0); const x = new THREE.CanvasTexture(q); if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; };
-  return { map: tex(col, true), normalMap: tex(nor) };
+  const map = tex(col, true); if (GO) map.image = GO.coin();
+  return { map, normalMap: tex(nor) };
 })();
-const coinMat = new THREE.MeshStandardMaterial({ map: coinArt.map, normalMap: coinArt.normalMap, metalness: .88, roughness: .27, envMapIntensity: 1.75, side: THREE.DoubleSide }); coinMat.userData.solid = true;
+const coinMat = new THREE.MeshStandardMaterial({ map: coinArt.map, normalMap: coinArt.normalMap, metalness: .88, roughness: .27, envMapIntensity: 1.75, side: THREE.DoubleSide }); coinMat.userData.solid = true; coinMat.userData.coin = !!(GO || AQ);
+if (PT) { coinMat.map = new THREE.CanvasTexture(PT.coin()); coinMat.map.colorSpace = THREE.SRGBColorSpace; coinMat.map.anisotropy = 4; coinMat.color.setScalar(1.25); if (touch) coinMat.normalMap = null; coinMat.roughness = .45; coinMat.envMapIntensity = 1.2; }
 const isLucky = id => id % 151 === 75; // green lucky coins pay extra
 const O = new THREE.Object3D(), tint = new THREE.Color();
 const mats = new Float32Array(TOTAL * 16), cols = new Float32Array(TOTAL * 3);
 coins.forEach((c, i) => {
   const a = c.flat ? .08 : .55;
   O.position.set(c.x, c.y, c.z); O.rotation.set((rnd() - .5) * a, rnd() * 6.28, (rnd() - .5) * a); O.updateMatrix();
-  O.matrix.toArray(mats, i * 16); tint.set(isLucky(i) ? 0x2effc4 : COIN_COLOR[c.type]).multiplyScalar(.85 + rnd() * .25).toArray(cols, i * 3);
+  O.matrix.toArray(mats, i * 16); tint.set(isLucky(i) ? AQ ? AQ.LUCKY : 0x2effc4 : COIN_COLOR[c.type]).multiplyScalar(.85 + rnd() * .25).toArray(cols, i * 3);
 });
 const coinFar = coinShape(7, [[0, .024], [.165, .024], [.165, -.024], [0, -.024]]);
 const liteCoins = [Lite.coin(P1 ? 6 : 5), Lite.coin(8), Lite.coin(10), Lite.coin(16), Lite.coin(4)]; // round up close, plain in the distance
@@ -263,13 +267,21 @@ for (let j = 0; j < NZ; j += CH) for (let i = 0; i < NX; i += CH) {
 const chunkOf = (i, j) => Math.floor(j / CH) * CW + Math.floor(i / CH);
 function touchCell(c) { const i = c % NX, j = (c - i) / NX; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (i + a >= 0 && i + a < NX && j + b >= 0 && j + b < NZ) dirty.add(chunkOf(i + a, j + b)); }
 const len = c => stacks[c] ? stacks[c].length : 0;
+// What lies under other coins or beside a higher heap sinks into a coloured shade: C[o…] is the colour of coin q in a stack of h in cell c.
+function sink(C, o, c, h, q) {
+  const nb = (len(c - 1) + len(c + 1) + len(c - NX) + len(c + NX)) / 4; let r, g, b;
+  if (GO) { const k = 1 / (1 + .2 * (h - 1 - q) + .26 * Math.max(0, nb - q - 1)) * (nb > 1 ? .8 + .2 * Math.min(1, q / 7) : 1); r = k ** .5; g = k ** .85; b = k ** 1.15; }
+  else if (AQ) { const deep = (h * 2 + nb * 4 + len(c - NX - 1) + len(c - NX + 1) + len(c + NX - 1) + len(c + NX + 1)) / 10, k = Math.min(1, Math.max(0, deep - q - 1) / 6); r = 1 - .38 * k; g = 1 - .56 * k; b = 1 - .5 * k; }
+  else { const f = 1 / (1 + .3 * (Math.max(0, h - 1 - q) * .9 + Math.max(0, nb - q - .5) * .55)); r = f ** .8; g = f ** 1.25; b = f ** .95; }
+  C[o] *= r; C[o + 1] *= g; C[o + 2] *= b;
+}
 function redrawChunks() {
   for (const k of dirty) {
     const { m, cells } = chunks[k], M = m.instanceMatrix.array, C = m.instanceColor.array; let n = 0;
     for (const c of cells) {
       const s = stacks[c]; if (!s.length) continue;
       const from = Math.max(0, Math.min(s.length - 2, Math.min(len(c - 1), len(c + 1), len(c - NX), len(c + NX)) - 1));
-      for (let q = from; q < s.length; q++, n++) { const id = s[q]; for (let e = 0; e < 16; e++) M[n * 16 + e] = mats[id * 16 + e]; C[n * 3] = cols[id * 3]; C[n * 3 + 1] = cols[id * 3 + 1]; C[n * 3 + 2] = cols[id * 3 + 2]; }
+      for (let q = from; q < s.length; q++, n++) { const id = s[q]; for (let e = 0; e < 16; e++) M[n * 16 + e] = mats[id * 16 + e]; C[n * 3] = cols[id * 3]; C[n * 3 + 1] = cols[id * 3 + 1]; C[n * 3 + 2] = cols[id * 3 + 2]; if (PAINTED) sink(C, n * 3, c, s.length, q); }
     }
     m.count = n; m.visible = n > 0; for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, n) * w); a.needsUpdate = true; } // send only what is in use
   }
@@ -278,19 +290,41 @@ function redrawChunks() {
 
 // Soft contact shadows on the floor, one texel per cell, around every pile and relic.
 const shadeData = new Uint8Array(NX * NZ * 4), shadeTex = new THREE.DataTexture(shadeData, NX, NZ);
+{ const c = GO ? [6, 10, 3] : AQ ? [34, 13, 10] : PT ? [12, 4, 46] : [0, 0, 0]; for (let i = 0; i < shadeData.length; i += 4) for (let e = 0; e < 3; e++) shadeData[i + e] = c[e]; } // a painted shadow has a colour
 shadeTex.magFilter = shadeTex.minFilter = THREE.LinearFilter;
 {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL).rotateX(-Math.PI / 2).scale(1, 1, 1), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.position.y = .014; m.renderOrder = 1; if (!LV) scene.add(m);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false, polygonOffset: !AQ && !PT, polygonOffsetFactor: GO ? -1 : -2, polygonOffsetUnits: GO ? -3 : 0, toneMapped: !AQ }));
+  m.position.y = PT ? .016 : .014; m.renderOrder = 1; if (!LV) scene.add(m);
+}
+// Painted looks: besides the wide soft shade a small dark one right under each loose coin, the rim of a pile and every relic on the ground. One draw call.
+const SPOTS = 1800, spots = PAINTED ? AQ ? AQ.blobs(THREE, SPOTS) : (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = GO ? g.createRadialGradient(32, 32, 0, 32, 32, 32) : g.createRadialGradient(32, 32, 4, 32, 32, 31);
+  (GO ? [[0, .85], [.5, .8], [.68, .5], [.85, .14], [1, 0]] : [[0, .92], [.52, .74], [1, 0]]).forEach(q => r.addColorStop(q[0], `rgba(255,255,255,${q[1]})`)); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: !PT, polygonOffset: !!GO, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), SPOTS);
+  if (GO) m.material.color.setRGB(.022, .03, .01); else { m.material.color.set(P1 ? 0x1c0e44 : 0x3a2a63); m.material.opacity = P1 ? 1 : .62; } m.frustumCulled = false; m.renderOrder = GO ? 1.5 : 4; return m;
+})() : null;
+if (spots) { spots.count = 0; scene.add(spots); }
+function redrawSpots() {
+  const M = spots.instanceMatrix.array, side = c => Math.min(len(c - 1), len(c + 1), len(c - NX), len(c + NX)); let n = 0;
+  const put = (x, y, z, a, b) => { if (n >= SPOTS) return; M.fill(0, n * 16, n * 16 + 16); M[n * 16] = a; M[n * 16 + 5] = 1; M[n * 16 + 10] = b; M[n * 16 + 12] = x; M[n * 16 + 13] = y + .018; M[n * 16 + 14] = z; M[n * 16 + 15] = 1; n++; };
+  for (const q of relics) if (q.where === 'floor' && q.pos.y - (LV ? q.base || 0 : 0) < .25) { const y = LV ? q.base || 0 : 0; GO ? put(q.pos.x + .1, y, q.pos.z - .02, 1.05, .8) : AQ ? put(q.pos.x + .1, y, q.pos.z + .03, 1.15, .95) : put(q.pos.x + .11, y, q.pos.z - .05, 1.12, .95); }
+  for (let c = NX; c < stacks.length - NX; c++) { const l = stacks[c].length; if (!l) continue; const q = coins[stacks[c][0]], y = LV ? base[c] : 0;
+    if (GO) { if (side(c) < 1) put(q.x + .05, y, q.z - .01, .56, .46); }
+    else if (AQ) { if (l < 3 || side(c) === 0) { const h = Math.min(l, 5) * .035; put(q.x + .05 + h, y, q.z + .02 + h * .3, .52 + h * 2, .48); } }
+    else if (l < 4 && len(c - 1) + len(c + 1) + len(c - NX) + len(c + NX) < 12) put(q.x + .07, y, q.z - .03, .73, .62); }
+  spots.count = n; spots.instanceMatrix.clearUpdateRanges(); spots.instanceMatrix.addUpdateRange(0, Math.max(1, n) * 16); spots.instanceMatrix.needsUpdate = true;
 }
 function redrawShade() {
-  if (LV) return;
+  if (spots) redrawSpots(); if (LV) return;
   const near = new Float32Array(NX * NZ);
-  for (let c = 0; c < near.length; c++) near[c] = Math.min(4, stacks[c].length);
+  for (let c = 0; c < near.length; c++) near[c] = GO ? stacks[c].length && 1.6 + Math.min(4, stacks[c].length) * .6 : Math.min(4, stacks[c].length);
   for (const q of relics) if (q.where === 'floor' && q.pos.y < .2) { const c = cellAt(q.pos.x, q.pos.z); if (c >= 0) near[c] = 4; }
   for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
-    let v = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) v += near[(j + b) * NX + i + a];
-    shadeData[((NZ - 1 - j) * NX + i) * 4 + 3] = Math.min(170, v * 9); // image rows run the other way
+    const c = j * NX + i; let v = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) v += near[(j + b) * NX + i + a];
+    if (GO) v = (v + (i > 1 ? .5 * (near[c - 1] + near[c] + near[c - 2]) + near[c] * 4 : 0)) * 10; // longer on the side away from the sun
+    else if (AQ) { let far = 0; for (let k = 1; k < 8 && i - k >= 0; k++) far = Math.max(far, Math.min(1, (stacks[c - k].length * STEP - k * CELL * .42) * 2.5) * (1 - k / 9)); v = (v + far * 9) * 8 + (near[c] ? 104 : 0); } // the piles throw a long shadow
+    else v *= 9;
+    shadeData[((NZ - 1 - j) * NX + i) * 4 + 3] = Math.min(GO || AQ ? 178 : 170, v); // image rows run the other way
   }
   shadeTex.needsUpdate = true;
 }
@@ -329,7 +363,7 @@ const relics = REL.map((data, n) => {
 
 // ---------- state and saving ----------
 const S = { bag: [0, 0, 0], given: [0, 0, 0], time: 0, won: false, held: [], left: TOTAL,
-  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {}, chores: {}, can: 0, decor: {}, tea: 0, magnet: 0, cheese: 0, deal: {}, best: 1, bubbles: 0 };
+  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {}, chores: {}, can: 0, decor: {}, tea: 0, magnet: 0, cheese: 0, deal: {}, best: 1, bubbles: 0, look: PART.look };
 const skyOpen = () => PART.full && S.skills.filter(id => !SKILL[id].sky).length >= 8; // the tree above the clouds
 const CHORE = HALL.chore || (P2 ? { src: 'Szökőkút', fill: 'Megtöltöm a kannát ({0}/{1})', full: 'Tele a kanna: {0} virágra elég.', name: 'Szomjas virág', verb: 'Meglocsolom', none: 'Üres a kanna', noneToast: 'Üres a kanna. Merítsd meg a szökőkútnál!', done: 'Kivirágzott! {0}/{1}', all: 'Az egész kert virágzik.', tag: 'Kanna: {0}', a: 'Merít', b: 'Locsol' }
   : { src: 'Nagy távcső', fill: 'Csillagport gyűjtök ({0}/{1})', full: 'Csillagpor a zsebedben: {0} csillagra elég.', name: 'Alvó csillag', verb: 'Meggyújtom', none: 'Nincs csillagporod', noneToast: 'Elfogyott a csillagpor. A nagy távcsőnél találsz.', done: 'Ragyog! {0}/{1}', all: 'Minden csillag ég.', tag: 'Csillagpor: {0}', a: 'Merít', b: 'Gyújt' });
@@ -363,7 +397,7 @@ const level = () => { let n = 1; while (xp() >= xpFor(n + 1)) n++; return n; };
 const points = () => Math.max(0, level() - 1 + shelfCount() + shelvesElsewhere + S.extra - S.skills.reduce((a, id) => a + SKILL[id].cost, 0));
 const typeTotal = [0, 0, 0]; coins.forEach(c => typeTotal[c.type]++);
 
-const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles'];
+const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles', 'look'];
 const DIGIT = Array.from({ length: 36 }, (_, i) => i.toString(36)); // no pile is higher than 35 coins
 const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => DIGIT[s.length]).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
   total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]);
@@ -1070,7 +1104,7 @@ function openPanel(win) {
   }));
   $('ach').replaceChildren(...ACH.map(([id, name, how]) => { const d = el2(S.ach[id] ? '' : 'no'); d.append(Object.assign(document.createElement('b'), { textContent: t(name) }), Object.assign(document.createElement('span'), { textContent: t(how) })); return d; }));
   put('achn', t('Mérföldkövek: {0}/{1}', Object.keys(S.ach).length, ACH.length));
-  put('fps', `${Math.round(fps)} FPS, ${renderer.domElement.width} × ${renderer.domElement.height}`);
+  put('tolooks', t(UI.lookName())); put('fps', `${Math.round(fps)} FPS, ${renderer.domElement.width} × ${renderer.domElement.height}`);
   { const to = ALLHALLS.filter(n => n !== PART.n && hallOpen(n)); // the other halls
     $('tomap').hidden = !to.length; $('tomap').onclick = openMap; }
   $('panel').hidden = false; $('panel').scrollTop = 0; $('hud').hidden = true; $('resume').focus({ preventScroll: true }); save();
@@ -1107,7 +1141,7 @@ $('bP').onclick = $('tP').onclick = () => openPanel(false);
 $('fresh').onclick = $('reset').onclick = e => {
   if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = Date.now(); e.target.textContent = t('Biztos? Minden elvész'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
   if (Date.now() - e.target.dataset.sure < 700) return; // a double tap is not a decision
-  resetting = true; if (N) N.save('{}'); try { localStorage.setItem(KEY, '{}'); localStorage.removeItem(OLD); } catch (x) { }
+  const none = JSON.stringify({ look: S.look }); resetting = true; if (N) N.save(none); try { localStorage.setItem(KEY, none); localStorage.removeItem(OLD); } catch (x) { }
   window.claude?.hot?.snapshot?.(() => null); location.reload();
 };
 // The next round: Morgó sneezes, and everything lies about again. What has been learned and bought stays.
@@ -1156,7 +1190,7 @@ window.gameNative = (what, v) => { // news from the Android side
 $('adpriv').hidden = !shopNews.privacy; $('adpriv').onclick = () => N.privacyOptions();
 // The phone's Back: close what is open, then pause, then leave. Returns true when the game handled it.
 window.gameBack = () => {
-  if (mode === 'fly') return true; if (window.WorldMap && WorldMap.isOpen) { WorldMap.close(); return true; }
+  if (mode === 'fly') return true; if (mode === 'looks') { UI.closeLooks(); return true; } if (window.WorldMap && WorldMap.isOpen) { WorldMap.close(); return true; }
   if (window.Layout && Layout.close(false)) return true;
   if (mode === 'talk' || mode === 'shop' || mode === 'tree') { UI.back(); return true; }
   if (mode === 'play') { openPanel(false); return true; }
@@ -1231,7 +1265,7 @@ let quality = 1, slow = 0, baseFov = 70;
 FX.init(renderer, scene, camera, { touch });
 let gfxByHand = false;
 // On phones 0 and 1 use the light materials (lite.js); on a computer only 0 does.
-let gfx = -1; const liteAt = q => touch ? q < 2 : q < 1;
+let gfx = -1; const liteAt = q => PAINTED || (touch ? q < 2 : q < 1); // the painted looks are made for the light rendering, everywhere
 function setGfx(q, byHand) {
   const lite = liteAt(q); if (!lite && !touch) q = Math.max(1, FX.setQuality(q)); FX.setQuality(lite ? 0 : touch ? 1 : q);
   if (gfx < 0 || lite !== Lite.on) {
@@ -1241,6 +1275,12 @@ function setGfx(q, byHand) {
   }
   gfx = q; quality = 1; slow = -120; $('gfx').value = q; resize();
   if (byHand) { gfxByHand = true; try { localStorage.setItem('sarkanyrend-gfx2', q); } catch (e) { } }
+}
+// The look of the world is woven into every picture and shader, so choosing another one opens the game anew, at the same place.
+function setLook(l, menu) { // menu: chosen on the start menu, and that is where it ends
+  if (!['old', 'a', 'b', 'c'].includes(l) || leaving || l === window.LOOK) return; leaving = true; mode = 'fly'; letGo(); landAll(); S.look = l; save();
+  const p = footing(), y = ride ? HALL.ground(p.x, p.z, p.y) : floorHere, spot = JSON.stringify({ n: PART.n, at: [p.x, y === null ? p.y : y, p.z, yaw, pitch] }); $('fade').classList.add('on'); Sfx.ability();
+  setTimeout(() => { try { if (!menu) sessionStorage.setItem('sarkanyrend-door', '1'); sessionStorage.setItem('sarkanyrend-spot', spot); } catch (e) { } location.reload(); }, 520);
 }
 $('gfx').onchange = e => setGfx(+e.target.value, true);
 function resize() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, touch ? [1, 1.7, 1.5][Math.max(0, gfx)] : gfx ? 1.75 : 1.25) * quality); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = baseFov = innerWidth < innerHeight ? 82 : 70; camera.updateProjectionMatrix(); FX.resize(innerWidth, innerHeight, renderer.getPixelRatio()); }
@@ -1307,7 +1347,7 @@ function step(dt) {
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
     lodIn = .25; const c = camera.position, sharp = touch ? 6 : 9;
     for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > 15 ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
-    if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? 1 : .25; redrawShade(); }
+    if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? PAINTED ? .5 : 1 : .25; redrawShade(); }
     if (Lite.on && (liteIn -= .25) < 0) { liteIn = 1; Lite.apply(); }
     for (const q of relics) if (q.where !== 'hand') q.outer.visible = q.move || q.outer.position.distanceTo(c) < (touch ? 14 : 25);
   }
@@ -1327,7 +1367,7 @@ function frame(now) {
   if (raw < .5) fps += (1 / Math.max(raw, .004) - fps) * .02;
   if (mode !== 'pause' && mode !== 'fly') { // the balloon draws its own departure
     try { step(dt); } catch (e) { setTimeout(() => { throw e; }); } // one bad moment must not stop the picture for good
-    if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
+    if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map' || mode === 'looks')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
     Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(dt);
     if (raw > .0215 && raw < .5) { if (++slow > 45) { slow = 0; if (gfx > 0 && !gfxByHand) setGfx(gfx - 1); else if (quality > .65) { quality -= .12; resize(); } } } else slow += slow > 0 ? -1 : slow < 0 ? 1 : 0;
   }
@@ -1336,7 +1376,8 @@ function frame(now) {
 let booted = null, arrived = false; try { arrived = !!sessionStorage.getItem('sarkanyrend-door'); sessionStorage.removeItem('sarkanyrend-door'); } catch (e) { }
 function menuText() {
   const s = booted; if (!s) return;
-  { const l = ALLHALLS.filter(hallOpen); $('halls').hidden = l.length < 2; const b = document.createElement('button'); b.className = 'q'; b.innerHTML = window.ICONS && ICONS.map || ''; b.append(t('Hová utazzunk?')); b.onclick = () => { Sfx.init(); openMap(); }; $('halls').replaceChildren(b); }
+  { const l = ALLHALLS.filter(hallOpen); const b = (ic, s, f) => { const e = document.createElement('button'); e.className = 'q'; e.innerHTML = window.ICONS && ICONS[ic] || ''; e.append(t(s)); e.onclick = () => { Sfx.init(); f(); }; return e; };
+    $('halls').hidden = false; $('halls').replaceChildren(...(l.length > 1 ? [b('map', 'Hová utazzunk?', openMap)] : []), b('look', 'Kinézet', UI.openLooks)); }
   $('mtitle').textContent = t(P1 ? 'Sárkányrend' : HALL.name); $('mtext').textContent = t(P4 ? TALE ? TALE.menu : PLACES[PART.n] : P3 ? 'A felhők fölött, a világ tetején áll Morgó csillagvizsgálója. Háromszáz éve minden csillagnak nevet akart adni, aztán elaludt az elsőnél. Azóta a csillagok is alszanak.' : P2 ? 'Morgó ajtaja mögött háromszáz éve süt a nap, és senki nem söpört. Pálmák, szökőkút, és amerre nézel, kincs. Ez a terem kétszer akkora, mint az előző. A söprű is.' : $('mtext').dataset.t);
   if (arrived) { put('play', t('Belépek')); $('fresh').hidden = true; put('load', t('{0} érme és {1} ereklye van a helyén.', $('pc').textContent, $('pr').textContent)); return; }
   put('play', t(s.saved ? 'Folytatom' : 'Kezdjük a rendrakást')); $('fresh').hidden = !s.saved;
@@ -1358,6 +1399,8 @@ function boot(data) {
   booted = { saved: !!(d && S.time > 1), moved }; menuText();
   if (N && N.showAd) try { const now = JSON.parse(N.status()); for (const k of ['ads', 'privacy', 'price']) shopNews[k] = now[k]; $('adpriv').hidden = !now.privacy; if (!!now.supporter !== PART.full) gameNative('supporter', !!now.supporter); } catch (e) { }
   if (arrived && P1 && S.won) { room.gate.open(true, true); player.set(0, room.stepAt(0, -8), -8); yaw = Math.PI; } // back through the open door
+  { let s = null; try { s = JSON.parse(sessionStorage.getItem('sarkanyrend-spot')); sessionStorage.removeItem('sarkanyrend-spot'); } catch (e) { } // where the player stood when another look was chosen
+    if (s && s.n === PART.n && Array.isArray(s.at) && s.at.length === 5 && s.at.every(Number.isFinite)) { const [x, y, z] = s.at; if (LV) { player.set(x, y, z); feet = floorHere = y; } else player.set(x, smoothHeight(x, z) + room.stepAt(x, z), z); yaw = s.at[3]; pitch = s.at[4]; } }
   $('play').disabled = false; window.claude?.hot?.snapshot?.(snapshot);
   if (!window.TEST) requestAnimationFrame(frame);
 }
@@ -1365,7 +1408,7 @@ const nearCoinAt = (x, z) => { const y = level0(); for (let a = -3; a <= 3; a++)
 window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL, step, act, pick, place, deliver, takeCoins, summon, useVision, snapshot, setup, coins,
   get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { letGo(); if (document.pointerLockElement) document.exitPointerLock(); } },
   PART: PART.n, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo' && PLACE) return { x: HALL.stall[0], y: HALL.stall[1] + 1.7, z: HALL.stall[2] }; if (who === 'bogyo') return { x: HALL.stallX, y: 1.7, z: HALF_Z - 1.1 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },
-  setFeet(v) { feet = floorHere = v; vy = air = 0; }, bubbles, pet, nearestRelic, CATS, TREE, TREE2, skyOpen, SKILL, power, catchBubble, coinRain, dragonFire, openMap, CHORE, SHOP, ACH, drop, rate, grab, xp, chores, decor, DECOR, tended, refill, tend, board, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, goldSlide, hop, dragonPuff, useNow, recharging, special, effect, hands, pace, setTune, setVol, vol, get tune() { return tune; }, get slide() { return slide; }, get ride() { return ride; }, startRide, base, blocked, get feet() { return feet; }, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
+  setLook, setFeet(v) { feet = floorHere = v; vy = air = 0; }, bubbles, pet, nearestRelic, CATS, TREE, TREE2, skyOpen, SKILL, power, catchBubble, coinRain, dragonFire, openMap, CHORE, SHOP, ACH, drop, rate, grab, xp, chores, decor, DECOR, tended, refill, tend, board, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, goldSlide, hop, dragonPuff, useNow, recharging, special, effect, hands, pace, setTune, setVol, vol, get tune() { return tune; }, get slide() { return slide; }, get ride() { return ride; }, startRide, base, blocked, get feet() { return feet; }, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
   get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };
 window.Game.boot = () => { if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data); };
 })();

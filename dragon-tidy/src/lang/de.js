@@ -904,7 +904,20 @@
     "A sárkány kincstára, belső nézetben": "Die Schatzkammer des Drachen von innen",
     "G: kincsbomba ({0} db)": "G: Schatzbombe ({0})",
     "Itt most nem indul el a 3D-s kép. Zárd be a többi lapot, frissítsd a böngészőt, vagy indítsd újra a készüléket. A mentésed megmarad.": "Das 3D-Bild startet hier gerade nicht. Schließe andere Tabs, aktualisiere den Browser oder starte das Gerät neu. Dein Spielstand bleibt erhalten.",
-    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Deine Zahlung ist unterwegs. Sobald sie ankommt, öffnet sich alles von selbst."
+    "A fizetés folyamatban van. Amint megérkezik, minden magától megnyílik.": "Deine Zahlung ist unterwegs. Sobald sie ankommt, öffnet sich alles von selbst.",
+    "Kinézet": "Aussehen",
+    "Eredeti": "Original",
+    "Kékes kőcsarnok, fáklyafény.": "Bläuliche Steinhalle, Fackelschein.",
+    "Aranyló mesekönyv": "Goldenes Märchenbuch",
+    "Mézszínű napfény, puha ecsetvonások.": "Honigfarbenes Sonnenlicht, weiche Pinselstriche.",
+    "Akvarell és tus": "Aquarell und Tusche",
+    "Könnyed vízfesték, barna tollrajz.": "Zarte Wasserfarben, braune Federstriche.",
+    "Naplemente": "Sonnenuntergang",
+    "Barackszín fény, levendula árnyék.": "Aprikosenfarbenes Licht, Schatten in Lavendel.",
+    "Ezt választom": "Das nehme ich",
+    "Ez van most": "Ist gerade aktiv",
+    "A játék egy pillanatra újraindul, a haladásod megmarad.": "Das Spiel startet kurz neu. Dein Fortschritt bleibt erhalten.",
+    "Bezárás": "Schließen"
   },
   relics: {
     hetfo_korona: ["Krone des Montagskönigs","Bis Dienstag traute sich niemand, den König darunter zu wecken."],

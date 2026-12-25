@@ -201,9 +201,9 @@ function growTree2D(g) {
       const on = has(b, i), a = chain[i], c = chain[i + 1], prev = i ? chain[i - 1] : { x: a.x, y: a.y + 70 }, next = chain[i + 2] || { x: c.x, y: c.y - 60 };
       const c1 = i ? { x: a.x + (c.x - prev.x) / 6, y: a.y + (c.y - prev.y) / 6 } : { x: a.x, y: a.y - (g.side ? 26 : 40) }, c2 = i || b === 1 ? { x: c.x - (next.x - a.x) / 6, y: c.y - (next.y - a.y) / 6 } : { x: c.x - (next.x - c.x) * .5, y: c.y + g.row * .45 };
       const d = `M${f(a.x)} ${f(a.y)}C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(c.x)} ${f(c.y)}`, k = [26, 22, 18.5, 15.5, 13, 11, 9, 7.5, 6][i];
-      back += `<g fill="${on ? '#247a68' : '#12383a'}" opacity="${on ? .62 : .75}">` + [0, 1, 2, 3, 4].map(q => `<circle cx="${f(c.x + (rnd() - .5) * r * 3.200)}" cy="${f(c.y + (rnd() - .4) * r * 2)}" r="${f(r * (.9 + rnd() * .55))}"/>`).join('') + '</g>';
+      back += `<g fill="${on ? 'var(--lf1,#247a68)' : 'var(--lf0,#12383a)'}" opacity="${on ? .62 : .75}">` + [0, 1, 2, 3, 4].map(q => `<circle cx="${f(c.x + (rnd() - .5) * r * 3.200)}" cy="${f(c.y + (rnd() - .4) * r * 2)}" r="${f(r * (.9 + rnd() * .55))}"/>`).join('') + '</g>';
       bark += `<path d="${d}" stroke="#2b1420" stroke-width="${k + 6}"/>`; core += `<path d="${d}" stroke="${on ? '#a8663a' : '#64402b'}" stroke-width="${k}"/><path d="${d}" stroke="${on ? '#d09a63' : '#7d5237'}" stroke-width="${k * .22}" transform="translate(${f(-k * .22)} 0)"/>`;
-      if (on) light += `<path d="${d}" stroke="#7dffe0" stroke-width="${k + 14}" opacity=".16"/><path d="${d}" stroke="#7dffe0" stroke-width="${f(Math.max(3, k * .32))}"/><path d="${d}" stroke="#fff" stroke-width="1.4"/>`;
+      if (on) light += `<path d="${d}" stroke="var(--glow)" stroke-width="${k + 14}" opacity=".16"/><path d="${d}" stroke="var(--glow)" stroke-width="${f(Math.max(3, k * .32))}"/><path d="${d}" stroke="#fff" stroke-width="1.4"/>`;
       else if (can(G.SKILL[T()[b][1][i][0]])) light += `<path d="${d}" stroke="#ffc64a" stroke-width="3" stroke-dasharray="1 11"/>`;
       for (const [q, s] of [[.3, 1], [.45, -1], [.6, 1], [.74, -1]]) {
         const m = 1 - q, x = m * m * m * a.x + 3 * m * m * q * c1.x + 3 * m * q * q * c2.x + q * q * q * c.x, y = m * m * m * a.y + 3 * m * m * q * c1.y + 3 * m * q * q * c2.y + q * q * q * c.y;
@@ -275,7 +275,7 @@ addEventListener('keydown', e => {
     if (speaking) { if (!e.repeat && /^(Space|Enter|KeyE|Digit)/.test(e.code)) { e.preventDefault(); options(); } return; }
     const n = /^(Digit|Numpad)([1-9])$/.exec(e.code), bs = [...$('opts').children]; if (n && bs[n[2] - 1]) { e.preventDefault(); bs[n[2] - 1].click(); return; }
     const d = /ArrowDown|KeyS/.test(e.code) ? 1 : /ArrowUp|KeyW/.test(e.code) ? -1 : 0; if (d && bs.length) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + d + bs.length) % bs.length].focus(); }
-  } else if (G.mode === 'deal') { if (e.code === 'Escape') closeDeal(); }
+  } else if (G.mode === 'deal') { if (e.code === 'Escape') closeDeal(); } else if (G.mode === 'looks') { if (e.code === 'Escape' && !e.repeat) closeLooks(); }
   else if (G.mode === 'tree' && e.code.startsWith('Arrow')) walkTree(e);
   else if ((G.mode === 'shop' || G.mode === 'tree') && !e.repeat && (e.code === 'Escape' || (e.code === 'KeyT' && G.mode === 'tree' && performance.now() - opened > 200))) back();
 });
@@ -290,6 +290,20 @@ function openDeal() {
 }
 function closeDeal() { $('deal').hidden = true; $('hud').hidden = false; G.mode = 'play'; G.lock(); }
 function dealDone() { if (G.mode === 'deal') { closeDeal(); setTimeout(G.knock, 400); } }
-window.UI = { gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
+// ---------- how the world is painted ----------
+const LOOKS = [['old', 'Eredeti', 'Kékes kőcsarnok, fáklyafény.'], ['a', 'Aranyló mesekönyv', 'Mézszínű napfény, puha ecsetvonások.'], ['b', 'Akvarell és tus', 'Könnyed vízfesték, barna tollrajz.'], ['c', 'Naplemente', 'Barackszín fény, levendula árnyék.']];
+let looksFrom = '', looksAt = 0, wish = 'old';
+const lookName = () => LOOKS.find(l => l[0] === LOOK)[1];
+function openLooks() { // from the start menu or the pause panel, and back to the same place there
+  if (G.mode !== 'menu' && G.mode !== 'pause') return; looksFrom = G.mode; looksAt = $('panel').scrollTop; G.mode = 'looks'; $('menu').hidden = $('panel').hidden = true; wish = LOOK;
+  $('lookl').replaceChildren(...LOOKS.map(([id, name, text]) => { const b = el('button'), i = el('img'); i.src = `img/look-${id}.jpg`; i.alt = ''; i.width = 480; i.height = 270; b.dataset.id = id; b.append(i, el('b', '', t(name)), el('span', '', t(text))); if (id === LOOK) { b.append(icon('check')); b.setAttribute('aria-label', `${t(name)}, ${t('Ez van most')}. ${t(text)}`); } b.onclick = () => { Sfx.uiTap(); wish = id; drawLooks(); }; return b; }));
+  $('looks').hidden = false; $('looks').scrollTop = 0; drawLooks(); if (!G.TOUCH) $('lookl').children[LOOKS.findIndex(l => l[0] === LOOK)].focus({ preventScroll: true });
+}
+function drawLooks() { for (const b of $('lookl').children) b.setAttribute('aria-pressed', b.dataset.id === wish); const now = wish === LOOK; $('lookgo').disabled = now; $('lookgo').textContent = t(now ? 'Ez van most' : 'Ezt választom'); }
+function closeLooks() {
+  if (G.mode !== 'looks') return; $('looks').hidden = true; G.mode = looksFrom; const pause = looksFrom === 'pause'; $(pause ? 'panel' : 'menu').hidden = false; if (pause) $('panel').scrollTop = looksAt; (pause ? $('tolooks') : $('halls').lastChild).focus({ preventScroll: true });
+}
+$('tolooks').onclick = () => { Sfx.uiTap(); openLooks(); }; $('lookx').onclick = () => { Sfx.uiTap(); closeLooks(); }; $('lookgo').onclick = () => G.setLook(wish, looksFrom === 'menu');
+window.UI = { openLooks, closeLooks, lookName, gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
 G.boot();
 })();
