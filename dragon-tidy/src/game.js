@@ -1156,7 +1156,7 @@ $('again').onclick = e => {
   window.claude?.hot?.snapshot?.(() => d); location.reload();
 };
 let resetting = false;
-$('buzzl').hidden = !N; $('iosmute').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || /^MacIntel/.test(navigator.platform) && navigator.maxTouchPoints > 1); $('about').hidden = !N;
+$('buzzl').hidden = !N; $('iosmute').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || /^MacIntel/.test(navigator.platform) && navigator.maxTouchPoints > 1); $('about').hidden = !N; if (N && N.version) try { $('ver').textContent = N.version() + (PCAPP ? ' · PC' : ''); } catch (e) { }
 try { $('buzz').checked = localStorage.getItem('sarkanyrend-buzz') !== '0'; } catch (e) { }
 $('buzz').onchange = e => { try { localStorage.setItem('sarkanyrend-buzz', e.target.checked ? '1' : '0'); } catch (x) { } buzz('click'); };
 // Gifts: at most five of each a day, by the phone's own calendar.
@@ -1186,6 +1186,7 @@ function supporterNow(on) {
 window.gameNative = (what, v) => { // news from the Android side
   if (what === 'reward') giveGift(v); else if (what === 'noreward') UI.gift(v, false); else if (what === 'nostore') UI.gift('support', false); else if (what === 'pending') UI.gift('support', null);
   else if (what === 'supporter') { supporterNow(v); PART.full = !!v; if (v) { UI.dealDone(); S.hat = 'stars'; room.dragon.setHat('stars'); UI.gift('support', true); } save(); }
+  else if (what === 'pc') { if (!!v !== PCAPP && !leaving) startAnew(!booted || mode === 'menu'); return; } // a mouse or a keyboard has turned up, or a finger
   else if (what === 'capture') { const was = locked; locked = !!v; if (was && !locked && mode === 'play') openPanel(false); if (locked && mode !== 'play') unlock(); return; }
   else shopNews[what] = v;
   $('adpriv').hidden = !shopNews.privacy; UI.redrawShop();
@@ -1239,6 +1240,7 @@ addEventListener('mouseup', () => { if (!touch) acting = false; });
 
 let lx = 0, ly = 0;
 $('c').addEventListener('pointerdown', e => {
+  if (PCAPP && mode === 'play' && e.pointerType !== 'mouse') { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; acting = pressed = true; return; } // a mouse that the system passes on as a finger
   if (!touch || mode !== 'play') return;
   $('c').setPointerCapture(e.pointerId);
   if (e.clientX < innerWidth * .45 && stick.id === null) { stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstChild.style.transform = ''; }
@@ -1252,7 +1254,7 @@ $('c').addEventListener('pointermove', e => {
   } else if (e.pointerId === lookId) { turn(e.clientX - lx, e.clientY - ly, .0062); lx = e.clientX; ly = e.clientY; }
 });
 const lift = e => {
-  if (tap && tap.id === e.pointerId) { if (mode === 'play' && e.type === 'pointerup' && performance.now() - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) tapped = [tap.x / innerWidth * 2 - 1, 1 - tap.y / innerHeight * 2]; tap = null; } if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').hidden = true; } if (e.pointerId === lookId) lookId = null; };
+  if (tap && tap.id === e.pointerId) { if (mode === 'play' && e.type === 'pointerup' && performance.now() - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 12) tapped = [tap.x / innerWidth * 2 - 1, 1 - tap.y / innerHeight * 2]; tap = null; } if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; $('stick').hidden = true; } if (e.pointerId === lookId) { lookId = null; if (PCAPP) acting = false; } };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('c').addEventListener(n, lift);
 if (touch) {
   document.body.classList.add('istouch'); $('touch').hidden = false;
@@ -1284,7 +1286,10 @@ function setGfx(q, byHand) {
 }
 // The look of the world is woven into every picture and shader, so choosing another one opens the game anew, at the same place.
 function setLook(l, menu) { // menu: chosen on the start menu, and that is where it ends
-  if (!['old', 'a', 'b', 'c'].includes(l) || leaving || l === window.LOOK) return; leaving = true; mode = 'fly'; letGo(); landAll(); S.look = l; save();
+  if (!['old', 'a', 'b', 'c'].includes(l) || leaving || l === window.LOOK) return; S.look = l; startAnew(menu);
+}
+function startAnew(menu) { // the page once more, at the same place
+  leaving = true; mode = 'fly'; letGo(); landAll(); save();
   const p = footing(), y = ride ? HALL.ground(p.x, p.z, p.y) : floorHere, spot = JSON.stringify({ n: PART.n, at: [p.x, y === null ? p.y : y, p.z, yaw, pitch] }); $('fade').classList.add('on'); Sfx.ability();
   setTimeout(() => { try { if (!menu) sessionStorage.setItem('sarkanyrend-door', '1'); sessionStorage.setItem('sarkanyrend-spot', spot); } catch (e) { } location.reload(); }, 520);
 }
