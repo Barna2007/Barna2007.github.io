@@ -520,7 +520,7 @@ function roomy(x, z, y) { // is there a way on from here?
 }
 function unstick() {
   if (roomy(player.x, player.z, floorHere)) return false;
-  for (const lift of [0, 5]) for (let r = .3; r < 5; r += .3) for (let k = 0; k < 16; k++) { const x = player.x + Math.sin(k * Math.PI / 8) * r, z = player.z + Math.cos(k * Math.PI / 8) * r, h = HALL.ground(x, z, floorHere + lift); if (h === null || !roomy(x, z, h)) continue;
+  for (const [lift, drop] of [[0, .75], [0, 99], [5, 99]]) for (let r = .3; r < 5; r += .3) for (let k = 0; k < 16; k++) { const x = player.x + Math.sin(k * Math.PI / 8) * r, z = player.z + Math.cos(k * Math.PI / 8) * r, h = HALL.ground(x, z, floorHere + lift); if (h === null || floorHere - h > drop || !roomy(x, z, h)) continue; // on the same storey, if there is room
     feet = h + smoothHeight(x, z, h); floorHere = h; player.set(x, feet, z); vel.set(0, 0, 0); return true; }
   return false;
 }
@@ -1140,7 +1140,7 @@ function offer(dt) {
   if (offerFor > 0) { if ((offerFor -= dt) <= 0) $('offer').hidden = true; return; }
   if (!shopNews.ads || !lean() || S.won || given() < 250 || (offerIn -= dt) > 0) return; offerIn = 240;
   const id = [[!S.dream, 'gift_dream'], [!own('bomb'), 'gift_bomb'], [!S.zest && (has('b2') || has('b4')), 'gift_spark'], [placedCount() > 12, 'gift_relic'], [true, 'gift_scales']].filter(([ok, id]) => ok && giftsLeft(id) > 0).map(q => q[1]); if (!id.length) return;
-  const i = SHOP.find(q => q.id === id[Math.floor(Math.random() * id.length)]); $('offer').innerHTML = ICONS[i.id] || ''; const s = document.createElement('span'); s.textContent = t('Ajándék vár: {0}', t(i.name)); $('offer').append(s); $('offer').hidden = false; offerFor = 22;
+  const one = id[Math.floor(Math.random() * id.length)], i = SHOP.find(q => q.id === one); if (!i) return; $('offer').innerHTML = ICONS[i.id] || ''; const s = document.createElement('span'); s.textContent = t('Ajándék vár: {0}', t(i.name)); $('offer').append(s); $('offer').hidden = false; offerFor = 22;
 }
 $('offer').onclick = () => { offerFor = 0; $('offer').hidden = true; if (mode === 'play') UI.openShop('gifts'); };
 function supporterNow(on) {

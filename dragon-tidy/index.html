@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Dragon Tidy</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="fonts/fonts.css?v=39f2d18c">
+<link rel="stylesheet" href="fonts/fonts.css?v=156b4f32">
 <script>
 (() => { // only in the browser version, before everything else
 const say = { en: ['A file of the game did not load. Check your connection.', 'Try again', 'This browser does not let the game save: your progress lasts only until this tab is closed.'], hu: ['A játék egyik fájlja nem töltődött be. Nézd meg az internetkapcsolatot.', 'Újra', 'Ez a böngésző nem engedi a mentést: az állásod csak a lap bezárásáig marad meg.'], de: ['Eine Datei des Spiels wurde nicht geladen. Prüfe deine Verbindung.', 'Noch einmal', 'Dieser Browser erlaubt kein Speichern: Dein Spielstand bleibt nur, bis dieser Tab geschlossen wird.'], es: ['Un archivo del juego no se ha cargado. Comprueba tu conexión.', 'Reintentar', 'Este navegador no deja guardar: tu partida solo dura hasta que cierres esta pestaña.'] };
@@ -99,7 +99,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-
 #stick{position:absolute;width:110px;height:110px;margin:-55px;border-radius:50%;border:2px solid #fff1d277;background:#0e2b2a55}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff1d2aa}
 @media(max-height:480px){#menu{align-items:flex-start;padding-top:12px;padding-bottom:12px}#menu h1{font-size:44px}#menu p{font-size:15px;margin:6px 0 12px;max-width:29rem;text-shadow:0 1px 4px #000}#menu .lang{margin-top:10px}#load{margin-top:6px}#halls{margin-top:10px}#toast{top:12px;width:min(44vw,calc(100vw - 480px));min-width:250px;padding:6px 14px 8px}#toast h3{font-size:26px}#toast p{font-size:16px;line-height:1.25}}
-@media(orientation:landscape) and (max-height:480px){#menu{background:linear-gradient(75deg,#071a19f2 0,#071a19cc 38%,#071a1980 52%,#071a1900 70%)}}
+@media(orientation:landscape) and (max-height:480px){#menu{background:linear-gradient(75deg,#071a19f2 0,#071a19cc 42%,#071a19a0 55%,#071a1900 74%)}}
 @media(orientation:landscape) and (max-height:380px){#menu h1{font-size:40px}#menu p{line-height:1.36;margin:4px 0 9px}#menu #halls,#menu .lang{margin-top:7px}#menu #load{margin-top:3px;min-height:0;font-size:15px}}
 @media(max-width:600px){#toast{top:290px}#touch button{font-size:12px}}
 #about p{max-width:44rem;margin:4px 0 8px}
@@ -192,7 +192,7 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 </style>
 <section id="talk" hidden data-l="Beszélgetés" aria-label="Beszélgetés"><div id="box"><h2 id="who"></h2><p id="line"><span id="full" aria-live="polite"></span><span id="say" aria-hidden="true"></span></p><div id="opts"></div></div><div id="gain" role="status"></div></section>
 
-<link rel="stylesheet" href="src/panels.css?v=39f2d18c"><link rel="stylesheet" href="src/map.css?v=39f2d18c">
+<link rel="stylesheet" href="src/panels.css?v=156b4f32"><link rel="stylesheet" href="src/map.css?v=156b4f32">
 <section id="shop" class="over" hidden><div id="awning"></div><div id="stall"><div id="keeper">
 <div class="bar"><p id="purse" class="count" role="status"></p><button id="shopx" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="welcome"><h2 data-t="Bogyó boltja">Berry's shop</h2><div id="berry"></div><p id="quip" role="status"></p></div><nav id="tabs"></nav><button id="tipb" hidden></button></div>
@@ -200,13 +200,13 @@ button.opt{display:flex;gap:12px;text-align:left;background:var(--moss);color:va
 <section id="tree" class="over" hidden><div id="grove"><div class="top"><div id="sky"><button id="page0" data-t="Tudásfa">Tree of Knowing</button><button id="page1" data-t="Égi fa">Sky Tree</button></div><p id="pts" class="count"></p><button id="treex" class="q" data-t="Vissza a terembe">Back to the hall</button></div>
 <div id="garden"><div id="branches"></div><div id="detail"><div id="sicon"></div><h3 id="sname"></h3><p id="smeta"></p><p id="stext" aria-live="polite"></p><button id="learn"></button></div></div></div></section>
 
-<script src="lib/three.min.js?v=39f2d18c"></script>
-<script src="src/i18n.js?v=39f2d18c"></script><script src="src/lang/en.js?v=39f2d18c"></script><script src="src/lang/de.js?v=39f2d18c"></script><script src="src/lang/es.js?v=39f2d18c"></script>
-<script src="src/items.js?v=39f2d18c"></script><script src="src/items2.js?v=39f2d18c"></script><script src="src/items3.js?v=39f2d18c"></script><script src="src/items4.js?v=39f2d18c"></script><script src="src/hall4.js?v=39f2d18c"></script><script src="src/hall5.js?v=39f2d18c"></script><script src="src/hall6.js?v=39f2d18c"></script><script src="src/hall7.js?v=39f2d18c"></script><script src="src/hall8.js?v=39f2d18c"></script>
-<script src="src/relics4.js?v=39f2d18c"></script><script src="src/relics5.js?v=39f2d18c"></script><script src="src/relics6.js?v=39f2d18c"></script><script src="src/relics7.js?v=39f2d18c"></script><script src="src/relics8.js?v=39f2d18c"></script>
-<script src="src/story.js?v=39f2d18c"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=39f2d18c"></script><script src="src/halls.js?v=39f2d18c"></script><script src="src/room.js?v=39f2d18c"></script>
-<script src="src/world.js?v=39f2d18c"></script><script src="src/audio.js?v=39f2d18c"></script><script src="src/fx.js?v=39f2d18c"></script><script src="src/lite.js?v=39f2d18c"></script><script src="src/dialog.js?v=39f2d18c"></script><script src="src/lang/dialog.en.js?v=39f2d18c"></script><script src="src/lang/dialog.de.js?v=39f2d18c"></script><script src="src/lang/dialog.es.js?v=39f2d18c"></script><script src="src/icons.js?v=39f2d18c"></script><script src="src/extras.js?v=39f2d18c"></script><script src="src/extras2.js?v=39f2d18c"></script>
-<script src="src/decor.js?v=39f2d18c"></script><script src="src/map.js?v=39f2d18c"></script><script src="src/game.js?v=39f2d18c"></script><script src="src/layout.js?v=39f2d18c"></script><script src="src/ui.js?v=39f2d18c"></script>
+<script src="lib/three.min.js?v=156b4f32"></script>
+<script src="src/i18n.js?v=156b4f32"></script><script src="src/lang/en.js?v=156b4f32"></script><script src="src/lang/de.js?v=156b4f32"></script><script src="src/lang/es.js?v=156b4f32"></script>
+<script src="src/items.js?v=156b4f32"></script><script src="src/items2.js?v=156b4f32"></script><script src="src/items3.js?v=156b4f32"></script><script src="src/items4.js?v=156b4f32"></script><script src="src/hall4.js?v=156b4f32"></script><script src="src/hall5.js?v=156b4f32"></script><script src="src/hall6.js?v=156b4f32"></script><script src="src/hall7.js?v=156b4f32"></script><script src="src/hall8.js?v=156b4f32"></script>
+<script src="src/relics4.js?v=156b4f32"></script><script src="src/relics5.js?v=156b4f32"></script><script src="src/relics6.js?v=156b4f32"></script><script src="src/relics7.js?v=156b4f32"></script><script src="src/relics8.js?v=156b4f32"></script>
+<script src="src/story.js?v=156b4f32"></script><script>window.WEB_FULL = 1</script><script src="src/part.js?v=156b4f32"></script><script src="src/halls.js?v=156b4f32"></script><script src="src/room.js?v=156b4f32"></script>
+<script src="src/world.js?v=156b4f32"></script><script src="src/audio.js?v=156b4f32"></script><script src="src/fx.js?v=156b4f32"></script><script src="src/lite.js?v=156b4f32"></script><script src="src/dialog.js?v=156b4f32"></script><script src="src/lang/dialog.en.js?v=156b4f32"></script><script src="src/lang/dialog.de.js?v=156b4f32"></script><script src="src/lang/dialog.es.js?v=156b4f32"></script><script src="src/icons.js?v=156b4f32"></script><script src="src/extras.js?v=156b4f32"></script><script src="src/extras2.js?v=156b4f32"></script>
+<script src="src/decor.js?v=156b4f32"></script><script src="src/map.js?v=156b4f32"></script><script src="src/game.js?v=156b4f32"></script><script src="src/layout.js?v=156b4f32"></script><script src="src/ui.js?v=156b4f32"></script>
 <script>
 (() => { // only in the browser version: no page zoom, a hint for iPhones, and playing without a connection
 for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
