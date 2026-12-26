@@ -11,7 +11,9 @@ const METAL = ['arany', 'ezüst', 'réz'];
 const GO = window.GOUACHE || null, AQ = window.Aqua || null, PT = window.Paint || null, PAINTED = !!(GO || AQ || PT);
 const COIN_COLOR = GO ? [0xffc02c, 0xd9d9cc, 0xd0592c] : AQ ? AQ.COINS : PT ? [0xffc233, 0xe9ebff, 0xec8350] : [0xffbe3a, 0xe9f1f8, 0xe57a48];
 const CAT_COLOR = ['#ffd24a', '#ff9d5c', '#8fd0ff', '#ff6f6f', '#d49bff', '#8dffae', '#ffb3d9', '#7ff0ff', '#e6ff7a', '#ffffff', '#ffc08a', '#b8ffd8'];
-const SHELF_Z = HALL.shelfZ || [], CHEST_X = HALL.chestX || [0, 0, 0], HALF_X = HALL.hx, HALF_Z = HALL.hz, NS = SHELF_Z.length, START_Z = HALL.startZ, kept = HALL.kept || (() => false);
+const PAD = !HALL.floors && HALL.balloon || null, onPad = (x, z, r = 2.05) => !!PAD && Math.hypot(x - PAD[0], z - PAD[1]) < r; // the stage of the balloon in halls 1 to 3
+const offPad = (x, z) => { if (PART.n > 2 || !onPad(x, z)) return [x, z]; const dx = x - PAD[0], dz = z - PAD[1], d = Math.hypot(dx, dz), k = d ? 2.3 / d : 0; return k ? [PAD[0] + dx * k, PAD[1] + dz * k] : [PAD[0] + 2.3, PAD[1]]; };
+const SHELF_Z = HALL.shelfZ || [], CHEST_X = HALL.chestX || [0, 0, 0], HALF_X = HALL.hx, HALF_Z = HALL.hz, NS = SHELF_Z.length, START_Z = HALL.startZ, kept0 = HALL.kept || (() => false), kept = LV ? (x, z, y) => !!HALL.balloon && Math.hypot(x - HALL.balloon[0], z - HALL.balloon[2]) < 2.05 && (y === undefined || y === null || Math.abs(y - HALL.balloon[1]) < 1) || kept0(x, z, y) : (x, z) => onPad(x, z) || kept0(x, z); // the balloon's landing place stays free of coins
 // The skill tree: three branches, learned from the bottom up. [id, name, cost, what it does]
 const TREE = [
   ['Gyűjtögető', [['g1', 'Fürge ujjak', 1, 'Nem kell kattintgatnod: tartsd nyomva, és folyamatosan gyűjtesz.'], ['g2', 'Lapátkéz', 2, 'Szélesebben markolsz a halomba.'], ['g3', 'Nagy zsebek', 2, 'Húsz érmével több fér a zsákodba.'],
@@ -34,12 +36,13 @@ const TREE2 = [
     ['m4', 'Gyűjtőjutalom', 3, 'Minden helyére tett ereklye és minden kész polc dupla pikkelyt ér.'], ['m5', 'Érmeeső', 5, 'Ha egy ereklye a helyére kerül, húsz érme is hazarepül vele. Kész polcnál száz.']]]];
 // The third tree, all of gold, for those who know nearly everything already.
 const TREE3 = [
-  ['Aranykezű', [['y1', 'Sasszem', 4, 'Három méterrel messzebbről eléred a dolgokat.'], ['y2', 'Arany érintés', 5, 'Az arany érmék dupla bért érnek.'], ['y3', 'Önürítő zsák', 5, 'Ha megtelik a zsákod, és az Érmeidézés fel van töltve, magától hazaküldi az érméket.'],
-    ['y4', 'Óriásmarok', 7, 'Minden marokkal két érmével többet veszel fel.'], ['y5', 'Aranyfolyam', 8, 'Az Aranycsúszda húsz másodpercig tart, és négy zsákra valót visz.']]],
-  ['Széljáró', [['w1', 'Könnyű léptek', 4, 'Tizedével gyorsabban jársz, bármi van a lábadon.'], ['w2', 'Ereklyehordó', 5, 'Még három ereklyét vihetsz magaddal.'], ['w3', 'Buborékkincs', 5, 'Minden elkapott varázsbuborékban harminc pikkely is lapul.'],
-    ['w4', 'Sietős ugrópont', 7, 'Az Ugrópont háromszor olyan gyorsan töltődik újra.'], ['w5', 'Visszhang', 8, 'Az Örvény kétszer söpör egymás után.']]],
-  ['Morgó szíve', [['z1', 'Egérlakoma', 4, 'Az egereid másfélszer olyan gyorsak.'], ['z2', 'Nagyra nőtt kissárkány', 5, 'A kissárkány kétszer annyi érmét visz haza.'], ['z3', 'Bőkezű barátok', 6, 'A pókhálók, a teendők és a megbízások dupla pikkelyt érnek.'],
-    ['z4', 'Polcvarázs', 7, 'Ha elkészül egy polc, egy elveszett ereklye magától a helyére repül.'], ['z5', 'Sárkányálom', 8, 'Morgó ötpercenként szépet álmodik: egy percig dupla bért kapsz.']]]];
+  ['Aranykezű', [['y1', 'Sasszem', 8, 'Három méterrel messzebbről eléred a dolgokat.'], ['y2', 'Arany érintés', 10, 'Az arany érmék dupla bért érnek.'], ['y3', 'Önürítő zsák', 10, 'Ha megtelik a zsákod, és az Érmeidézés fel van töltve, magától hazaküldi az érméket.'],
+    ['y4', 'Óriásmarok', 13, 'Minden marokkal két érmével többet veszel fel.'], ['y5', 'Aranyfolyam', 15, 'Az Aranycsúszda húsz másodpercig tart, és kétszer annyit visz.']]],
+  ['Széljáró', [['w1', 'Könnyű léptek', 8, 'Tizedével gyorsabban jársz, bármi van a lábadon.'], ['w2', 'Ereklyehordó', 10, 'Még három ereklyét vihetsz magaddal.'], ['w3', 'Buborékkincs', 10, 'Minden elkapott varázsbuborékban harminc pikkely is lapul.'],
+    ['w4', 'Sietős ugrópont', 13, 'Az Ugrópont háromszor olyan gyorsan töltődik újra.'], ['w5', 'Visszhang', 15, 'Az Örvény kétszer söpör egymás után.']]],
+  ['Morgó szíve', [['z1', 'Egérlakoma', 8, 'Az egereid másfélszer olyan gyorsak.'], ['z2', 'Nagyra nőtt kissárkány', 10, 'A kissárkány kétszer annyi érmét visz haza.'], ['z3', 'Bőkezű barátok', 11, 'A pókhálók, a teendők és a megbízások dupla pikkelyt érnek.'],
+    ['z4', 'Polcvarázs', 13, 'Ha elkészül egy polc, egy elveszett ereklye magától a helyére repül.'], ['z5', 'Sárkányálom', 16, 'Morgó ötpercenként szépet álmodik: egy percig dupla bért kapsz.']]]];
+const PAID = { y1: 4, y2: 5, y3: 5, y4: 7, y5: 8, w1: 4, w2: 5, w3: 5, w4: 7, w5: 8, z1: 4, z2: 5, z3: 6, z4: 7, z5: 8 }; // what the golden tree cost up to 1.7.0: whoever learnt from it then gets the difference back once, in setup()
 const SKILL = {}; [...TREE, ...TREE2, ...TREE3].forEach(b => b[1].forEach((n, i) => SKILL[n[0]] = { id: n[0], name: n[1], cost: n[2], text: n[3], after: i ? b[1][i - 1][0] : null }));
 SKILL.v9.need = ['g8', 'v8', 'b8']; SKILL.x5.need = ['x4', 'v6']; for (const b of TREE2) for (const n of b[1]) SKILL[n[0]].sky = 1; for (const b of TREE3) for (const n of b[1]) SKILL[n[0]].sky = 2; for (const [k, ...l] of [['y3', 'y2', 'b2'], ['y5', 'y4', 'g8'], ['w4', 'w3', 'v8'], ['w5', 'w4', 'b4'], ['z2', 'z1', 'd5']]) SKILL[k].need = l; const ALL = Object.keys(SKILL).length; // the heart grows only where the three branches meet
 // Bogyó's goods. kind: once = kept for good, use = consumable, hat / carpet = decoration to switch on and off
@@ -86,12 +89,19 @@ stock('compass', { id: 'tea', kind: 'use', now: 1, price: 35, name: 'Fürge tea'
 stock('wizard', { id: 'chef', kind: 'hat', price: 70, name: 'Szakácssapka', text: 'Morgó egyszer főzött. Azóta van kémény.' }, { id: 'pirate', kind: 'hat', price: 110, name: 'Kalózkalap', text: 'A kincset ő már eleve megtalálta.' }, { id: 'phones', kind: 'hat', price: 130, name: 'Fülhallgató', text: 'Így ütemre horkol.' });
 stock('', { id: 'tune4', kind: 'tune', value: 4, price: 120, name: 'Vásári forgatag', text: 'Gyors és vidám. A lábad magától jár rá.' }, { id: 'tune5', kind: 'tune', value: 5, price: 120, name: 'Esti altató', text: 'Morgó kedvence. A végét még sosem hallotta.' }, { id: 'tune6', kind: 'tune', value: 6, price: 160, name: 'Kalóznóta', text: 'Tengerhez való. Padlóhoz is megteszi.' });
 // The far halls sell what the near ones cannot.
-if (P4) { stock('bag5', { id: 'bag6', kind: 'once', price: 17000, after: 'bag5', name: 'Sárkánybendő', text: '{0} érme fér bele. Morgó régi reggelije is ott lehet az alján.', n: 450 });
-  stock('piggy', { id: 'piggy2', kind: 'once', price: 7000, after: 'piggy', name: 'Aranymalac', text: 'Még negyedével több pikkelyt kapsz minden érméért. Csak aranyat eszik.' });
-  stock('clock', { id: 'clock2', kind: 'once', price: 14000, after: 'clock', name: 'Kakukkos óra', text: 'A varázslataid még ötödével hamarabb töltődnek újra. Kérésre abbahagyja a kakukkolást.' });
-  stock('cart', { id: 'cart2', kind: 'once', price: 19000, after: 'cart', name: 'Rakétatalicska', text: 'Az egereid kétszer olyan gyorsak. Bukósisak jár hozzá.' }); }
+if (P4) { stock('bag5', { id: 'bag6', kind: 'once', price: 20000, after: 'bag5', name: 'Sárkánybendő', text: '{0} érme fér bele. Morgó régi reggelije is ott lehet az alján.', n: 450 });
+  stock('piggy', { id: 'piggy2', kind: 'once', price: 8000, after: 'piggy', name: 'Aranymalac', text: 'Még negyedével több pikkelyt kapsz minden érméért. Csak aranyat eszik.' });
+  stock('clock', { id: 'clock2', kind: 'once', price: 14000, after: 'clock', name: 'Kakukkos óra', text: 'A varázslataid még tizedével hamarabb töltődnek újra. Kérésre abbahagyja a kakukkolást.' });
+  stock('cart', { id: 'cart2', kind: 'once', price: 24000, after: 'cart', name: 'Rakétatalicska', text: 'Az egereid kétszer olyan gyorsak. Bukósisak jár hozzá.' }); }
+// A shelf higher still, only in the places beyond the first eight.
+if (PART.n > 8) { stock('belt', { id: 'belt2', kind: 'once', price: 8000, after: 'belt', name: 'Polipmellény', text: 'Még két ereklyével többet vihetsz magaddal. A nyolc karból kettő dolgozik, a többi integet.' });
+  stock('piggy2', { id: 'piggy3', kind: 'once', price: 18000, after: 'piggy2', name: 'Malacbank', text: 'Még ötödével több pikkelyt kapsz minden érméért. Ebédszünetben zárva, de akkor is röfög.' });
+  stock('clock2', { id: 'clock3', kind: 'once', price: 24000, after: 'clock2', name: 'Türelmetlen toronyóra', text: 'A varázslataid még tizedével hamarabb töltődnek újra. Mindig siet, de sosem mondja, hová.' }); }
+// One more mouse, and one more: this good never runs out, it only grows dearer. S.items.mousex counts them.
+if (!P1) stock('mouse5', { id: 'mousex', kind: 'more', after: 'mouse5', name: 'Még egy egér', text: 'Mindig van még egy unokatestvér. Mindegyik ugyanannyit hord, és mindegyik drágább az előzőnél.', get price() { return Math.round(9000 * Math.pow(1.3, own('mousex')) / 100) * 100; } });
 // Three improvements of its own for every hall: a helper, better pay, and an eye for relics. They work only there, and each one bought anywhere makes the next dearer.
-const HERE = 'l' + PART.n, LOCAL = /^l\d[abc]$/, localPrice = k => { let n = 0; for (const id in S.items) if (S.items[id] && LOCAL.test(id)) n++; return Math.round(300 * Math.pow(1.11, n) * k / 10) * 10; };
+const ALLHALLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], HERE = 'l' + PART.n, LOCAL = /^l\d+[abc]$/, localPrice = k => { let n = 0; for (const id in S.items) if (S.items[id] && LOCAL.test(id)) n++; return Math.round(300 * Math.pow(1.11, Math.min(n, 24)) * Math.pow(1.02, Math.max(0, n - 24)) * k / 10) * 10; },
+  gearPrice = k => Math.round(260 * Math.pow(1.13, gear('d') + gear('e')) * k / 10) * 10; // the bag and the hand of a hall go along everywhere, so they have a price of their own
 SHOP.unshift(...[
   [['Szellemseprű', 'Percenként kétszer egy nagy halom érmét söpör a ládákba. Porol is, de csak éjfélkor.'], ['Kincstári pecsét', 'Ebben a teremben másfélszeres bért kapsz.'], ['Varázsgyertya', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a teremben.']],
   [['Kapálógép', 'Percenként kétszer egy nagy halom érmét gereblyéz a ládákba. Olajat nem kér, csak dicséretet.'], ['Virágvásár', 'Ebben a kertben másfélszeres bért kapsz. A rózsák intézték el.'], ['Harmatszemüveg', 'A közeli, eltemetett ereklyék maguktól felcsillannak ebben a kertben.']],
@@ -100,8 +110,31 @@ SHOP.unshift(...[
   [['Önjáró csille', 'Percenként kétszer egy nagy halom érmét gurít a ládákba. Féket nem kapott.'], ['Bányászjog', 'Ebben a bányában másfélszeres bért kapsz.'], ['Kristálylámpás', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a bányában.']],
   [['Szorgos könyvmoly', 'Percenként kétszer egy nagy halom érmét hord a ládákba. A könyveket békén hagyja. Nagyjából.'], ['Örökös olvasójegy', 'Ebben a könyvtárban másfélszeres bért kapsz.'], ['Óriásnagyító', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a könyvtárban.']],
   [['Gyűjtögető süni', 'Percenként kétszer egy nagy halom érmét visz a hátán a ládákba.'], ['Erdei vásár', 'Ebben az erdőben másfélszeres bért kapsz. A mókusok makkban kapják.'], ['Szentjánosbogár-lámpás', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben az erdőben.']],
-  [['Hókotró pingvin', 'Percenként kétszer egy nagy halom érmét tol a ládákba. A hó nem zavarja, a szőnyeg igen.'], ['Királyi oklevél', 'Ebben a palotában másfélszeres bért kapsz.'], ['Jégkristály-monokli', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a palotában.']]
+  [['Hókotró pingvin', 'Percenként kétszer egy nagy halom érmét tol a ládákba. A hó nem zavarja, a szőnyeg igen.'], ['Királyi oklevél', 'Ebben a palotában másfélszeres bért kapsz.'], ['Jégkristály-monokli', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a palotában.']],
+  [['Málhás teve', 'Percenként kétszer egy nagy halom érmét cipel a ládákba. Közben rág. Hogy mit, azt ne kérdezd.'], ['Bazári alku', 'Ebben a várban másfélszeres bért kapsz. Kétszeresről indult az alku.'], ['Délibábszemüveg', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a várban. Ezek tényleg ott vannak.']],
+  [['Szorgos remeterák', 'Percenként kétszer egy nagy halom érmét tol a ládákba. Oldalazva, de pontosan.'], ['Gyöngyhalász-engedély', 'Ebben a palotában másfélszeres bért kapsz. Vízálló papíron.'], ['Horgászhal-lámpás', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a palotában. A hal önként jött.']],
+  [['Ködpamacs', 'Percenként kétszer egy nagy halom érmét göngyölít a ládákba. Esőben is dolgozik, sőt.'], ['Örökbérlet', 'Ezen a vasúton másfélszeres bért kapsz. A kalauz tiszteleg.'], ['Kalauzlámpa', 'A közeli, eltemetett ereklyék maguktól felragyognak ezen a vasúton.']],
+  [['Takarító szellem', 'Percenként kétszer egy nagy halom érmét söpör a ládákba. A fal nem akadály.'], ['Családi végrendelet', 'Ebben a kastélyban másfélszeres bért kapsz. Az örökhagyó személyesen fizet.'], ['Tökmécses', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a kastélyban.']],
+  [['Kisegítő futószalag', 'Percenként kétszer egy nagy halom érmét szállít a ládákba. Becsomagolva is kérhető.'], ['Kóstolói állás', 'Ebben a gyárban másfélszeres bért kapsz. A munka nehéz, de valakinek meg kell ennie.'], ['Átlátszó cukorlencse', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a gyárban. Megnyalni tilos.']],
+  [['Felhúzós dömper', 'Percenként kétszer egy nagy halom érmét borít a ládákba. A kulcsát ne vedd ki.'], ['Törzsvásárlói kártya', 'Ebben a boltban másfélszeres bért kapsz. A tizedik mosoly ingyen van.'], ['Játéknagyító', 'A közeli, eltemetett ereklyék maguktól felragyognak ebben a boltban. Játék, de működik.']]
 ][PART.n - 1].map(([name, text], i) => ({ id: HERE + 'abc'[i], kind: 'once', local: 1, after: i ? HERE + 'a' : undefined, name, text, get price() { return localPrice([1, 1.3, 1.6][i]); } })));
+// And a bag and a hand from every hall: bought only there, but they help everywhere.
+SHOP.splice(3, 0, ...[
+  [['Bélelt titkos zseb', 'Hét százalékkal több érme fér a zsákodba, minden teremben. A kincstár bélelte. A számlát is belevarrta.'], ['Aranyozott kesztyű', 'Négy százalékkal többet markolsz, minden teremben. Az arany szereti a társaságot.']],
+  [['Virágföldes zsák', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Kiporoltuk. Nagyjából.'], ['Kertészkesztyű', 'Négy százalékkal többet markolsz, minden teremben. Tüske és érme ellen egyaránt jó.']],
+  [['Zsebnyi fekete lyuk', 'Hét százalékkal több érme fér a zsákodba, minden teremben. A kisebbik fajta, harapni nem szokott.'], ['Holdporos kesztyű', 'Négy százalékkal többet markolsz, minden teremben. Tapad, csillog, és hétfőn nem mosható.']],
+  [['Halászháló-toldás', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Egy hering még benne van. Ő ragaszkodik hozzá.'], ['Tartalék kampókéz', 'Négy százalékkal többet markolsz, minden teremben. A kapitánynak három volt. Kettőt sosem talált meg.']],
+  [['Csilletoldat', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Zörög, de csak lejtőn.'], ['Bányászmancs', 'Négy százalékkal többet markolsz, minden teremben. Egy vakond tervezte, saját mintára.']],
+  [['Könyvtári oldalzseb', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Kihajtható. Az oldalszámok maradtak.'], ['Könyvtáros gyűszű', 'Négy százalékkal többet markolsz, minden teremben. Lapozni is jó. Az érme kevesebb lábjegyzetet kér.']],
+  [['Hörcsögpofa', 'Hét százalékkal több érme fér a zsákodba, minden teremben. A hörcsög tudja, és büszke rá.'], ['Mézes kesztyű', 'Négy százalékkal többet markolsz, minden teremben. Ami egyszer beleragad, az a tiéd.']],
+  [['Bundás hótáska', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Belül meleg van. Az érmék nem akarnak kijönni.'], ['Bojtos kesztyű', 'Négy százalékkal többet markolsz, minden teremben. A bojt nem segít, csak drukkol.']],
+  [['Pótpúp', 'Hét százalékkal több érme fér a zsákodba, minden teremben. A teve kölcsönadta. Azóta keresi.'], ['Homokálló kesztyű', 'Négy százalékkal többet markolsz, minden teremben. A homok kipereg, az érme bent marad. Fordítva próbálták először.']],
+  [['Gömbhal-zsák', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Ha ideges, még több fér bele.'], ['Tapadókorongos kesztyű', 'Négy százalékkal többet markolsz, minden teremben. Kézfogás előtt vedd le.']],
+  [['Túlméretes kézipoggyász', 'Hét százalékkal több érme fér a zsákodba, minden teremben. A kalauz félrenézett. Kétszer is.'], ['Mozdonyvezető-kesztyű', 'Négy százalékkal többet markolsz, minden teremben. Integetni is remek. Az érmék visszaintegetnek.']],
+  [['Kísértetlepedő-batyu', 'Hét százalékkal több érme fér a zsákodba, minden teremben. A tulajdonosa átlátszó indokkal adta el.'], ['Páncélkesztyű', 'Négy százalékkal többet markolsz, minden teremben. A páncél többi része még keresi.']],
+  [['Nyúlós cukorzsák', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Minden irányba enged. Kivéve kifelé.'], ['Karamellás tenyér', 'Négy százalékkal többet markolsz, minden teremben. Ragad. Ez most nem panasz.']],
+  [['Feneketlen ajándékzsák', 'Hét százalékkal több érme fér a zsákodba, minden teremben. Névre szól, de a név lekopott.'], ['Játékmarkoló', 'Négy százalékkal többet markolsz, minden teremben. Ez az egyetlen, amelyik nem ejti el az utolsó pillanatban.']]
+][PART.n - 1].map(([name, text], i) => ({ id: HERE + 'de'[i], kind: 'once', local: 1, name, text, get price() { return gearPrice([1, 1.2][i]); } })));
 // Decorations stay up until they are taken down; those of one group take turns.
 const DECOR = HALL.floors ? (HALL.decor || []) : [[
   { id: 'banner1', kind: 'decor', group: 'banner', price: 120, name: 'Tengerkék zászlók', text: 'Úgy lobognak, mintha szél lenne. Nincs.' },
@@ -137,10 +170,12 @@ if (PART.tower && !P1) ACH.push(['a29', 'Morgó jobb karma', 'Teljesíts tizenn�
 ACH.push(['a30', 'Törzsvásárló', 'Költs el 3000 pikkelyt Bogyónál.', () => S.spent >= 3000, 100, 1], ['a31', 'Zenebarát', 'Vegyél egy új dallamot.', () => ['tune4', 'tune5', 'tune6'].some(own), 30, 0],
   ['a32', 'Egy ág csúcsán', 'Tanuld meg egy ág minden képességét.', () => [...TREE, ...TREE2].some(b => b[1].filter(n => n[0] !== 'v9').every(n => has(n[0]))), 80, 0]);
 if (PART.has(4)) ACH.push(['a33', 'Partra szállt rend', 'Rakj rendet a Kalózöbölben.', () => PART.n === 4 && S.won, 500, 1], ['a34', 'Csillogó bányász', 'Rakj rendet a Kristálybányában.', () => PART.n === 5 && S.won, 500, 1], ['a35', 'Főkönyvtáros', 'Rakj rendet az Óriások Könyvtárában.', () => PART.n === 6 && S.won, 500, 1],
-  ['a36', 'Erdőkerülő', 'Rakj rendet a Gombaerdőben.', () => PART.n === 7 && S.won, 500, 1], ['a37', 'Olvadt szív', 'Rakj rendet a Jégpalotában.', () => PART.n === 8 && S.won, 500, 1], ['a38', 'Világjáró', 'Járj mind a nyolc teremben.', () => ALLHALLS.every(n => n === PART.n || S.rooms[n]), 200, 1],
-  ['a39', 'Szolgálatkész', 'Végezz el minden apró munkát egy új helyen.', () => P4 && chores && tended() >= chores.count, 150, 1], ['a40', 'Az egész világ ragyog', 'Rakj rendet mind a nyolc teremben.', () => S.won && ALLHALLS.every(n => n === PART.n || (S.rooms[n] || {}).won), 2000, 0]);
+  ['a36', 'Erdőkerülő', 'Rakj rendet a Gombaerdőben.', () => PART.n === 7 && S.won, 500, 1], ['a37', 'Olvadt szív', 'Rakj rendet a Jégpalotában.', () => PART.n === 8 && S.won, 500, 1], ['a38', 'Világjáró', 'Járj mind a nyolc teremben.', () => ALLHALLS.every(n => n > 8 || n === PART.n || S.rooms[n]), 200, 1],
+  ['a39', 'Szolgálatkész', 'Végezz el minden apró munkát egy új helyen.', () => P4 && chores && tended() >= chores.count, 150, 1], ['a40', 'Az egész világ ragyog', 'Rakj rendet mind a nyolc teremben.', () => ALLHALLS.every(n => n > 8 || (n === PART.n ? S.won : (S.rooms[n] || {}).won)), 2000, 0]);
+if (PART.has(9)) ACH.push(...[['Sivatagi seprű', 'Rakj rendet a Homokvárban.'], ['Tiszta víz', 'Rakj rendet a Víz alatti palotában.'], ['Pontos menetrend', 'Rakj rendet a Felhővasúton.'], ['Szellemes megoldás', 'Rakj rendet a Kísértetkastélyban.'], ['Édes siker', 'Rakj rendet a Cukorkagyárban.'], ['Minden játék a helyén', 'Rakj rendet az Óriás játékboltban.']].map((q, i) => ['a' + (43 + i), ...q, () => PART.n === 9 + i && S.won, 700, 1]),
+  ['a49', 'Világkörüli út', 'Járj mind a tizennégy teremben.', () => ALLHALLS.every(n => n === PART.n || S.rooms[n]), 400, 1], ['a50', 'A rend legendája', 'Rakj rendet mind a tizennégy teremben.', () => S.won && ALLHALLS.every(n => n === PART.n || (S.rooms[n] || {}).won), 5000, 0]);
 ACH.push(['a41', 'Buborékos kedv', 'Kapj el húsz varázsbuborékot.', () => S.bubbles >= 20, 80, 0], ['a42', 'Meg sem állok', 'Érj el kétszeres szorzót gyűjtés közben.', () => S.best >= 2, 80, 0]);
-ACH.push(['a28', 'Lakberendező', 'Vegyél három díszt.', () => ['banner1', 'banner2', 'gnome', 'water1', 'water2', 'water3', 'ducks', 'lampions', 'cat', 'comets', 'aurora', ...[4, 5, 6, 7, 8].flatMap(n => ['h' + n + 'a', 'h' + n + 'b'])].filter(own).length >= 3, 60, 0]);
+ACH.push(['a28', 'Lakberendező', 'Vegyél három díszt.', () => ['banner1', 'banner2', 'gnome', 'water1', 'water2', 'water3', 'ducks', 'lampions', 'cat', 'comets', 'aurora', ...ALLHALLS.slice(3).flatMap(n => ['h' + n + 'a', 'h' + n + 'b'])].filter(own).length >= 3, 60, 0]);
 // Inside the Android app `Native` is the bridge to the phone: a save file of its own, vibration, leaving the app.
 const N = window.Native || null, buzz = k => { if (N && $('buzz').checked) N.haptic(k); };
 // Only in the Android app: gifts for an optional video, and the one-off supporter pack.
@@ -211,12 +246,12 @@ const PILE_SCALE = 1.5, coins = []; // {x,y,z,type}
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL;
   const chance = rnd(), noise = rnd();
-  if (Math.abs(x) > HALF_X - .6 || Math.abs(z) > HALF_Z - .5 || kept(x, z) || !LV && blocked(x, z, .15)) continue;
+  if (Math.abs(x) > HALF_X - .6 || Math.abs(z) > HALF_Z - .5 || (LV ? kept : kept0)(x, z) || !LV && blocked(x, z, .15)) continue;
   let h = 0, fl = -1;
   if (LV) { // the first pile that covers the cell says which floor it belongs to; elsewhere the dice do
     for (const [px, pz, r, , f] of PILES) if (Math.hypot(x - px, z - pz) < r * 1.13 && LV[f || 0].y(x, z) !== null) { fl = f || 0; break; }
     if (fl < 0) { const l = []; LV.forEach((f, k) => { if (f.loose !== 0 && f.y(x, z) !== null) l.push(k); }); fl = l.length ? l[Math.floor(noise * l.length)] : -1; }
-    if (fl < 0) continue; const y = LV[fl].y(x, z); if (blocked(x, z, .15, y) || HALL.kept && kept(x, z, y)) continue;
+    if (fl < 0) continue; const y = LV[fl].y(x, z); if (blocked(x, z, .15, y) || kept(x, z, y)) continue;
     let edge = false; for (const [a, b] of [[.22, 0], [-.22, 0], [0, .22], [0, -.22]]) { const q = LV[fl].y(x + a, z + b); if (q === null) edge = true; } if (edge) continue; base[j * NX + i] = y;
   }
   for (const [px, pz, r, H, f] of PILES) {
@@ -224,7 +259,7 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const d = Math.hypot(x - px, z - pz) * (1 + .13 * Math.sin(Math.atan2(z - pz, x - px) * 3 + px));
     if (d < r) h = Math.max(h, PILE_SCALE * H * Math.pow(1 - d / r, 1.15));
   }
-  let n = Math.round(h / STEP + (h ? noise * .9 : 0));
+  let n = Math.min(35, Math.round(h / STEP + (h ? noise * .9 : 0))); // a save keeps every heap as one digit
   if (!n && chance < .04 && Math.abs(x) < HALF_X - 1.4 && Math.abs(z) < HALF_Z - 1 && !blocked(x, z, .5, LV ? base[j * NX + i] : undefined) && (LV ? Math.hypot(x - HALL.start[0], z - HALL.start[1]) > 1.3 : Math.hypot(x, z - 8) > 1.3)) n = 1;
   for (let k = 0; k < n; k++) {
     const t = rnd();
@@ -232,6 +267,11 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     coins.push({ x: x + (rnd() - .5) * .13, y: base[j * NX + i] + .03 + k * STEP, z: z + (rnd() - .5) * .13, type: t < .5 ? 0 : t < .78 ? 1 : 2, flat: k === 0 });
   }
 }
+// In halls 1 to 3 what would lie on the balloon's stage moves beside it: the dice, the number of coins and old saves stay as they were.
+const movedFrom = {}; // new cell → old cell
+if (PAD) stacks.forEach((s, c) => { if (!s.length) return; const x = X0 + (c % NX + .5) * CELL, z = Z0 + (Math.floor(c / NX) + .5) * CELL; if (!onPad(x, z)) return;
+  let best = -1, near = 9; stacks.forEach((q, e) => { const a = X0 + (e % NX + .5) * CELL, b = Z0 + (Math.floor(e / NX) + .5) * CELL, d = Math.hypot(a - x, b - z); if (d < near && !q.length && !onPad(a, b, 2.25) && !kept0(a, b) && !blocked(a, b, .3)) { near = d; best = e; } });
+  if (best < 0) return; const dx = (best % NX - c % NX) * CELL, dz = (Math.floor(best / NX) - Math.floor(c / NX)) * CELL; for (const id of s) { coins[id].x += dx; coins[id].z += dz; } stacks[best] = s; stacks[c] = []; movedFrom[best] = c; });
 const fullStacks = stacks.map(s => s.slice());
 const TOTAL = coins.length;
 
@@ -382,14 +422,16 @@ const relics = REL.map((data, n) => {
         const [px, pz, R, , f] = PILES[i % PILES.length], a = rnd() * 6.28, d = Math.sqrt(rnd()) * R * .72;
         x = px + Math.cos(a) * d; z = pz + Math.sin(a) * d; if (LV) by = LV[f || 0].y(x, z); y = smoothHeight(x, z, LV ? by : undefined) * (i < highN ? .85 : rnd() * .6);
       } else { x = (rnd() - .5) * (HALF_X * 2 - 5); z = (rnd() - .5) * (HALF_Z * 2 - 6); y = 0; if (LV) { const f = LV[Math.floor(rnd() * LV.length)]; by = f.loose === 0 ? null : f.y(x, z); } }
-    } while (++tries < (LV ? 3000 : 300) && (LV && (by === null || clearAt(x, z, by) < 4) || kept(x, z, by) || blocked(x, z, .45, LV ? by : undefined) || (LV ? Math.hypot(x - HALL.start[0], z - HALL.start[1]) : Math.hypot(x, z - 8)) < 1.4 || used.some(u => Math.hypot(u[0] - x, u[1] - z) < .8) || (i >= deep && smoothHeight(x, z, LV ? by : undefined) > .15)));
-    if (LV && by === null) { const q = PILES[0]; x = q[0]; z = q[1]; by = LV[q[4] || 0].y(x, z); } r.base = by || 0; used.push([x, z]); r.home.set(x, (by || 0) + y, z); r.homeBase = r.base;
+    } while (++tries < (LV ? 3000 : 300) && (LV && (by === null || clearAt(x, z, by) < 4) || (LV ? kept : kept0)(x, z, by) || blocked(x, z, .45, LV ? by : undefined) || (LV ? Math.hypot(x - HALL.start[0], z - HALL.start[1]) : Math.hypot(x, z - 8)) < 1.4 || used.some(u => Math.hypot(u[0] - x, u[1] - z) < .8) || (i >= deep && smoothHeight(x, z, LV ? by : undefined) > .15)));
+    if (LV && by === null) { const q = PILES[0]; x = q[0]; z = q[1]; by = LV[q[4] || 0].y(x, z); } r.base = by || 0; used.push([x, z]); if (PAD) [x, z] = offPad(x, z); r.home.set(x, (by || 0) + y, z); r.homeBase = r.base;
   });
 }
 
+if (PAD && room.balloon) room.balloon.settle(); // only now may its mast stand in the way: coins and relics have been laid out
+
 // ---------- state and saving ----------
 const S = { bag: [0, 0, 0], given: [0, 0, 0], time: 0, won: false, held: [], left: TOTAL,
-  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {}, chores: {}, can: 0, decor: {}, tea: 0, magnet: 0, cheese: 0, deal: {}, best: 1, bubbles: 0, look: PART.look };
+  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, haul: 0, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {}, chores: {}, can: 0, decor: {}, tea: 0, magnet: 0, cheese: 0, deal: {}, best: 1, bubbles: 0, look: PART.look };
 const goldOpen = () => PART.full && S.skills.filter(id => SKILL[id].sky === 1).length >= 8, skyOpen = () => PART.full && S.skills.filter(id => !SKILL[id].sky).length >= 8; // the tree above the clouds
 const CHORE = HALL.chore || (P2 ? { src: 'Szökőkút', fill: 'Megtöltöm a kannát ({0}/{1})', full: 'Tele a kanna: {0} virágra elég.', name: 'Szomjas virág', verb: 'Meglocsolom', none: 'Üres a kanna', noneToast: 'Üres a kanna. Merítsd meg a szökőkútnál!', done: 'Kivirágzott! {0}/{1}', all: 'Az egész kert virágzik.', tag: 'Kanna: {0}', a: 'Merít', b: 'Locsol' }
   : { src: 'Nagy távcső', fill: 'Csillagport gyűjtök ({0}/{1})', full: 'Csillagpor a zsebedben: {0} csillagra elég.', name: 'Alvó csillag', verb: 'Meggyújtom', none: 'Nincs csillagporod', noneToast: 'Elfogyott a csillagpor. A nagy távcsőnél találsz.', done: 'Ragyog! {0}/{1}', all: 'Minden csillag ég.', tag: 'Csillagpor: {0}', a: 'Merít', b: 'Gyújt' });
@@ -397,19 +439,22 @@ const cans = () => own('can2') ? 12 : 6, tended = () => Object.keys(S.chores).le
 let elsewhere = 0, shelvesElsewhere = 0; // what the other hall has already earned
 const sum = a => a[0] + a[1] + a[2];
 const given = () => sum(S.given), bagged = () => sum(S.bag);
-const has = id => S.skills.includes(id), own = id => S.items[id] || 0;
+const has = id => S.skills.includes(id), own = id => S.items[id] || 0, gear = k => { let n = 0; for (const h of ALLHALLS) if (own('l' + h + k)) n++; return n; }; // bags (d) and hands (e) of every hall
 const placedCount = () => relics.filter(r => r.where === 'shelf').length, shelfCount = () => doneLamp.filter(Boolean).length;
-const capacity = () => Math.round(((own('bag6') ? 450 : own('bag5') ? 300 : own('bag4') ? 200 : own('bag3') ? 100 : own('bag2') ? 55 : own('bag1') ? 28 : 12) + (has('g3') ? 20 : 0)) * (has('g6') ? 1.25 : 1));
+const capacity = () => Math.round(((own('bag6') ? 450 : own('bag5') ? 300 : own('bag4') ? 200 : own('bag3') ? 100 : own('bag2') ? 55 : own('bag1') ? 28 : 12) + (has('g3') ? 20 : 0)) * (has('g6') ? 1.25 : 1) * (1 + .07 * gear('d')));
 const reach = () => .42 + (power[1] > 0 ? .3 : 0) + (has('g2') ? .24 : 0) + (has('g4') ? .24 : 0) + (own('shovel2') ? .2 : 0);
 const rate = () => 4 * (has('g4') ? 1.5 : 1) * (own('shovel1') ? 1.12 : 1) * (own('shovel2') ? 1.12 : 1) * (own('shovel3') ? 1.2 : 1) * (own('shovel4') ? 1.2 : 1) * (S.tea > 0 ? 1.5 : 1) * (1 + (has('g7') ? .9 : .5) * Math.min(1, swing / (has('g7') ? 1.2 : 2.5))); // grabs a second while holding: quicker than tapping, and it gathers pace
 const power = [0, 0, 0, 0, 0, 0]; // the bubbles caught: seconds left of wing, big hand, gold, magnet, lamp, clock
-const grab = () => (power[1] > 0 ? 3 : 1) * handful(), handful = () => (own('grab5') ? 8 : own('grab4') ? 6 : own('grab3') ? 4 : own('grab2') ? 3 : own('grab1') ? 2 : 1) + (has('y4') ? 2 : 0); // coins in one grab
+const grab = () => (power[1] > 0 ? 3 : 1) * handful(), handful = () => ((own('grab5') ? 8 : own('grab4') ? 6 : own('grab3') ? 4 : own('grab2') ? 3 : own('grab1') ? 2 : 1) + (has('y4') ? 2 : 0)) * (1 + .04 * gear('e')); // coins in one grab, not always a whole number
+let crumb = 0; const whole = n => { crumb += n; const k = Math.floor(crumb + 1e-6); crumb -= k; return k; }; // what is left of a coin counts at the next grab
+// Coins a second while holding. In the far halls the growth is damped: every better tool still helps, but a full kit does not empty the place in five minutes.
+const PACE = PART.n < 9 ? 30 : 13, flow = () => { const v = rate() * grab(); return LV && v > PACE ? Math.sqrt(PACE * v) : v; };
 const range = () => (has('v4') ? 7 : 4.3) + (has('y1') ? 3 : 0);
-const hands = () => (has('v3') ? 3 : 1) + (own('belt') ? 2 : 0) + (has('w2') ? 3 : 0), pace = () => (power[0] > 0 ? 1.3 : 1) * (has('w1') ? 1.1 : 1) * Math.min(9.5, (has('v1') ? 7 : 4.2) * (has('v7') ? 1.15 : 1) * (own('boots1') ? 1.08 : 1) * (own('boots2') ? 1.08 : 1) * (S.tea > 0 ? 1.15 : 1)); // metres a second
-const charm = () => (S.zest > 0 ? 2 : 1) * (power[5] > 0 ? 2 : 1) * (has('b7') ? 1.5 : 1) * (own('clock') ? 1.25 : 1) * (own('clock2') ? 1.25 : 1); // how fast the spells recharge
+const hands = () => (has('v3') ? 3 : 1) + (own('belt') ? 2 : 0) + (own('belt2') ? 2 : 0) + (has('w2') ? 3 : 0), pace = () => (power[0] > 0 ? 1.3 : 1) * (has('w1') ? 1.1 : 1) * Math.min(9.5, (has('v1') ? 7 : 4.2) * (has('v7') ? 1.15 : 1) * (own('boots1') ? 1.08 : 1) * (own('boots2') ? 1.08 : 1) * (S.tea > 0 ? 1.15 : 1)); // metres a second
+const charm = () => (S.zest > 0 ? 2 : 1) * (power[5] > 0 ? 2 : 1) * (has('b7') ? 1.5 : 1) * (own('clock') ? 1.25 : 1) * (own('clock2') ? 1.12 : 1) * (own('clock3') ? 1.12 : 1); // how fast the spells recharge
 // What a skill changes, in numbers: [text, value]. The tree shows it as "before → after".
-const EFFECT = { g2: ['Marok: {0} → {1} méter', () => reach() * 2], g3: ['Zsák: {0} → {1} érme', capacity], g4: ['Gyűjtés: {0} → {1} érme másodpercenként', () => rate() * grab()], g6: ['Zsák: {0} → {1} érme', capacity], v1: ['Tempó: {0} → {1} méter másodpercenként', pace], v3: ['Kézben: {0} → {1} ereklye', hands],
-  v4: ['Elérés: {0} → {1} méter', range], v7: ['Tempó: {0} → {1} méter másodpercenként', pace], b3: ['Száz érme bére: {0} → {1} pikkely', () => wageOf(100)], d1: ['Száz érme bére: {0} → {1} pikkely', () => wageOf(100)], b7: ['Érmeidézés: {0} → {1} másodperc', () => 12 / charm()], y1: ['Elérés: {0} → {1} méter', range], y4: ['Gyűjtés: {0} → {1} érme másodpercenként', () => rate() * grab()], w1: ['Tempó: {0} → {1} méter másodpercenként', pace], w2: ['Kézben: {0} → {1} ereklye', hands] };
+const EFFECT = { g2: ['Marok: {0} → {1} méter', () => reach() * 2], g3: ['Zsák: {0} → {1} érme', capacity], g4: ['Gyűjtés: {0} → {1} érme másodpercenként', flow], g6: ['Zsák: {0} → {1} érme', capacity], v1: ['Tempó: {0} → {1} méter másodpercenként', pace], v3: ['Kézben: {0} → {1} ereklye', hands],
+  v4: ['Elérés: {0} → {1} méter', range], v7: ['Tempó: {0} → {1} méter másodpercenként', pace], b3: ['Száz érme bére: {0} → {1} pikkely', () => wageOf(100)], d1: ['Száz érme bére: {0} → {1} pikkely', () => wageOf(100)], b7: ['Érmeidézés: {0} → {1} másodperc', () => 12 / charm()], y1: ['Elérés: {0} → {1} méter', range], y4: ['Gyűjtés: {0} → {1} érme másodpercenként', flow], w1: ['Tempó: {0} → {1} méter másodpercenként', pace], w2: ['Kézben: {0} → {1} ereklye', hands] };
 function effect(id) {
   const e = EFFECT[id]; if (!e || has(id)) return ''; const a = e[1](); S.skills.push(id); const b = e[1](); S.skills.pop();
   const f = v => v.toLocaleString(L.lang, { maximumFractionDigits: 1 }); return f(a) === f(b) ? '' : t(e[0], f(a), f(b));
@@ -423,12 +468,12 @@ const level = () => { let n = 1; while (xp() >= xpFor(n + 1)) n++; return n; };
 const points = () => Math.max(0, level() - 1 + shelfCount() + shelvesElsewhere + S.extra - S.skills.reduce((a, id) => a + SKILL[id].cost, 0));
 const typeTotal = [0, 0, 0]; coins.forEach(c => typeTotal[c.type]++);
 
-const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles', 'look'];
+const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles', 'look', 'haul'];
 const DIGIT = Array.from({ length: 36 }, (_, i) => i.toString(36)); // no pile is higher than 35 coins
 const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => DIGIT[s.length]).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
   total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]);
   if (S.held.length && LV) { d.pos = { ...S.pos }; const p = footing(), [x, z] = beside(p.x, p.z, ride ? p.y : floorHere); for (const r of S.held) d.pos[r.data.id] = [+x.toFixed(2), +z.toFixed(2), +p.y.toFixed(2)]; }
-  else if (S.held.length) { d.pos = { ...S.pos }; const z = clamp(player.z, -HALF_Z + 4.5, HALF_Z - 4.5); for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +(kept(player.x, player.z) || Math.abs(player.z) > HALF_Z ? z : player.z).toFixed(2)]; }
+  else if (S.held.length) { d.pos = { ...S.pos }; const z = clamp(player.z, -HALF_Z + 4.5, HALF_Z - 4.5); for (const r of S.held) d.pos[r.data.id] = [+player.x.toFixed(2), +(kept0(player.x, player.z) || Math.abs(player.z) > HALF_Z ? z : player.z).toFixed(2)]; }
   return d; };
 const save = () => { if (resetting) return; if (sum(slid)) landSlide(); const d = JSON.stringify(snapshot()); try { localStorage.setItem(KEY, d); } catch (e) { } if (N) N.save(d); };
 const stored = () => { const l = []; if (N) try { l.push(JSON.parse(N.load())); } catch (e) { } for (const k of [KEY, OLD]) try { l.push(JSON.parse(localStorage.getItem(k))); } catch (e) { } return l.find(d => d && d.v) || l.find(d => d) || null; }; // the first whole one, as in part.js
@@ -457,11 +502,11 @@ function setup(d) {
   d = mend(d);
   const fresh = d && d.stacks === ''; // the first step into a hall
   if (d) KEEP.forEach(k => { if (d[k] !== undefined && typeof d[k] === typeof S[k]) S[k] = d[k]; });
-  S.skills = S.skills.filter(id => SKILL[id]); elsewhere = shelvesElsewhere = 0; for (const k in S.rooms) { elsewhere += S.rooms[k].xp || 0; shelvesElsewhere += S.rooms[k].shelves || 0; }
+  S.skills = S.skills.filter(id => SKILL[id]); if (!S.flags.arany14) { S.flags.arany14 = 1; for (const id of S.skills) S.extra += SKILL[id].cost - (PAID[id] || SKILL[id].cost); } elsewhere = shelvesElsewhere = 0; for (const k in S.rooms) { elsewhere += S.rooms[k].xp || 0; shelvesElsewhere += S.rooms[k].shelves || 0; }
   const grown = d && !d.old && !fresh ? TOTAL / (d.total || 10876) : 1; // saves from before the piles grew
   S.left = 0; const onFloor = [0, 0, 0];
   fullStacks.forEach((full, c) => {
-    const n = d && !fresh ? Math.min(full.length, Math.round((parseInt(d.stacks[c], 36) || 0) * grown)) : full.length;
+    const n = d && !fresh ? Math.min(full.length, Math.round((parseInt(d.stacks[c], 36) || movedFrom[c] !== undefined && parseInt(d.stacks[movedFrom[c]], 36) || 0) * grown)) : full.length;
     stacks[c] = full.slice(0, n); S.left += n; for (let k = 0; k < n; k++) onFloor[coins[full[k]].type]++;
   });
   chunks.forEach((_, i) => dirty.add(i));
@@ -471,7 +516,7 @@ function setup(d) {
   S.time = d ? +d.time || 0 : 0; S.won = !!(d && d.won); S.held = [];
   for (const r of relics) {
     r.move = null;
-    if (d && d.placed.includes(r.data.id)) toShelf(r); else { r.where = 'floor'; const q = S.pos[r.data.id], h = S.round ? relics[(r.n * 7 + S.round * 13) % relics.length] : r; if (q) lay(r, q[0], q[1], q[2]); else { r.pos.copy(h.home); r.base = h.homeBase || 0; } settle(r, true); }
+    if (d && d.placed.includes(r.data.id)) toShelf(r); else { r.where = 'floor'; const q = S.pos[r.data.id], h = S.round ? relics[(r.n * 7 + S.round * 13) % relics.length] : r; if (q) lay(r, ...offPad(q[0], q[1]), q[2]); else { r.pos.copy(h.home); r.base = h.homeBase || 0; } settle(r, true); }
   }
   webs.load(S.webs); if (chores) chores.load(S.chores); for (const i of DECOR) decor.set(i.id, !!(own(i.id) && S.decor[i.id]));
   CATS.forEach((_, i) => { if (shelfFull(i)) { doneLamp[i] = true; room.setShelfDone(i); } });
@@ -644,7 +689,7 @@ function openMap() {
 function closeMap(from) { if (from === 'menu') { mode = 'menu'; $('menu').hidden = false; } else if (from === 'pause') openPanel(false); else startPlay(); }
 // A new place appears on the map when half of the one before it is tidy.
 function newPlace() {
-  const n = [4, 5, 6, 7, 8].find(n => PART.full && PART.has(n) && n !== PART.n && !S.rooms[n] && !S.flags['terkep' + n] && opens(n)); if (!n) return; S.flags['terkep' + n] = 1;
+  const n = ALLHALLS.slice(3).find(n => PART.full && PART.has(n) && n !== PART.n && !S.rooms[n] && !S.flags['terkep' + n] && opens(n)); if (!n) return; S.flags['terkep' + n] = 1;
   setTimeout(() => { toast(t('Új hely a térképen!'), t('{0}: szállj be a hőlégballonba, vagy nyisd ki a térképet.', t(HALLS[n].name)), 7000); Sfx.levelUp(); }, 1800);
 }
 function knock() { // a hand on the door
@@ -763,11 +808,11 @@ function act(dt) {
   const first = pressed; pressed = false;
   if (target && target.kind === 'coins') {
     if (slide <= 0 && bagged() >= capacity()) { if (first || (streakFull += dt) > 2.5) { streakFull = 0; toast(t('Tele a zsák'), t(P4 ? 'Ürítsd ki a három ládánál.' : P3 ? 'Ürítsd ki a három ládánál, a hőlégballon közelében.' : P2 ? 'Ürítsd ki a három ládánál, a bejárat mellett.' : 'Ürítsd ki a három ládánál, a sárkánnyal szemben.')); Sfx.wrong(); } return; }
-    if (first && grabWait <= 0) { grabWait = .3; scoopDebt = 0; swingRest = .4; takeCoins(target.x, target.z, reach(), grab(), target.y); return; }
+    if (first && grabWait <= 0) { grabWait = .3; scoopDebt = 0; swingRest = .4; takeCoins(target.x, target.z, reach(), Math.max(1, whole(grab())), target.y); return; }
     if (!has('g1')) return; // at first: one click, one grab
     swing += dt; swingRest = .4; $('gainc').classList.toggle('hot', swing > 2.5);
-    scoopDebt = Math.min(3, scoopDebt + rate() * dt);
-    const n = Math.floor(scoopDebt); if (n) { scoopDebt -= n; takeCoins(target.x, target.z, reach(), n * grab(), target.y); }
+    scoopDebt = Math.min(3, scoopDebt + flow() / grab() * dt);
+    const n = Math.floor(scoopDebt); if (n) { scoopDebt -= n; takeCoins(target.x, target.z, reach(), whole(n * grab()), target.y); }
     return;
   }
   if (!target && acting && has('g1') && (slide > 0 || bagged() < capacity())) { const c = coinAhead(); if (c) { target = c; pressed = false; return act(dt); } } // a held hand finds the coin beside the crosshair
@@ -793,9 +838,10 @@ function act(dt) {
 // Coins on their way home by themselves: paid when they land, or at once when the player leaves the hall.
 const aloft = new Set();
 function later(got, ms, f) { aloft.add(got); setTimeout(() => { if (!aloft.delete(got)) return; if (f) f(); bank(got); }, ms); }
-function landAll() { for (const g of [...aloft]) { aloft.delete(g); bank(g); } for (const m of mice) if (sum(m.got)) { const g = m.got; m.got = [0, 0, 0]; bank(g); } }
+function landAll() { for (const g of [...aloft]) { aloft.delete(g); bank(g); } for (const m of mice) if (sum(m.got)) { const g = m.got; m.got = [0, 0, 0]; fetched(g); } }
 // Everything that reaches a chest goes through here: wages, experience, the end of the game.
-const wageOf = n => n * .1 * (lean() ? .6 : 1) * (S.skills.length < ALL ? 1 : 1 + points() * .02) * (has('b3') ? 1.5 : 1) * (has('d1') ? 1.1 : 1) * (power[2] > 0 ? 2 : 1) * (own('piggy') ? 1.1 : 1) * (own('piggy2') ? 1.25 : 1) * (own(HERE + 'b') ? 1.5 : 1) * (S.dream > 0 ? 2 : 1) * (1 + S.round * .25);
+const master = () => { const p = points(); return S.skills.length < ALL ? 0 : p > 25 ? 50 + Math.floor((p - 25) / 2) : p * 2; }; // per cent of pay for the points left over once everything is learnt
+const wageOf = n => n * .1 * (lean() ? .6 : 1) * (1 + master() * .01) * (has('b3') ? 1.5 : 1) * (has('d1') ? 1.1 : 1) * (power[2] > 0 ? 2 : 1) * (own('piggy') ? 1.1 : 1) * (own('piggy2') ? 1.25 : 1) * (own('piggy3') ? 1.2 : 1) * (own(HERE + 'b') ? 1.5 : 1) * (S.dream > 0 ? 2 : 1) * (1 + S.round * .25);
 function bank(got, twice) {
   got.forEach((n, i) => { if (n) { S.given[i] += n; room.chests[i].bounce(); work('coin' + i, n); } });
   const pay = wageOf(sum(got) + (has('y2') ? got[0] : 0)) * (twice ? 2 : 1) + S.wage, whole = Math.floor(pay + 1e-6); S.wage = pay - whole; earn(whole);
@@ -854,7 +900,7 @@ function drop() {
   const p = footing();
   if (LV) { const h = HALL.ground(x, z, floorHere); if (ride || h === null || Math.abs(h - floorHere) > 1 || blocked(x, z, .35, h)) { x = p.x; z = p.z; } [x, z] = beside(x, z, ride ? p.y : floorHere); }
   else if (Math.abs(x) > HALF_X - .8 || Math.abs(z) > HALF_Z - .6 || blocked(x, z, .35)) { x = player.x; z = player.z; }
-  if (!LV && kept(x, z)) z = 11.3;
+  if (!LV && kept0(x, z)) z = 11.3; [x, z] = offPad(x, z);
   r.move = null; r.where = 'floor'; lay(r, x, z, ride ? p.y : LV ? floorHere : 0); settle(r, true); r.outer.position.y = Math.max(r.pos.y, player.y + 1.1);
   S.pos[r.data.id] = LV ? [+x.toFixed(2), +z.toFixed(2), +r.base.toFixed(2)] : [+x.toFixed(2), +z.toFixed(2)]; S.drops++; shadeIn = .5; shadeDirty = true; arrange(); Sfx.step(true); progress();
 }
@@ -899,7 +945,8 @@ function vortex() {
   if (takeCoins(player.x, player.z, has('b8') ? 4.6 : 3, has('b8') ? 100 : 40)) { vortexWait = 25; Sfx.bomb(); FX.pulse('magic', 1);
     if (has('w5')) setTimeout(() => { if (mode === 'play' && takeCoins(player.x, player.z, has('b8') ? 5.4 : 3.8, has('b8') ? 100 : 40)) { Sfx.bomb(); FX.pulse('magic', .8); } }, 900); }
 }
-function goldSlide() { if (mode !== 'play' || !has('g8') || slideWait > 0) return; slide = has('y5') ? 20 : 10; slideRoom = capacity() * (has('y5') ? 4 : 2); slideWait = 90; Sfx.ability(); FX.pulse('gold', 1.2); toast(t('Aranycsúszda!'), t('Az érmék most egyenesen a ládákba csúsznak, legfeljebb {0}.', slideRoom), 2600); }
+const slideLoad = () => Math.min(capacity() * 2, 700) * (has('y5') ? 2 : 1); // however large the bag has grown
+function goldSlide() { if (mode !== 'play' || !has('g8') || slideWait > 0) return; slide = has('y5') ? 20 : 10; slideRoom = slideLoad(); slideWait = 90; Sfx.ability(); FX.pulse('gold', 1.2); toast(t('Aranycsúszda!'), t('Az érmék most egyenesen a ládákba csúsznak, legfeljebb {0}.', slideRoom), 2600); }
 function landSlide() { const got = slid.slice(); if (sum(got)) { slid.fill(0); bank(got); } }
 function hop() { // to the chests, and back again
   if (mode !== 'play' || !has('v8') || inDoor || ride || !wasAt && hopWait > 0) return;
@@ -960,7 +1007,7 @@ function useNow(id) {
 const recharging = () => [visionWait, summonWait, vortexWait, homeWait, slideWait, hopWait, fireWait].some(w => w > 0);
 // Once a day one of the goods that are still for sale is a quarter cheaper.
 function special() {
-  if (S.deal.day !== today()) { let h = 7; for (const c of today()) h = (h * 31 + c.charCodeAt(0)) % 9973; const l = SHOP.filter(i => i.price > 0 && !i.local && i.kind !== 'use' && !own(i.id) && !(i.after && !own(i.after))); S.deal = { day: today(), id: l.length ? l[h % l.length].id : '' }; }
+  if (S.deal.day !== today()) { let h = 7; for (const c of today()) h = (h * 31 + c.charCodeAt(0)) % 9973; const l = SHOP.filter(i => i.price > 0 && !i.local && i.kind !== 'use' && i.kind !== 'more' && !own(i.id) && !(i.after && !own(i.after))); S.deal = { day: today(), id: l.length ? l[h % l.length].id : '' }; }
   return own(S.deal.id) ? null : SHOP.find(i => i.id === S.deal.id) || null;
 }
 function bomb() {
@@ -971,23 +1018,33 @@ function bomb() {
 }
 
 // ---------- helper mice ----------
-const mice = [], haste = () => (S.cheese > 0 ? 2 : 1) * (has('z1') ? 1.5 : 1) * (own('cart2') ? 2 : 1);
+const mice = [], haste = () => (S.cheese > 0 ? 2 : 1) * (has('z1') ? 1.5 : 1) * (own('cart2') ? 2 : 1), MOUSE_REST = 38, MICE = 10, crew = () => own('mouse1') + own('mouse2') + own('mouse3') + own('mouse4') + own('mouse5') + own('mousex'), // ten mice are drawn; when there are more, each carries for the others too
+  mouseful = () => Math.round((LV ? 3 : 2) * (has('b5') ? 2 : 1) * (own('cart') ? 2 : 1) * Math.max(1, crew() / MICE)), fetched = got => { S.haul += sum(got); bank(got); };
 function syncMice() {
-  const n = own('mouse1') + own('mouse2') + own('mouse3') + own('mouse4') + own('mouse5');
-  while (mice.length < n) { const g = buildMouse(mice.length % 3); g.position.set(CHEST_X[1] + 1.5 + mice.length * .6, 0, HALF_Z - 3.4); scene.add(g); mice.push({ g, got: [0, 0, 0], goal: null, wait: .5 + mice.length, ghost: 0, near: 1e9 }); }
+  const n = Math.min(MICE, crew());
+  while (mice.length < n) { const g = buildMouse(mice.length % 3); g.position.set(CHEST_X[1] + 1.5 + mice.length * .6, 0, HALF_Z - 3.4); if (LV) g.scale.setScalar(.001); scene.add(g); mice.push({ g, life: 9, got: [0, 0, 0], goal: null, wait: .5 + mice.length, ghost: 0, near: 1e9 }); }
 }
-// With several floors the mice use their own tunnels: a pop here, a pop there.
+// With several floors the mice use their own tunnels: a pop here, a pop there. Two of three come up near the player, on the same floor and rather in front; with the whistle all of them do, and closer.
 function burrow(dt, time) {
   mice.forEach((m, n) => {
-    const p = m.g.position; m.wait -= dt; m.life = (m.life || 0) + dt;
-    if (!m.goal) {
-      m.g.scale.setScalar(Math.max(.001, 1 - m.life * 4)); if (m.wait > 0 || !S.left) return;
-      let c = -1; if (own('whistle')) for (let k = 0; k < 24 && c < 0; k++) { const a = Math.random() * 6.28, d = 1 + Math.random() * 5, q = cellAt(player.x + Math.cos(a) * d, player.z + Math.sin(a) * d); if (q >= 0 && len(q) && onFloorOf(q, level0())) c = q; }
-      for (let k = 0; k < 40 && c < 0; k++) { const q = Math.floor(Math.random() * stacks.length); if (len(q)) c = q; } if (c < 0) c = stacks.findIndex(s => s.length); if (c < 0) return;
-      m.goal = V(X0 + (c % NX + .5) * CELL, base[c], Z0 + (Math.floor(c / NX) + .5) * CELL); p.set(m.goal.x, base[c] + smoothHeight(m.goal.x, m.goal.z, base[c]), m.goal.z); m.g.rotation.y = Math.random() * 6.28; m.life = 0; m.wait = 1.1; return;
+    const p = m.g.position, q = m.goal; m.wait -= dt; m.life = (m.life || 0) + dt;
+    if (!q) {
+      m.g.scale.setScalar(Math.max(.001, 2.1 - m.life * 8)); if (m.wait > 0 || !S.left) return;
+      const near = own('whistle'), y0 = level0(); let c = -1;
+      if (near || Math.random() < .67) for (let k = 0; k < 30 && c < 0; k++) { const a = yaw + (Math.random() + Math.random() - 1) * (k < 15 ? 1.1 : 3.1), d = near ? 1.8 + Math.random() * 3.7 : 2.5 + Math.random() * 6.5, i = cellAt(player.x - Math.sin(a) * d, player.z - Math.cos(a) * d); if (i >= 0 && len(i) && onFloorOf(i, y0)) c = i; }
+      for (let k = 0; k < 40 && c < 0; k++) { const i = Math.floor(Math.random() * stacks.length); if (len(i)) c = i; } if (c < 0) c = stacks.findIndex(s => s.length); if (c < 0) return;
+      const a = Math.random() * 6.28; m.goal = { y: base[c], dx: Math.sin(a), dz: Math.cos(a), left: mouseful(), next: .3 };
+      p.set(X0 + (c % NX + .5) * CELL, base[c], Z0 + (Math.floor(c / NX) + .5) * CELL); p.y += smoothHeight(p.x, p.z, base[c]); m.g.rotation.y = a; m.life = 0; m.wait = 2; return;
     }
-    m.g.scale.setScalar(Math.min(1, .001 + m.life * 4)); m.g.rotation.z = Math.sin(time * 16 + n) * .1; if (m.wait > 0) return;
-    const got = lift3(m.goal.x, m.goal.z, .5, (has('b5') ? 4 : 2) * (own('cart') ? 2 : 1), inChest, .9, m.goal.y); if (sum(got)) { Sfx.squeak(); bank(got); } m.goal = null; m.life = 0; m.wait = (has('b5') ? 4 : 7) / haste();
+    m.g.scale.setScalar(Math.min(2.1, .001 + m.life * 8)); m.g.rotation.z = Math.sin(time * 16 + n) * .1; const legs = m.g.userData.legs, sack = m.g.userData.sack; if (sack) sack.visible = sum(m.got) > 0; if (legs) legs.forEach((l, i) => l.rotation.x = Math.sin(time * 18 + i * Math.PI) * .6);
+    if (m.life > .25 && m.wait > .2) { // it scurries over the heap, and turns where the heap or the floor ends
+      const x = p.x + q.dx * dt * .9, z = p.z + q.dz * dt * .9, c = cellAt(x, z);
+      if (c >= 0 && len(c) && onFloorOf(c, q.y)) { p.x = x; p.z = z; } else { const a = Math.random() * 6.28; q.dx = Math.sin(a); q.dz = Math.cos(a); }
+      p.y += (q.y + smoothHeight(p.x, p.z, q.y) - p.y) * Math.min(1, dt * 10); const a = Math.atan2(q.dx, q.dz) - m.g.rotation.y; m.g.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 10);
+    }
+    if (q.left > 0 && (m.life > q.next || m.wait <= 0)) { q.next += .4; const k = m.wait <= 0 ? q.left : Math.min(q.left, Math.ceil(mouseful() / 4)); q.left -= k; lift3(p.x, p.z, .6, k, inChest, .9, q.y).forEach((v, i) => m.got[i] += v); }
+    if (m.wait > 0) return;
+    const got = m.got; m.got = [0, 0, 0]; if (sum(got)) { Sfx.squeak(); fetched(got); } m.goal = null; m.life = 0; m.wait = MOUSE_REST / (has('b5') ? 1.5 : 1) / haste();
   });
 }
 function runMice(dt, time) {
@@ -1007,8 +1064,8 @@ function runMice(dt, time) {
     }
     const dx = m.goal.x - p.x, dz = m.goal.z - p.z, d = Math.hypot(dx, dz), v = (has('b5') ? 4.6 : 2.6) * haste() * dt;
     if (d < .35) {
-      if (sum(m.got)) { const g = m.got; m.got = [0, 0, 0]; for (let i = 0; i < 3; i++) for (let k = 0; k < Math.min(5, g[i]); k++) launch(p.clone().setY(.4), inChest(i), i, .5, k * .04); Sfx.squeak(); bank(g); }
-      else m.got = lift3(m.goal.x, m.goal.z, .5, (has('b5') ? 4 : 2) * (own('cart') ? 2 : 1), null);
+      if (sum(m.got)) { const g = m.got; m.got = [0, 0, 0]; for (let i = 0; i < 3; i++) for (let k = 0; k < Math.min(5, g[i]); k++) launch(p.clone().setY(.4), inChest(i), i, .5, k * .04); Sfx.squeak(); fetched(g); }
+      else m.got = lift3(m.goal.x, m.goal.z, .5, mouseful(), null);
       m.goal = null; m.wait = 2; return;
     }
     if (d < m.near - .05) { m.near = d; m.stuck = 0; } else if ((m.stuck = (m.stuck || 0) + dt) > 1) m.ghost = 1.5;
@@ -1022,7 +1079,8 @@ let winIn = 0; // seconds of play until the closing page
 function checkWin() {
   if (S.won || given() < TOTAL || relics.some(r => r.where !== 'shelf')) return;
   S.won = true; S.flags.ajto = 1; milestones(); save(); room.dragon.wake(); Sfx.win(); Sfx.dragonLaugh(); toast(t('Rend van!'), t('Morgó kinyitja a szemét…'), 5000);
-  winIn = 5.5;
+  if (S.haul) setTimeout(() => toast(t('Rend van!'), mouseLine().trim(), 3500), 2600);
+  winIn = 6.5;
 }
 
 // ---------- markers: buried relics, and the last few coins ----------
@@ -1074,7 +1132,7 @@ function refresh() {
   put('bagn', t('Zsák: {0} / {1}', n, cap) + (S.can && chores && tended() < chores.count ? ' · ' + t(CHORE.tag, S.can) : '')); $('bag').classList.toggle('full', n >= cap);
   [...$('bar').children].forEach((e, i) => e.style.width = S.bag[i] / cap * 100 + '%');
   put('ps', String(S.scales)); const l = level(), p = points();
-  put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (!p ? '' : ' · ' + (S.skills.length < ALL ? t('{0} tudáspont', p) : t('Mester: +{0}% bér', p * 2)))); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
+  put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (!p ? '' : ' · ' + (S.skills.length < ALL ? t('{0} tudáspont', p) : t('Mester: +{0}% bér', master())))); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
   $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tH').hidden = !has('v5'); $('tC').hidden = !has('g8'); $('tV').hidden = !has('v8'); label('tV', t(wasAt ? 'Vissza' : 'Ládák')); $('tG').hidden = !own('bomb'); $('tB').hidden = !has('d4'); label('tG', t('Bomba {0}', own('bomb')));
   $('tX').hidden = !S.held.length; if (touch) $('hud').style.setProperty('--mag', Math.min(4, 1 + $('magic').querySelectorAll('button:not([hidden])').length)); // how wide the magic buttons are: the toast fits in beside them
   const q = window.UI && UI.questLine(); const j = jobLine(); $('quest').hidden = !q && !j && !$('q3').textContent; put('q1', q || ''); put('q2', j);
@@ -1084,7 +1142,7 @@ function hints() {
   if (target) {
     cls = 'on';
     if (target.kind === 'relic') { a = L.relic(target.r.data).name; b = t('Polca: {0}', t(CATS[target.r.data.cat])); }
-    else if (target.kind === 'coins') { if (slide <= 0 && bagged() >= capacity()) { a = t('Tele a zsák'); cls = 'no'; } else if (S.time < 40) { a = has('g1') ? t('Tartsd nyomva, és gyűjtsd az érméket') : touch ? t('Koppints az érmékre ({0} db)', grab()) : t('Kattints az érmék felvételéhez ({0} db)', grab()); } }
+    else if (target.kind === 'coins') { if (slide <= 0 && bagged() >= capacity()) { a = t('Tele a zsák'); cls = 'no'; } else if (S.time < 40) { a = has('g1') ? t('Tartsd nyomva, és gyűjtsd az érméket') : touch ? t('Koppints az érmékre ({0} db)', Math.round(grab())) : t('Kattints az érmék felvételéhez ({0} db)', Math.round(grab())); } }
     else if (target.kind === 'web') { a = t('Pókháló'); b = t('Söpörd le!'); }
     else if (target.kind === 'bird') { a = t('Tolvaj szarka'); b = t('Kapd el!'); }
     else if (target.kind === 'gate') { a = t(P2 ? 'Ajtó a kincstárba' : 'Ajtó az Üvegkertbe'); b = t(room.gate.isOpen ? 'Átmegyek' : 'Kinyitom'); }
@@ -1114,16 +1172,17 @@ const KEYS = (touch ? [['Bal hüvelykujj', 'séta'], ['Jobb hüvelykujj', 'kör�
   : [['W A S D', 'séta'], ['Egér', 'körülnézés'], ['Bal gomb vagy E', 'gyűjtés, felvétel, lerakás'], ['Szóköz', 'ugrás'], ['Szóköz nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['T', 'Tudásfa'], ['X', 'ereklye leejtése'], ['⇧ Q R F H C V B', 'megtanult képességek'], ['L', 'térkép'], ['G', 'kincsbomba'], ['P vagy Esc', 'szünet'], ['N', 'zene ki-be'], ['M', 'minden hang ki-be']]).concat([['Varázsbuborék', 'sétálj bele, és egy ideig segít']], HALL.rides ? [['Csúszdák és járművek', touch ? 'állj oda, és nyomd meg a nagy gombot' : 'állj oda, és kattints']] : []);
 const drawKeys = () => { $('keys').innerHTML = KEYS.map(k => `<li><b>${t(k[0])}</b> ${t(k[1])}</li>`).join(''); };
 const el2 = c => { const d = document.createElement('div'); d.className = c; return d; };
-const ALLHALLS = [1, 2, 3, 4, 5, 6, 7, 8];
 const TALE = (window.STORY || {})[PART.n];
 const PLACES = [0, 'Itt kezdődött minden. Morgó szerint itt kellett volna abbahagyni is.', 'Száz üvegtábla, ezer növény, és egyik sem locsolta meg magát.', 'A világ teteje. Csillagok, felhők és meglepően sok porszem.', 'Pálmafák, lagúna és egy hajó, amelyik nagyon kényelmesen feneklett meg.',
-  'Mélyen a hegyben, ahol a falak világítanak, a csillék pedig maguktól indulnak.', 'Az óriások elolvastak mindent, de semmit sem tettek vissza a helyére.', 'Itt a gombák nagyobbak a fáknál, és ugrálni is lehet rajtuk.', 'Jégből épült, kakaóval fűtik. A csúszda kötelező.'];
+  'Mélyen a hegyben, ahol a falak világítanak, a csillék pedig maguktól indulnak.', 'Az óriások elolvastak mindent, de semmit sem tettek vissza a helyére.', 'Itt a gombák nagyobbak a fáknál, és ugrálni is lehet rajtuk.', 'Jégből épült, kakaóval fűtik. A csúszda kötelező.',
+  'Egy óriásgyerek építette homokból. A dagály ide nem jön el, a sivatag túl messze van tőle.', 'Üvegbúrák a tenger fenekén. Az ablakot kinyitni szigorúan tilos.', 'Öt felhő, egy piros gőzös, és egy menetrend, amelyet a szél írt.', 'A szellemek itt félnek. Főleg a rendetlenségtől.', 'Itt a falat is meg lehetne enni. Morgó már próbálta.', 'Minden játék óriási, csak te lettél kicsi.'];
 const hallOpen = n => n === PART.n || PART.full && (n === 1 || n === 2 && PART.exists || n === 3 && PART.tower && !!(S.flags.torony || S.rooms[3] || opens(3) || shopNews.test || window.WEB_FULL) || n > 3 && PART.has(n) && !!(S.flags['terkep' + n] || S.rooms[n] || opens(n) || shopNews.test || window.WEB_FULL));
+const mouseLine = () => S.haul ? ' ' + t('Az egerek ma {0} érmét hordtak a ládákba.', S.haul) : ''; // what the helpers were good for
 function openPanel(win) {
   drawTunes(); mode = 'pause'; letGo();
   unlock();
   put('ptitle', win ? t('Rend van!') : t('Szünet'));
-  put('ptext', win && TALE ? t(TALE.win) + ' ' + t('{0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}.', TOTAL, relics.length, clock(S.time)) : win && P3 ? t('A Csillagtorony ragyog! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó azt mondja, innen már csak a Hold rendetlen.', TOTAL, relics.length, clock(S.time)) : win && P2 ? t('Az Üvegkert megint kert! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó meghatódott, és ezt a pollenre fogja.', TOTAL, relics.length, clock(S.time)) : win ? t('Morgó felébredt, körülnézett, és háromszáz év óta először látja a saját padlóját. {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Menj oda hozzá, van mondanivalója!', TOTAL, relics.length, clock(S.time)) : N ? t('Eddigi játékidő: {0}. A játék automatikusan ment a telefonodra.', clock(S.time)) : t('Eddigi játékidő: {0}. A játék automatikusan ment ebben a böngészőben.', clock(S.time)));
+  put('ptext', win && TALE ? t(TALE.win) + ' ' + t('{0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}.', TOTAL, relics.length, clock(S.time)) + mouseLine() : win && P3 ? t('A Csillagtorony ragyog! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó azt mondja, innen már csak a Hold rendetlen.', TOTAL, relics.length, clock(S.time)) : win && P2 ? t('Az Üvegkert megint kert! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó meghatódott, és ezt a pollenre fogja.', TOTAL, relics.length, clock(S.time)) : win ? t('Morgó felébredt, körülnézett, és háromszáz év óta először látja a saját padlóját. {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Menj oda hozzá, van mondanivalója!', TOTAL, relics.length, clock(S.time)) : N ? t('Eddigi játékidő: {0}. A játék automatikusan ment a telefonodra.', clock(S.time)) : t('Eddigi játékidő: {0}. A játék automatikusan ment ebben a böngészőben.', clock(S.time)));
   $('again').hidden = !S.won; put('again', t('Hapci! Új kör'));
   put('resume', win ? t('Körülnézek') : t('Folytatás')); put('reset', t('Új játék'));
   $('cat').replaceChildren(...CATS.map((c, i) => {
@@ -1160,8 +1219,8 @@ function setVol(k, v, quiet) {
   $('v_' + k).value = v; $('n_' + k).textContent = v ? v + '%' : t('ki'); $('o_' + k).checked = on; $('l_' + k).classList.toggle('off', !on);
   if (!quiet && v && $('mute').checked) mute(false);
 }
-const TUNES = [[0, 'A helyszín saját dallama'], [1, 'A kincstár dala'], [2, 'A kert keringője'], [3, 'A csillagok éneke'], ...['A kalózok nótája', 'A kristályok harangja', 'A könyvtár csendje', 'A gombák tánca', 'A jégpalota keringője'].map((n, i) => [i + 7, n, 'hall' + (i + 4)]).filter(q => PART.has(+q[2][4])), ...SHOP.filter(i => i.kind === 'tune').map(i => [i.value, i.name, i.id])];
-const tuneOpen = id => !id || (id.startsWith('hall') ? hallOpen(+id[4]) : own(id));
+const TUNES = [[0, 'A helyszín saját dallama'], [1, 'A kincstár dala'], [2, 'A kert keringője'], [3, 'A csillagok éneke'], ...['A kalózok nótája', 'A kristályok harangja', 'A könyvtár csendje', 'A gombák tánca', 'A jégpalota keringője', 'A karaván dala', 'A bálna altatója', 'A felhők vonata', 'A szellemek bálja', 'A cukorkagyár polkája', 'A játékok indulója'].map((n, i) => [i + 7, n, 'hall' + (i + 4)]).filter(q => PART.has(+q[2].slice(4))), ...SHOP.filter(i => i.kind === 'tune').map(i => [i.value, i.name, i.id])];
+const tuneOpen = id => !id || (id.startsWith('hall') ? hallOpen(+id.slice(4)) : own(id));
 function setTune(n) { const q = TUNES.find(q => q[0] === n); tune = q && tuneOpen(q[2]) ? n : 0; Sfx.setTune(tune || (PART.n > 3 ? PART.n + 3 : PART.n)); keepPref('tune', tune); drawTunes(); }
 function drawTunes() { $('tune').replaceChildren(...TUNES.filter(q => !q[2] || !q[2].startsWith('hall') || tuneOpen(q[2])).map(([n, name, id]) => { const o = document.createElement('option'), shut = !tuneOpen(id); o.value = n; o.disabled = !!shut; o.textContent = t(name) + (shut ? ' (' + t('Bogyó boltjában') + ')' : ''); return o; })); $('tune').value = tune; }
 for (const k of ['music', 'sfx']) { $('v_' + k).oninput = e => setVol(k, +e.target.value); $('v_' + k).onchange = () => { if (k === 'sfx') { Sfx.pickup(); } }; $('o_' + k).onchange = e => { setVol(k, e.target.checked ? volWas[k] : 0); if (k === 'sfx') Sfx.pickup(); }; }
@@ -1179,12 +1238,13 @@ $('fresh').onclick = $('reset').onclick = e => {
 $('again').onclick = e => {
   if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = Date.now(); e.target.textContent = t('Biztos? Kezdődik elölről'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
   if (Date.now() - e.target.dataset.sure < 700) return;
-  const d = snapshot(); d.past = S.past + xpHere(); d.extra += shelfCount(); d.round = S.round + 1; d.won = false; d.time = 0; d.bag = [0, 0, 0]; d.placed = []; d.pos = {}; d.webs = {}; d.job = {}; d.chores = {}; d.can = 0;
+  const d = snapshot(); d.past = S.past + xpHere(); d.extra += shelfCount(); d.round = S.round + 1; d.won = false; d.time = 0; d.bag = [0, 0, 0]; d.placed = []; d.pos = {}; d.webs = {}; d.job = {}; d.chores = {}; d.can = 0; d.haul = 0;
   d.stacks = fullStacks.map(s => s.length.toString(36)).join('');
   const j = JSON.stringify(d); resetting = true; if (N) N.save(j); try { localStorage.setItem(KEY, j); } catch (x) { }
   window.claude?.hot?.snapshot?.(() => d); location.reload();
 };
 let resetting = false;
+window.Carry && Carry.start({ save: () => snapshot(), put(d) { const j = JSON.stringify(d); resetting = true; if (N) N.save(j); try { localStorage.setItem(KEY, j); localStorage.removeItem(OLD); } catch (x) { } window.claude?.hot?.snapshot?.(() => d); location.reload(); } }); // the save as a line of text, for another device
 $('buzzl').hidden = !N; $('iosmute').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || /^MacIntel/.test(navigator.platform) && navigator.maxTouchPoints > 1); $('about').hidden = !N; if (N && N.version) try { $('ver').textContent = N.version() + (PCAPP ? ' · PC' : ''); } catch (e) { }
 try { $('buzz').checked = localStorage.getItem('sarkanyrend-buzz') !== '0'; } catch (e) { }
 $('buzz').onchange = e => { try { localStorage.setItem('sarkanyrend-buzz', e.target.checked ? '1' : '0'); } catch (x) { } buzz('click'); };
@@ -1238,7 +1298,7 @@ $('sens').oninput = e => { sens = +e.target.value; try { localStorage.setItem('s
 
 document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === $('c'); if (was && !locked && mode === 'play') openPanel(false); if (locked && mode !== 'play') document.exitPointerLock(); });
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target && e.target.id === 'mvcode') return;
   if (e.code === 'KeyM' && mode !== 'menu') mute(!$('mute').checked);
   if (e.code === 'KeyN' && mode !== 'menu' && !e.repeat) { setVol('music', vol.music ? 0 : volWas.music); if (mode === 'play') toast('', t(vol.music ? 'A zene szól.' : 'A zene elhallgatott.'), 1500); }
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { if (mode === 'play') { openPanel(false); return; } if (mode === 'pause' && e.code === 'KeyP') return startPlay(); }
@@ -1352,7 +1412,7 @@ function step(dt) {
   if (mode !== 'menu') runMice(dt, t);
   UI.tick(dt);
   if (mode === 'play') {
-    S.time += S.won ? 0 : dt; vision -= dt; if (shadeIn > 0 && (shadeIn -= dt) <= 0) room.refreshShadows(); { const q = dt * charm(); visionWait -= q; summonWait -= q; vortexWait -= q; homeWait -= q; slideWait -= q; hopWait -= q * (has('w4') ? 3 : 1); fireWait -= q; }
+    S.time += S.won ? 0 : dt; vision -= dt; if (shadeIn > 0 && (shadeIn -= dt) <= 0) room.refreshShadows(); { const q = dt * charm(); visionWait -= q; summonWait -= q; vortexWait -= q; homeWait -= q; slideWait -= dt; hopWait -= q * (has('w4') ? 3 : 1); fireWait -= q; }
     for (const k of ['tea', 'magnet', 'cheese']) S[k] = Math.max(0, S[k] - dt);
     if (sum(slid) && (slideIn -= dt) < 0) { slideIn = .6; landSlide(); } if (slide > 0 && (slide -= dt) <= 0) landSlide();
     if (wasAt && (wasAt.for -= dt) < 0) { wasAt = null; hopWait = 12; refresh(); }
@@ -1388,7 +1448,7 @@ function step(dt) {
   if (dirty.size) { redrawChunks(); shadeDirty = true; }
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
     lodIn = .25; const c = camera.position, sharp = touch ? 6 : 11;
-    for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on && !touch ? liteCoins[d < 8 ? 2 : d < 14 ? 1 : LV && d > 15 ? 4 : 0] : Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > 15 ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
+    for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on && !touch ? liteCoins[d < 8 ? 2 : d < 14 ? 1 : LV && d > 15 ? 4 : 0] : Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : TOTAL > 30000 ? 6 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > (TOTAL > 30000 ? 10.5 : 15) ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
     if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? PAINTED ? .5 : 1 : .25; redrawShade(); }
     if (Lite.on && (liteIn -= .25) < 0) { liteIn = 1; Lite.apply(); }
     for (const q of relics) if (q.where !== 'hand') q.outer.visible = q.move || q.outer.position.distanceTo(c) < (touch ? 14 : 25);

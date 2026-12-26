@@ -1,4 +1,4 @@
-// Sárkányrend – the world map: eight islands on an old chart and a balloon that flies between them.
+// Sárkányrend – the world map: up to fourteen islands on an old chart and a balloon that flies between them.
 // WorldMap.open(list, here, go) · list = [{ n, name, open, percent, won, hint, text? }] · go(n) is called after the flight.
 (() => {
 'use strict';
@@ -20,7 +20,11 @@ const gem = (x, y, w, h, f, g, turn = 0) => at(x, y, 1, P(`M0 ${-h}l${w} ${h * .
 const morgo = (x, y, k) => at(x, y, k, P('M-8-12c-7-1-9-7-8-13 4 5 10 5 13 9zM8-12c7-1 9-7 8-13-4 5-10 5-13 9z', '#fff1d2') + P('M-14-3c-6-6-11-4-12 1 3 0 3 2 2 5 4-1 6 1 10 2zM14-3c6-6 11-4 12 1-3 0-3 2-2 5-4-1-6 1-10 2z', '#b8392c') + P('M-4-15L0-23l4 8z', '#b8392c')
   + P('M0-16c11 0 16 7 15 15-1 4 2 7 0 11-3 6-9 7-15 7s-12-1-15-7c-2-4 1-7 0-11-1-8 4-15 15-15z', '#f0703a') + E(0, 9, 11.5, 6.5, '#ffd9a0', N) + C(-4, 6, 1.3, INK, N) + C(4, 6, 1.3, INK, N) + P('M-6 10c3 4 9 4 12 0M-10-3c2 3 6 3 7 0M3-3c1 3 5 3 7 0', 'none', W(2)));
 
-// ---------- the eight little pictures, 120 × 104, standing on y = 96 ----------
+const merlon = (x, y, w, n, f) => { const u = w / (2 * n - 1); let d = `M${x} ${y}v-9`; for (let i = 0; i < n; i++) d += `h${u.toFixed(2)}` + (i < n - 1 ? `v4h${u.toFixed(2)}v-4` : ''); return P(d + `V${y}z`, f); }; // the top of a castle wall
+const swirl = (x, y, r, c) => c.concat(c).map((f, i, l) => { const a = i / l.length * Math.PI * 2, b = (i + 1) / l.length * Math.PI * 2, p = (w, k) => (x + Math.sin(w) * r * k).toFixed(1) + ' ' + (y - Math.cos(w) * r * k).toFixed(1); return P(`M${x} ${y}Q${p(a - .9, .62)} ${p(a, 1)}A${r} ${r} 0 01${p(b, 1)}Q${p(b - .9, .62)} ${x} ${y}z`, f, N); }).join(''); // a stick of rock, cut through
+const pumpkin = (x, y, k) => at(x, y, k, P('M-1-10c0-4 1-6 5-7', 'none', W(5)) + P('M-1-10c0-4 1-6 5-7', 'none', S('#5a9c58', 2.4)) + P('M0-10c4-3 14-1 14 9S8 10 0 10-14 9-14-1s10-12 14-9z', '#ff9a2e') + P('M9-10c5 2 6 6 5 11-1 7-6 9-11 9C9 5 11-2 9-10z', '#e0701c', N) + P('M0-10c4-3 14-1 14 9S8 10 0 10-14 9-14-1s10-12 14-9zM-5-10c-4 5-4 14 0 19M5-10c1 2 2 3 2 5') + P('M-9-1l3-5 3 5zM3-1l3-5 3 5zM-9 2c4 2 14 2 18 0-2 7-16 7-18 0z', '#fff0a0', W(1.4)));
+
+// ---------- the little pictures, 120 × 104, standing on y = 96 ----------
 const ART = [null,
   // the dragon's cave
   P('M7 96C5 76 16 66 21 50 28 27 42 10 60 9c19 0 32 15 40 40 6 16 15 27 13 47z', '#a3806c') + P('M78 14c10 8 16 20 22 35 6 16 15 27 13 47H92c4-30-2-58-14-82z', '#7d5c52', N) + P('M7 96C5 76 16 66 21 50 28 27 42 10 60 9c19 0 32 15 40 40 6 16 15 27 13 47z')
@@ -74,10 +78,82 @@ const ART = [null,
   + P('M34 92V72h7v-5h7v5h7v-5h10v5h7v-5h7v5h7v20z', '#f3f9ff') + P('M53 92V84c0-10 14-10 14 0v8z', '#6a7fd8') + P('M56.500 92v-7M60 92V78M63.500 92v-7', 'none', S('#dff4ff', 1.6))
   + P('M106 62c10 4 9 14-4 17-24 5-60 2-66 13-1 3 2 5 6 5h12c0-9 30-7 50-10 17-3 20-20 7-27z', '#8fe4ff') + P('M108 66c5 5 1 11-8 13-24 5-54 3-59 13', 'none', S('#fff', 2.6)) + P('M106 62c10 4 9 14-4 17-24 5-60 2-66 13-1 3 2 5 6 5h12c0-9 30-7 50-10 17-3 20-20 7-27z')
   + pine(8, 95, .86) + pine(112, 97, .66) + P('M2 96c8-6 16-2 24-3 12-2 60 4 92-1v6H2z', '#fff', W(1.7)) + spark(38, 48, 4, '#fff') + spark(82, 20, 4, '#fff') + spark(10, 18, 4, '#fff'),
+  // the sandcastle
+  at(0, 5, 1, P('M89 52V13', 'none', W(5.5)) + P('M89 52V13', 'none', S('#fff1d2', 2.2)) + P('M60 45C61 25 73 13 89 13s28 12 29 32c-5-4-9-4-14 0-5-4-10-4-15 0-5-4-10-4-15 0-5-4-9-4-14 0z', '#fff1d2') + P('M89 13c-10 6-15 17-15 32-5-4-9-4-14 0C61 25 73 13 89 13z', '#2fb09c', N) + P('M89 13c10 6 15 17 15 32 5-4 9-4 14 0-1-20-13-32-29-32z', '#ffb52e', N) + P('M60 45C61 25 73 13 89 13s28 12 29 32c-5-4-9-4-14 0-5-4-10-4-15 0-5-4-10-4-15 0-5-4-9-4-14 0zM89 13c-10 6-15 17-15 32M89 13c10 6 15 17 15 32') + C(89, 12, 3, '#ffc64a'))
+  + palm(107, 95, .86, 4) + P('M36 96V63h46v33z', '#f3c583') + merlon(36, 67, 46, 5, '#f8d296')
+  + P('M16 96l3-51h24l3 51z', '#f3c583') + P('M35 45h8l3 51H33c3-16 4-34 2-51z', '#d99f56', N) + P('M16 96l3-51h24l3 51z') + merlon(15, 47, 32, 4, '#f8d296') + P('M18 61c8 3 18 3 27 0M17 82c9 3 20 3 29 0', 'none', W(5)) + P('M18 61c8 3 18 3 27 0', 'none', S('#e8407a', 2.6)) + P('M17 82c9 3 20 3 29 0', 'none', S('#2fb09c', 2.6)) + P('M27 76v-6c0-6 8-6 8 0v6z', '#2f5fb0', W(1.6))
+  + P('M75 96l2-39h22l3 39z', '#f3c583') + P('M91 57h8l3 39H90c2-13 3-26 1-39z', '#d99f56', N) + P('M75 96l2-39h22l3 39z') + merlon(73, 59, 30, 4, '#f8d296') + P('M77 71c7 3 16 3 23 0', 'none', W(5)) + P('M77 71c7 3 16 3 23 0', 'none', S('#e8407a', 2.6)) + P('M84 88v-5c0-5 7-5 7 0v5z', '#2f5fb0', W(1.6)) + P('M61 60V42', 'none', W(2.4)) + P('M61 42l-12 4 12 5z', '#e8407a', W(1.7))
+  // the paper windmill on the tower
+  + P('M31 41V24', 'none', W(5.5)) + P('M31 41V24', 'none', S('#ffc64a', 2.2)) + [0, 1, 2, 3, 4, 5].map(i => at(31, 20, 1, P('M0 0L-3-15 6-17z', ['#ffb52e', '#e8407a', '#2fb09c'][i % 3], W(1.6)) + P('M0 0L6-17 1-9z', '#2b1420', 'stroke="none" opacity=".16"'), i * 60 + 12)).join('') + C(31, 20, 3.4, '#ffc64a', W(1.7))
+  // gate, awning, steps, what lies in the sand
+  + P('M50 96V83c0-13 20-13 20 0v13z', '#2f5fb0') + P('M54 96V84c0-7 12-7 12 0v12z', '#ffd978', W(1.6)) + [0, 1, 2, 3, 4].map(i => P(`M${46 + i * 5.6} 67h5.600v7a2.800 2.800 0 01-5.600 0z`, i % 2 ? '#fff1d2' : '#e8407a', W(1.6))).join('') + P('M52 96h16l4 5H48z', '#e8407a', W(1.7)) + P('M53 98.500h14', 'none', S('#ffc64a', 1.4))
+  + C(11, 90, 7.5, '#fff1d2') + P('M11 82.500c-7 1-9 8-6 12.500 2-3 5-8 6-12.500z', '#e8407a', N) + P('M11 82.500c5 3 6 10 2 15 6-1 8-8 4-12z', '#2fb09c', N) + C(11, 90, 7.5, 'none') + five(26, 97, 4.6, '#ff8a5c', W(1.5)) + P('M22 54l5 1M20 70l4 1M82 65l3 1M41 79l4 0M94 80l4 0M30 90l4 1', 'none', S('#c98a45', 1.8)) + spark(57, 14, 4, '#ffe27a') + spark(8, 36, 5, '#ffe27a'),
+  // the palace under the sea
+  P('M9 97c5-9-4-15 1-25s-3-14 1-22c4 8-1 13 2 21s-4 16 2 26zM19 97c4-7-2-11 2-18 3 7 0 11 3 18zM113 97c-4-8 3-14-1-23s3-13 0-20c-5 7 0 13-3 20s3 15-2 23z', '#2f9a6e', W(1.8))
+  + P('M80 70c4-9 9-10 14-10', 'none', W(13)) + P('M80 70c4-9 9-10 14-10', 'none', S('#fff1e4', 9)) + P('M82 66l6 5M88 61l3 7', 'none', S('#e8a0a8', 1.6))
+  + P('M85 74c-6-16 1-31 13-31s19 15 13 31z', '#d6f7ff') + P('M93 73V60h10v13z', '#ff9db4', W(1.6)) + P('M91 61l7-9 7 9z', '#8a5bc8', W(1.6)) + P('M96.500 73v-5c0-3 4-3 4 0v5z', '#ffe27a', W(1.3)) + P('M98 43c-7 8-8 20-6 31M98 43c7 8 8 20 6 31', 'none', S('#fff', 2)) + P('M85 74c-6-16 1-31 13-31s19 15 13 31z') + P('M82 73h32c0 5-3 8-6 9H88c-3-1-6-4-6-9z', '#ffa58f') + P('M95 43l3-6 3 6z', '#ff6f7c', W(1.6))
+  + P('M17 80C4 48 22 15 50 15s45 33 33 65z', '#d6f7ff')
+  + P('M27 80V54h12v26zM61 80V54h12v26z', '#ffb0c0') + P('M34 54h5v26h-5zM68 54h5v26h-5z', '#e87a98', N) + P('M27 80V54h12v26zM61 80V54h12v26z') + P('M25 55c1-6 6-8 8-14 2 6 7 8 8 14zM59 55c1-6 6-8 8-14 2 6 7 8 8 14z', '#3fb8b0') + P('M40 80V44h20v36z', '#ffd0d6') + P('M53 44h7v36h-7z', '#f09aae', N) + P('M40 80V44h20v36z') + P('M37 45c1-9 10-11 13-20 3 9 12 11 13 20z', '#8a5bc8') + P('M50 25c3 9 12 11 13 20h-8c1-8-1-14-5-20z', '#6a3fa8', N) + P('M37 45c1-9 10-11 13-20 3 9 12 11 13 20z') + C(50, 24, 2.800, '#fff', W(1.6)) + C(33, 41, 2.100, '#fff', W(1.4)) + C(67, 41, 2.100, '#fff', W(1.4))
+  + P('M44 80V68c0-9 12-9 12 0v12z', '#ffd978') + P('M50 61.500V80', 'none', W(1.4)) + P('M46.500 55v-3c0-5 7-5 7 0v3zM30.500 66v-3c0-4 5-4 5 0v3zM64.500 66v-3c0-4 5-4 5 0v3z', '#ffe9a0', W(1.5))
+  + P('M50 15C31 26 26 54 32 80M50 15c19 11 24 39 18 65', 'none', S('#fff', 2.600)) + P('M50 15C31 26 26 54 32 80M50 15c19 11 24 39 18 65', 'none', 'stroke="#ffc64a" stroke-width=".9"') + P('M19 62c-2-13 2-25 9-33', 'none', 'stroke="#fff" stroke-width="4.200" opacity=".9"') + P('M17 80C4 48 22 15 50 15s45 33 33 65z') + P('M44 16c0-7 2-10 6-13 4 3 6 6 6 13z', '#ff6f7c') + P('M50 4v10M47 8l1 6M53 8l-1 6', 'none', W(1.2)) + P('M41 17h18', 'none', W(5)) + P('M41 17h18', 'none', S('#ffc64a', 2.2))
+  + P('M20 85h60l-5 12H25z', '#a24fa8') + P('M66 85h14l-5 12H62c3-4 4-8 4-12z', '#7d3888', N) + P('M20 85h60l-5 12H25z') + C(34, 92, 2.600, '#ffe27a', W(1.4)) + C(46, 92.500, 2.600, '#ffe27a', W(1.4)) + P('M12 79h76c1 9-9 11-11 5-2 6-11 6-13 0-2 6-11 6-13 0-2 6-11 6-13 0-2 6-11 6-13 0-3 6-14 4-13-5z', '#ff9d8a') + P('M15 81h70', 'none', S('#ffd3c4', 1.8))
+  // the little submarine, fish, bubbles
+  + P('M82 90l-8-5v11z', '#ffc64a', W(1.7)) + P('M91 82v-7h6v7z', '#ff5c78', W(1.7)) + P('M94 75v-5h5', 'none', W(4.6)) + P('M94 75v-5h5', 'none', S('#ffc64a', 1.8)) + E(96, 90, 15, 8.800, '#ff5c78') + P('M82 93c7 7 22 7 28 0-2 4-8 6-14 6s-11-2-14-6z', '#c9304e', N) + E(96, 90, 15, 8.800, 'none') + P('M87 83.500c-2 4-2 9 0 13', 'none', S('#ffc64a', 2)) + C(94, 89, 3.200, '#d6f7ff', W(1.7)) + C(103, 89, 3.200, '#d6f7ff', W(1.7))
+  + [[106, 23, .95, '#ff9a3c'], [89, 12, .75, '#ffd24a'], [113, 35, .65, '#ff9a3c'], [14, 24, -.9, '#ff8fae']].map(([x, y, k, f]) => `<g transform="translate(${x} ${y}) scale(${k} ${Math.abs(k)})">${P('M-5 0l-6-4.500v9z', f, W(1.8)) + E(0, 0, 6.500, 4.200, f, W(1.8)) + C(3.200, -1, 1.100, INK, N)}</g>`).join('') + [[8, 40, 2.600], [13, 45, 1.700], [117, 46, 2.200], [74, 9, 1.8], [97, 32, 1.500]].map(([x, y, r]) => C(x, y, r, '#eafcff', 'stroke-width="1.300" fill-opacity=".8"')).join(''),
+  // the railway in the clouds
+  ['#e4463c', '#ff9a3c', '#ffd24a', '#4fbf6a', '#3f9ae0', '#9a6ad8'].reduce((a, c, i) => a + (i ? '' : P('M20 74V60a40 40 0 0180 0v14', 'none', W(32.5))) + P(`M${8 + i * 4.500} 74V60a${52 - i * 4.500} ${52 - i * 4.500} 0 01${104 - i * 9} 0v14`, 'none', S(c, 4.700)), '')
+  + P('M35 42l-2 34h20l-2-34z', '#fff6e4') + P('M46 42h5l2 34h-8c2-12 2-24 1-34z', '#ecd3b0', N) + P('M35 42l-2 34h20l-2-34z') + P('M31 43L43 20l12 23z', '#ff8a5c') + P('M43 20l12 23h-9c0-9-1-16-3-23z', '#d9603a', N) + P('M31 43L43 20l12 23z') + P('M43 20v-6', 'none', W(2.4)) + P('M43 13.500l8 2.500-8 3z', '#3fae9c', W(1.6)) + C(43, 52, 6.800, '#fff', W(3.600)) + C(43, 52, 6.200, 'none', S('#ffc64a', 1.500)) + P('M43 48v4l2.800 2', 'none', W(1.7)) + P('M39.500 76v-9c0-5 7-5 7 0v9z', '#3fae9c', W(1.7))
+  + cloud(16, 84, .9, '#fff', '#f0c4d0') + cloud(104, 84, .9, '#fff', '#f0c4d0') + cloud(60, 86, 1, '#fff', '#f0c4d0')
+  // wagon and engine
+  + at(0, -7, 1, P('M4 84h112', 'none', W(6.500)) + P('M4 84h112', 'none', S('#a8663a', 3)) + P('M10 87l-2 3M22 87l-1 3M34 87v3M46 87v3M58 87v3M70 87v3M82 87v3M94 87v3M106 87l1 3', 'none', W(2.600))
+  + P('M12 63h23l-2 14H14z', '#9a6ad8') + P('M28 63h7l-2 14h-7c2-5 2-10 2-14z', '#7547b4', N) + coins([[17, 62, 3.800], [23, 60, 4], [30, 62, 3.800]]) + P('M12 63h23l-2 14H14z') + P('M10 64h27', 'none', W(4.600)) + P('M10 64h27', 'none', S('#ffc64a', 1.800)) + C(17, 79, 4, '#ffc64a') + C(30, 79, 4, '#ffc64a') + P('M35 74h13', 'none', W(2.600))
+  + P('M66 60h29c8 0 8 16 0 16H66z', '#e4463c') + P('M66 70h34c-1 4-2 6-5 6H66z', '#b02a30', N) + P('M66 60h29c8 0 8 16 0 16H66z') + P('M78 60.500v15M89 60.500v15', 'none', S('#ffc64a', 2.400)) + P('M49 48h19v29H49z', '#3fae9c') + P('M53 53h11v9H53z', '#ffe9a0', W(1.800)) + P('M46 48c4-6 21-6 25 0z', '#e4463c') + P('M88 60l-2-12h12l-2 12z', '#3a4a9c') + P('M84 48h16', 'none', W(5)) + P('M84 48h16', 'none', S('#ffc64a', 2.200)) + P('M76 60c0-6 7-6 7 0z', '#ffc64a', W(1.800)) + P('M100 78l10 5H98z', '#ffc64a', W(1.800))
+  + [[57, 78, 6], [72, 79, 5], [84, 79, 5], [95, 79.500, 4.500]].map(([x, y, r]) => C(x, y, r, '#ffc64a') + C(x, y, r * .4, '#e4463c', W(1.300))).join('')) + cloud(103, 37, .720, '#fff', '#dfe6ee') + cloud(112, 25, .460, '#fff', '#dfe6ee')
+  + cloud(22, 95, .86, '#fff', '#f0c4d0') + cloud(97, 95, .86, '#fff', '#f0c4d0') + cloud(40, 98, .62, '#fff', '#f0c4d0') + cloud(79, 98, .62, '#fff', '#f0c4d0') + cloud(60, 96, .78, '#fff', '#f0c4d0')
+  // a kite
+  + P('M14 32c6 8-3 11 1 17s0 4 0 6', 'none', W(1.700)) + P('M12 9l9 11-7 13-9-14z', '#ffd24a') + P('M12 9l9 11-16-1zM14 33l-1-14 8 1z', '#e4566a', N) + P('M12 9l9 11-7 13-9-14zM12 9l2 24M5 19l16 1', 'none', W(1.700)) + spark(62, 4, 3.5) + spark(6, 60, 4),
+  // the haunted castle
+  C(92, 25, 19, '#fff3c4') + C(86, 19, 3.200, '#f0d690', N) + C(98, 30, 4.200, '#f0d690', N) + C(97, 15, 2, '#f0d690', N)
+  + P('M24 96V54h72v42z', '#a583e0') + P('M84 54h12v42H84z', '#7d5cc4', N) + merlon(24, 57, 72, 7, '#3fb8a8') + P('M24 57v39M96 57v39')
+  + P('M43 96V40h32v56z', '#bd9cf0') + P('M64 40h11v56H64z', '#9270d4', N) + P('M43 96V40h32v56z') + P('M38 41c10-9 14-18 13-33 2-4 7-5 10-2-3 0-4 2-3 5 2 12 9 22 22 30z', '#f0529a') + P('M58 11c2 12 9 22 22 30H64c2-11 0-21-6-30z', '#c22f78', N) + P('M38 41c10-9 14-18 13-33 2-4 7-5 10-2-3 0-4 2-3 5 2 12 9 22 22 30z') + C(62, 7, 2.700, '#ffc64a', W(1.600))
+  + P('M10 96V56h20v40z', '#bd9cf0') + P('M23 56h7v40h-7z', '#9270d4', N) + P('M10 96V56h20v40z') + P('M5 57c8-7 11-15 13-28 5 12 9 21 17 28z', '#3fb8a8') + P('M18 29c5 12 9 21 17 28H23c1-10-1-19-5-28z', '#2a8f88', N) + P('M5 57c8-7 11-15 13-28 5 12 9 21 17 28z') + C(18, 28, 2.500, '#ffc64a', W(1.600))
+  + P('M90 96V60h20v36z', '#bd9cf0') + P('M103 60h7v36h-7z', '#9270d4', N) + P('M90 96V60h20v36z') + P('M85 61c7-6 11-13 14-25 4 11 9 19 16 25z', '#7a55d0') + P('M99 36c4 11 9 19 16 25h-12c1-9-1-17-4-25z', '#5a38a8', N) + P('M85 61c7-6 11-13 14-25 4 11 9 19 16 25z') + C(99, 35, 2.500, '#ffc64a', W(1.600))
+  + P('M54 57v-6c0-7 10-7 10 0v6zM15.500 75v-6c0-6 9-6 9 0v6zM95.500 77v-5c0-6 9-6 9 0v5z', '#ffe27a', W(1.700)) + P('M59 46v11M54 52h10M20 65v10M100 68v9', 'none', W(1.300)) + P('M46 66l6 0M68 74h5M47 88l4 0M13 84h5M103 88h4M33 66h5M82 68h4', 'none', S('#7450bc', 2))
+  + P('M48 96V80c0-15 23-15 23 0v16z', '#5a2a78') + P('M52 96V81c0-10 15-10 15 0v15z', '#ffb84a', W(1.600)) + P('M50 96h19l4 6H45z', '#f0529a', W(1.700))
+  // bats, a ghost with good manners, pumpkins
+  + [[34, 20, 1], [76, 14, .720], [10, 14, .700]].map(([x, y, k]) => at(x, y, k, P('M0-3c4-7 11-7 14-3-4 0-4 3-5 5-3-1-4 1-5 3-2-1-6-1-8 0-1-2-2-4-5-3-1-2-1-5-5-5 3-4 10-4 14 3z', '#6a3f9c', W(1.700)) + C(-2, 0, .900, '#ffe27a', N) + C(2, 0, .900, '#ffe27a', N))).join('')
+  + P('M20 91c-5-22 0-33 12-33s17 12 14 33c-1 5-4 4-6 1-1 5-5 5-7 1-1 5-5 5-7 0-2 4-5 3-6-2z', '#fff') + P('M37 60c7 5 9 17 7 31-1 2-3 2-4 1 2-11 1-23-3-32z', '#d8d0f0', N) + P('M20 91c-5-22 0-33 12-33s17 12 14 33c-1 5-4 4-6 1-1 5-5 5-7 1-1 5-5 5-7 0-2 4-5 3-6-2z') + E(28, 71, 2, 3, INK, N) + E(37, 71, 2, 3, INK, N) + P('M28 77c2 6 8 6 10 0z', '#c22f58', W(1.500)) + C(24, 76, 2.200, '#ffb0c4', N) + C(41, 76, 2.200, '#ffb0c4', N) + P('M29 57l3-6 5 5z', '#f0529a', W(1.500))
+  + pumpkin(87, 88, 1) + pumpkin(106, 93, .620) + pumpkin(9, 94, .550),
+  // the sweet factory
+  P('M88 58V25h12v33z', '#fff') + P('M88 37l12-8v8l-12 8zM88 53l12-8v8l-12 5z', '#e8405c', N) + P('M88 58V25h12v33z') + P('M86 26h16', 'none', W(6)) + P('M86 26h16', 'none', S('#ffc64a', 2.600)) + cloud(97, 16, .72, '#ffc4dc', '#f090b8') + cloud(111, 25, .42, '#d8c4ff', '#a888e0')
+  + P('M12 96V58c10 0 14-6 17-18 5-19 17-29 29-29s24 10 29 29c3 12 7 18 17 18v38z', '#ff9db4') + P('M87 40c3 12 7 18 17 18v38H88c4-18 4-38-1-56z', '#e06a8c', N) + P('M27 62h9M22 72h9M32 82h9M20 88h8M79 52h7M84 66h8M76 84h9M88 78h8M40 48h7', 'none', S('#d9587c', 2.200))
+  + P('M12 96V58c10 0 14-6 17-18 5-19 17-29 29-29s24 10 29 29c3 12 7 18 17 18v38z')
+  + P('M8 59c0-6 13-1 17-16C30 21 43 7 58 7s28 14 33 36c4 15 17 10 17 16 0 7-6 6-7 2-1 9-7 8-7 0-2 4-6 1-6-5-1 5-6 3-5-4-2-19-13-32-25-32S35 33 33 52c1 7-4 9-5 4 0 6-4 9-6 5 0 8-6 9-7 0-1 4-7 5-7-2z', '#fffaf0') + P('M27 45c5-19 16-31 30-33', 'none', S('#e8d8dc', 1.800))
+  + C(58, 42, 14, '#fff') + swirl(58, 42, 13, ['#e8405c', '#fff', '#5cc89a', '#fff']) + C(58, 42, 14, 'none', W(4.600)) + C(58, 42, 14, 'none', S('#ffc64a', 1.900))
+  + P('M47 96V79c0-15 22-15 22 0v17z', '#7a4326') + P('M51 93V80c0-9 14-9 14 0v13z', '#b06a3a', W(1.600)) + P('M58 73.500V93M51.500 84h13', 'none', W(1.400)) + C(62, 88, 1.400, '#ffc64a', N) + P('M29 78v-5c0-7 10-7 10 0v5zM77 78v-5c0-7 10-7 10 0v5z', '#fff0a8', W(1.800)) + P('M34 68v10M82 68v10', 'none', W(1.400)) + P('M26 79h16M74 79h16', 'none', W(4.600)) + P('M26 79h16M74 79h16', 'none', S('#fffaf0', 1.900))
+  // a bubble-gum machine, lollipops, gumdrops
+  + P('M97 78h16l3 19H94z', '#e8405c') + P('M108 78h5l3 19h-8z', '#b02444', N) + P('M97 78h16l3 19H94z') + C(105, 68, 13, '#e8fbff') + [[98, 72, '#e8405c'], [105, 75, '#ffc64a'], [112, 71, '#5cc89a'], [101, 65, '#9a7ae0'], [108, 65, '#ff8fb8'], [105, 69, '#5fb8f0'], [97, 78 - 12.500, '#ffc64a'], [113, 64, '#e8405c'], [104, 60, '#5cc89a']].map(([x, y, f]) => C(x, y, 3.300, f, W(1.200))).join('') + C(105, 68, 13, 'none') + P('M96 63c1-3 3-5 6-6', 'none', S('#fff', 2.600)) + P('M99 56c0-6 12-6 12 0z', '#ffc64a') + R(101, 84, 8, 7, 2, '#ffc64a', W(1.600))
+  + P('M10 97V62', 'none', W(5)) + P('M10 97V62', 'none', S('#fff', 2)) + C(10, 62, 10.500, '#fff') + swirl(10, 62, 10, ['#5cc89a', '#fff', '#9a7ae0', '#fff']) + C(10, 62, 10.500, 'none')
+  + [[24, 97, '#9a7ae0'], [36, 98, '#ffc64a'], [79, 98, '#5cc89a'], [88, 97, '#ff8fb8']].map(([x, y, f]) => P(`M${x - 5} ${y}c0-12 10-12 10 0z`, f, W(1.700)) + P(`M${x - 2} ${y - 5}l1-2`, 'none', S('#fff', 1.800))).join(''),
+  // the giants' toy shop
+  P('M29 96V40h62v56z', '#ffe9b8') + P('M80 40h11v56H80z', '#e8bf80', N) + [36, 46, 56, 66, 76].map(x => P(`M${x} 41v20`, 'none', S('#f7c8a0', 3))).join('') + P('M29 96V40h62v56z') + P('M22 41L36 21h48l14 20z', '#e8503c') + P('M84 21l14 20H82L74 21z', '#b8342e', N) + P('M32 28c4 4 8 4 12 0 4 4 8 4 12 0 4 4 8 4 12 0 4 4 8 4 12 0 3 3 6 3 9 1M27 35c4 4 8 4 12 0 4 4 8 4 12 0 4 4 8 4 12 0 4 4 8 4 12 0 4 4 8 4 12 0', 'none', S('#ff8a6a', 1.800)) + P('M22 41L36 21h48l14 20z')
+  + P('M41 25c0-22 38-22 38 0v5H41z', '#ffc64a') + P('M45 26c0-16 30-16 30 0z', '#fff6e0', W(1.700)) + five(60, 19, 6, '#e8503c', W(1.500)) + five(50, 23, 3.400, '#3f8fd8', W(1.300)) + five(70, 23, 3.400, '#3f8fd8', W(1.300))
+  // the window with a bear, under a striped awning
+  + P('M40 94V60h40v34z', '#6a55b4') + at(60, 82, 1, P('M-11-12a5.500 5.500 0 119-5M11-12a5.500 5.500 0 10-9-5', '#c98a4a') + P('M-13 13c-2-9 3-14 13-14s15 5 13 14z', '#c98a4a') + P('M0-17c10 0 13 6 13 11S8 5 0 5s-13-6-13-11S-10-17 0-17z', '#d99a5a') + E(0, -2, 6, 4.500, '#ffe9c4', W(1.400)) + E(0, -4, 2.200, 1.600, INK, N) + P('M0-3v2M-3-1c1 2 5 2 6 0', 'none', W(1.400)) + C(-6, -8, 1.500, INK, N) + C(6, -8, 1.500, INK, N) + P('M-6 7l6 3 6-3v7l-6-3-6 3z', '#e8503c', W(1.500))) + P('M40 94V60h40v34z', 'none', W(4.600)) + P('M40 94V60h40v34z', 'none', S('#fff', 1.800))
+  + [0, 1, 2, 3, 4, 5, 6].map(i => P(`M${32 + i * 8} 46h8l${(i - 3) * .7 + .35} 14a4.300 4.300 0 01-8.700 0z`, i % 2 ? '#fff6e0' : '#3fae9c', W(1.800))).join('') + P('M31 46h58', 'none', W(4.600)) + P('M31 46h58', 'none', S('#ffc64a', 1.900))
+  // building blocks with a pointed hat
+  + P('M4 97V80h24v17z', '#e8503c') + P('M6 80V64h20v16z', '#3f8fd8') + P('M8 64V49h16v15z', '#5cc06a') + P('M21 80h7v17h-7zM20 64h6v16h-6zM19 49h5v15h-5z', '#2b1420', 'stroke="none" opacity=".18"') + P('M4 97V80h24v17zM6 80V64h20v16zM8 64V49h16v15z') + P('M4 50L16 26l12 24z', '#ffc64a') + P('M16 26l12 24h-9c0-9-1-17-3-24z', '#e8962c', N) + P('M4 50L16 26l12 24z') + C(16, 25, 2.800, '#e8503c', W(1.600)) + C(16, 72, 4, '#ffe9a0', W(1.700)) + P('M12 97v-6c0-6 8-6 8 0v6z', '#ffe9a0', W(1.700)) + P('M16 53l3.500 7h-7z', '#fff', W(1.500))
+  // the tower of rings
+  + P('M104 88V52', 'none', W(6)) + [[15, 91, '#e8503c'], [13, 82.500, '#ff9a3c'], [11, 74.500, '#ffd24a'], [9, 67, '#5cc06a'], [7, 60, '#3f8fd8']].map(([r, y, f]) => R(104 - r, y - 4.200, r * 2, 8.800, 4.400, f) + P(`M${104 - r + 4} ${y - 1.200}h${r * .8}`, 'none', S('#fff', 1.800))).join('') + C(104, 51, 5.500, '#9a6ad8') + C(102, 49, 1.500, '#fff', N)
+  // a ball, a little car
+  + C(35, 94, 6.500, '#3f8fd8') + P('M29 92c4-3 9-3 12 0M30 98c3-2 7-2 10 0', 'none', S('#fff', 2.200)) + C(35, 94, 6.500, 'none') + P('M60 97v-5l5-1 3-6h9l4 6 5 1v5z', '#ff8fb8', W(1.800)) + P('M69 87h7l2 4h-11z', '#e8fbff', W(1.300)) + C(66, 98, 3.600, '#ffc64a', W(1.700)) + C(81, 98, 3.600, '#ffc64a', W(1.700)) + spark(100, 14, 5, '#ffe27a') + spark(20, 12, 4, '#ffe27a'),
 ];
-const LAND = [null, ['#c9a878', '#a98860'], ['#8fce78', '#6bb05e'], ['#cfc4ee', '#aa9ad8'], ['#f7dc98', '#e0b868'], ['#b79ae0', '#8f70c4'], ['#e0b070', '#c08a4c'], ['#7cc46a', '#58a052'], ['#f4faff', '#bcd4f2']];
+const LAND = [null, ['#c9a878', '#a98860'], ['#8fce78', '#6bb05e'], ['#cfc4ee', '#aa9ad8'], ['#f7dc98', '#e0b868'], ['#b79ae0', '#8f70c4'], ['#e0b070', '#c08a4c'], ['#7cc46a', '#58a052'], ['#f4faff', '#bcd4f2'],
+  ['#fbdc9a', '#d99a52'], ['#f8ddd2', '#c98aa8'], ['#fff3f0', '#e6b4c6'], ['#7ccaa2', '#6a50b0'], ['#aee6c8', '#8a5038'], ['#ffd57a', '#e4705a']];
 const TEXT = [null, 'Morgó régi barlangja. Itt kezdődött minden, főleg a rendetlenség.', 'Üvegtető, virágok és egy teáskanna, amelyből palánta nő.', 'Olyan magas, hogy a felhők csak a földszintig érnek.', 'A hajó partra futott, a legénység megszökött, a kacat itt maradt.', 'Csillogó barlangok, és egy csille, amely nem ismer féket.',
-  'Az óriások mindent elolvastak, de semmit sem tettek vissza.', 'Akkora gombák, hogy a tetejükön is van mit elpakolni.', 'Két csúszda, egy befagyott tó és rengeteg fél pár kesztyű.'];
+  'Az óriások mindent elolvastak, de semmit sem tettek vissza.', 'Akkora gombák, hogy a tetejükön is van mit elpakolni.', 'Két csúszda, egy befagyott tó és rengeteg fél pár kesztyű.',
+  'A legnagyobb homokvár a világon. A lapátot még keresik.', 'Tágas, napfényes, és körben mindenütt víz van.', 'A vonat mindig pontos. Csak a felhő nincs soha a helyén.',
+  'Tizenkét szellem lakja, és mind fél a saját árnyékától.', 'Három fogorvos is ajánlja. Mindhárom a környéken praktizál.', 'Itt minden játék nagyobb nálad. A számla is.'];
 const pic = (body, box) => `<svg viewBox="${box}" aria-hidden="true" focusable="false"><g stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
 const BALLOON = pic(P('M15 40l5 12h12l5-12', 'none', W(1.8)) + P('M26 3c14 0 22 10 22 21S36 41 32 44H20C16 41 4 35 4 24S12 3 26 3z', '#e4463c') + P('M26 3c-8 0-13 10-13 21s6 17 9 20h8c3-3 9-9 9-20S34 3 26 3z', '#fff1d2') + P('M26 3c-4 0-6 10-6 21s3 17 4 20h4c1-3 4-9 4-20S30 3 26 3z', '#e4463c') + P('M26 3c14 0 22 10 22 21S36 41 32 44H20C16 41 4 35 4 24S12 3 26 3z') + P('M10 21c0-6 3-9 6-11', 'none', 'stroke="#fff" stroke-width="3" opacity=".8"') + P('M18 51h16l-2 11H20z', '#a8663a') + P('M17 51h18', 'none', S('#ffc64a', 3)) + P('M20 56h12', 'none', W(1.4)), '0 0 52 66');
 const LOCK = pic(P('M20 30V20c0-16 24-16 24 0v10', 'none', W(10)) + P('M20 30V20c0-16 24-16 24 0v10', 'none', S('#dfe8ee', 5)) + R(11, 28, 42, 31, 7, '#ffc64a', W(3)) + P('M15 50h34', 'none', S('#e09525', 4)) + C(32, 41, 4, INK, N) + P('M32 42v8', 'none', W(5)), '0 0 64 64');
@@ -97,6 +173,17 @@ const DECO = [
   `<g transform="rotate(-16)">${P('M-24 8C-26-4-22-9-10-9H8v-4h16V6H8V2c0 4-4 7-10 7z', '#7fd0a8')}${R(24, -13, 8, 19, 2, '#c98a55')}${P('M-14-3H6v7h-20z', '#fff1d2', W(1.5))}</g>` + P('M-34 16c8-5 13 2 20-1s13 2 20-1 13 2 20-1', 'none', S('#e8fffa', 3)),
   P('M-30-6c8-10 18-8 22 2 4-10 14-12 22-2M6 16c5-7 12-6 15 1 3-7 10-8 15-1', 'none', S('#fff6dc', 5)) + P('M-30-6c8-10 18-8 22 2 4-10 14-12 22-2M6 16c5-7 12-6 15 1 3-7 10-8 15-1', 'none', W(1.8)),
   P('M-30 14c4-12 14-16 20-12 4-10 18-12 24-2 8-2 16 4 18 14z', '#f7dc98') + palm(-4, 6, .8, -6) + P('M-40 17c8-5 13 2 20-1s13 2 20-1 13 2 20-1 13 2 20-1', 'none', S('#e8fffa', 3)),
+  // a turtle on its way
+  P('M22-2c8-8 20-6 20 3 0 7-10 9-18 6z', '#8fd6a5') + P('M-24 8c-8-1-14 3-15 9 7 1 14-1 19-6zM12 9c1 6 6 11 13 11 1-6-2-11-7-13z', '#8fd6a5') + P('M-30 10C-28-14-12-22 0-22s24 10 26 32c-14 5-40 5-56 0z', '#3f9a7a') + P('M-12-19l4 12h14l5-12M-8-7l-7 9 4 11M6-7l8 9-3 11M-15 2h-13M14 2h11', 'none', W(1.6)) + C(33, -2, 1.900, INK, N) + P('M35 4c2 0 4-1 5-2', 'none', W(1.600)) + P('M-46 20c8-5 14 2 22-1s14 2 22-1 14 2 22-1 12 2 20-1', 'none', S('#e8fffa', 3)),
+  // an octopus with a cup of tea
+  P('M-26 16c-6-2-8-8-13-7M26 16c6-2 8-8 7-14', 'none', W(9)) + P('M-26 16c-6-2-8-8-13-7M26 16c6-2 8-8 7-14', 'none', S('#ff8fae', 5)) + P('M-24 18C-30-6-20-32 0-32s30 26 24 50z', '#ff8fae') + P('M10-29c14 7 19 28 14 47H12c5-16 5-33-2-47z', '#dc5c86', N) + P('M-24 18C-30-6-20-32 0-32s30 26 24 50z') + C(-8, -8, 5, '#fff', W(1.600)) + C(8, -8, 5, '#fff', W(1.600)) + C(-7, -7, 2.200, INK, N) + C(9, -7, 2.200, INK, N) + P('M-5 3c3 4 7 4 10 0', 'none', W(2)) + P('M27-12h14c0 9-3 13-7 13s-7-4-7-13zM41-9c5-1 5 6 0 6', '#fff1d2', W(1.800)) + P('M32-17c-2-3 2-4 0-7M37-17c-2-3 2-4 0-7', 'none', S('#e8fffa', 2.200)) + P('M-38 20c8-5 13 2 20-1s13 2 20-1 13 2 20-1 9 1 14 0', 'none', S('#e8fffa', 3)),
+  // a buoy with a bell
+  P('M-14 14L-7-20H7l7 34z', '#e4463c') + P('M-10.500-3h21l2.200 9h-25.400z', '#fff1d2', N) + P('M-14 14L-7-20H7l7 34z') + P('M-6-20c0-14 12-14 12 0z', '#ffe27a') + P('M0-31v-5', 'none', W(2.400)) + E(0, 14, 24, 7, '#ffc64a') + P('M14-28l9-5M15-22l11 0M-14-28l-9-5M-15-22l-11 0', 'none', S('#ffe27a', 2.600)) + P('M-36 23c8-5 13 2 20-1s13 2 20-1 13 2 20-1 9 1 14 0', 'none', S('#e8fffa', 3)),
+  // a dolphin in mid-leap
+  `<g transform="rotate(-14)">${P('M-40 14C-34-14-6-28 20-18c8 3 12 8 21 10-3 5-9 6-15 5C10 0-12-6-26 14c2 5 1 9-3 12-3-4-6-6-13-5 0-4-1-5 2-7z', '#6aa8e0') + P('M26-3C10 0-12-6-26 14c-3-6 4-16 14-20 12-4 26-2 38 3z', '#e8f4ff', N) + P('M-4-21c1-8 6-12 13-12-2 5-1 9 2 13z', '#4a86c8') + P('M-40 14C-34-14-6-28 20-18c8 3 12 8 21 10-3 5-9 6-15 5C10 0-12-6-26 14c2 5 1 9-3 12-3-4-6-6-13-5 0-4-1-5 2-7z') + C(21, -11, 1.900, INK, N)}</g>` + P('M-46 28c6-5 10 2 16-1s10 2 16-1M22 26c6-5 10 2 16-1', 'none', S('#e8fffa', 3)) + C(-14, 18, 2.400, '#e8fffa', N) + C(-4, 23, 1.800, '#e8fffa', N),
+  cloud(-3, 0, 1.4, '#fff4f6', '#eac4d2'),
+  // a penguin adrift on its own ice
+  P('M-34 10l10-6h44l14 7-12 12h-44z', '#f4fbff') + P('M-34 10l12 6h44l12-5-12 12h-44z', '#a9d4ee', N) + P('M-34 10l10-6h44l14 7-12 12h-44z') + P('M0-32c9 0 13 7 13 16 0 10 0 20-13 20s-13-10-13-20c0-9 4-16 13-16z', '#2f3a5c') + P('M0-20c6 0 8 6 8 12s-2 11-8 11-8-5-8-11 2-12 8-12z', '#fff', N) + C(-4, -23, 1.800, '#fff', N) + C(4, -23, 1.800, '#fff', N) + P('M-3-20h6l-3 4z', '#ff9a3c', W(1.400)) + P('M12-15l12-7', 'none', W(2.600)) + P('M24-34v28', 'none', W(2.600)) + P('M24-34l11 4-11 4z', '#e4463c', W(1.600)) + P('M-44 24c8-5 13 2 20-1s13 2 20-1 13 2 20-1 13 2 20-1', 'none', S('#e8fffa', 3)),
 ];
 
 // ---------- laying out ----------
@@ -112,17 +199,19 @@ const edge = (w, h, inset, wob, r) => { const p = [], put = (x, y) => p.push([x 
   for (let i = 0; i < nx; i++) put(inset + (w - 2 * inset) * i / nx, inset); for (let i = 0; i < ny; i++) put(w - inset, inset + (h - 2 * inset) * i / ny);
   for (let i = 0; i < nx; i++) put(w - inset - (w - 2 * inset) * i / nx, h - inset); for (let i = 0; i < ny; i++) put(inset, h - inset - (h - 2 * inset) * i / ny); return closed(p); };
 
-function places(w, tall, room) { // → { h, s, at: [[x, y] …] }: the middle of every picture
+function places(w, tall, room, n) { // → { w, h, s, at: [[x, y] …] }: the middle of every picture, for n of them
   if (tall) {
-    const s = Math.min(w * .42, 230), label = 60, h = Math.max(room, s * .87 + label + 40 + 7 * Math.max(s * .98, 136) + 26), top = 22 + s * .435, step = (h - top - s * .435 - label - 26) / 7;
-    return { h, s, label, lw: w * .47, at: Array.from({ length: 8 }, (_, i) => [w * (i % 2 ? .722 - (i % 4 === 3 ? 0 : .022) : .278 + (i % 4 ? .022 : 0)), top + step * i]) };
+    const s = Math.min(w * .42, 230), label = 60, h = Math.max(room, s * .87 + label + 40 + (n - 1) * Math.max(s * .98, 136) + 26), top = 22 + s * .435, step = (h - top - s * .435 - label - 26) / (n - 1);
+    return { w, h, s, label, lw: w * .47, at: Array.from({ length: n }, (_, i) => [w * (i % 2 ? .722 - (i % 4 === 3 ? 0 : .022) : .278 + (i % 4 ? .022 : 0)), top + step * i]) };
   }
-  const col = (w - 24) / 4, h = room, label = h < 460 ? 42 : 64, s = Math.min(col * .84, (h / 2 - label - 13) / .87, 230), block = s * .87 + label, slack = Math.max(0, h - 26 - 2 * block), side = Math.max(0, col - s) * .5;
+  // two rows; more than four columns make a chart longer than its window, and a piece of the next column always shows that it goes on
+  const h = room, label = h < 460 ? 42 : 64, fit = Math.min((h / 2 - label - 13) / .87, 230), cols = Math.ceil(n / 2), col = cols < 5 ? (w - 24) / 4 : Math.max((w - 24) / cols, Math.min((w - 24) / 3.62, fit * 1.3)), W = Math.max(w, Math.round(24 + col * cols));
+  const s = Math.min(col * .84, fit), block = s * .87 + label, slack = Math.max(0, h - 26 - 2 * block), side = Math.max(0, col - s) * .5;
   const up = (c, k, m = 0) => [12 + col * (c + .5) + side * m, 13 + slack * k + s * .435], down = (c, k, m = 0) => [12 + col * (c + .5) + side * m, h - 13 - slack * k - block + s * .435];
-  return { h, s, label, lw: col - (h < 460 ? 4 : 16), at: [down(0, .18, .1), up(0, .42, 0), up(1, .06, -.1), down(1, .34, -.3), down(2, .02, .1), up(2, .46, -.2), up(3, .04, .1), down(3, .3, -.1)] };
+  return { w: W, h, s, label, col, lw: col - (h < 460 ? 4 : 16), at: [down(0, .18, .1), up(0, .42, 0), up(1, .06, -.1), down(1, .34, -.3), down(2, .02, .1), up(2, .46, -.2), up(3, .04, .1), down(3, .3, -.1), down(4, .04, .1), up(4, .4, -.1), up(5, .05, .1), down(5, .36, -.2), down(6, .06, -.1), up(6, .3, -.1)].slice(0, n) };
 }
 function draw(w, h, G) {
-  const r = rnd(77), pts = G.at.map(([x, y]) => [x, y + G.s * .3]), reach = Math.max(0, ...list.filter(p => p.open).map(p => p.n - 1));
+  const r = rnd(77), pts = G.at.map(([x, y]) => [x, y + G.s * .3]), reach = Math.max(0, ...list.filter(p => p.open).map(p => order.indexOf(p.n)));
   const bends = pts.flatMap((a, i) => { const b = pts[i + 1]; if (!b) return [a]; const k = (i % 2 ? -1 : 1) * (Math.abs(b[1] - a[1]) > Math.abs(b[0] - a[0]) ? .13 : .1); return [a, [(a[0] + b[0]) / 2 + (b[1] - a[1]) * k, (a[1] + b[1]) / 2 - (b[0] - a[0]) * k]]; }), bits = smooth(bends);
   G.hops = pts.slice(1).map((_, i) => 'M' + pts[i].map(v => v.toFixed(1)).join(' ') + bits[2 * i][1] + bits[2 * i + 1][1]);
   let o = `<defs><radialGradient id="wmsea" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#7fd6cb"/><stop offset=".6" stop-color="#57b3b3"/><stop offset="1" stop-color="#3c8f9a"/></radialGradient><linearGradient id="wmpaper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9e8c0"/><stop offset=".5" stop-color="#eed29a"/><stop offset="1" stop-color="#d9b476"/></linearGradient></defs>`
@@ -133,12 +222,13 @@ function draw(w, h, G) {
   let waves = ''; for (let i = 0; i < w * h / 5200; i++) { const x = 34 + r() * (w - 84), y = 34 + r() * (h - 64); waves += `M${x.toFixed(0)} ${y.toFixed(0)}q4-5 8 0t8 0`; } o += P(waves, 'none', 'stroke="#e8fffa" stroke-width="2" opacity=".42"');
   // the islands
   const isles = G.at.map(([x, y], i) => blob(x, y + G.s * .36, G.s * .54, G.s * .225, rnd(31 + i * 17))), low = isles.map(p => p.map(([x, y]) => [x, y + G.s * .045]));
-  o += isles.map((p, i) => P(closed(p), '#c4f7ea', `stroke="#c4f7ea" stroke-width="${G.s * .13}" opacity=".5" class="wm-shoal" data-n="${i + 1}"`)).join('') + isles.map(p => P(closed(p), 'none', `stroke="#e8fffa" stroke-width="${G.s * .06}" opacity=".6"`)).join('');
-  o += isles.map((p, i) => { const on = list.find(q => q.n === i + 1), c = on && on.open ? LAND[i + 1] : ['#e6cf9e', '#bf9f6a']; return P(closed(low[i]), c[1]) + P(closed(p), c[0]); }).join('');
+  o += isles.map((p, i) => P(closed(p), '#c4f7ea', `stroke="#c4f7ea" stroke-width="${G.s * .13}" opacity=".5" class="wm-shoal" data-n="${order[i]}"`)).join('') + isles.map(p => P(closed(p), 'none', `stroke="#e8fffa" stroke-width="${G.s * .06}" opacity=".6"`)).join('');
+  o += isles.map((p, i) => { const on = find(order[i]), c = on && on.open ? LAND[order[i]] : ['#e6cf9e', '#bf9f6a']; return P(closed(low[i]), c[1]) + P(closed(p), c[0]); }).join('');
   // ornaments go wherever there is room
   const boxes = G.at.map(([x, y]) => [x - G.s * .56, y - G.s * .5, x + G.s * .56, y + G.s * .435 + G.label]), way = []; { const tmp = document.createElementNS(NS, 'path'); for (const d of G.hops) { tmp.setAttribute('d', d); const n = tmp.getTotalLength(); for (let i = 0; i <= 12; i++) { const q = tmp.getPointAtLength(n * i / 12); way.push([q.x, q.y]); } } }
-  const deco = [], free = (x, y) => Math.min(x - 24, w - 24 - x, y - 24, h - 24 - y, ...boxes.map(b => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]))), ...way.map(q => Math.hypot(q[0] - x, q[1] - y) - 5), ...deco.map(q => Math.hypot(q[0] - x, q[1] - y) - q[2] * 1.5));
-  for (let k = 0; k < DECO.length; k++) { let best = [0, 0, 0]; for (let y = 30; y < h - 24; y += 9) for (let x = 30; x < w - 24; x += 9) { const f = Math.min(free(x, y), 62); if (f > best[2] + .01) best = [x, y, f]; } if (best[2] < 21) break; deco.push(best); }
+  const deco = [], grid = []; for (let y = 30; y < h - 24; y += 9) for (let x = 30; x < w - 24; x += 9) { // how far every point is from everything
+    let f = Math.min(x - 24, w - 24 - x, y - 24, h - 24 - y, 62); for (const b of boxes) if (f >= 21) f = Math.min(f, Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]))); for (const q of way) if (f >= 21) f = Math.min(f, Math.hypot(q[0] - x, q[1] - y) - 5); if (f >= 21) grid.push([x, y, f]); }
+  for (let k = 0; k < DECO.length; k++) { let best = [0, 0, 0]; for (const g of grid) if (g[2] > best[2] + .01) best = g; if (best[2] < 21) break; deco.push(best = best.slice()); for (const g of grid) g[2] = Math.min(g[2], Math.hypot(best[0] - g[0], best[1] - g[1]) - best[2] * 1.5); }
   o += deco.map(([x, y, f], i) => `<g class="wm-deco" style="--d:${-i * 1.3}s">${at(x.toFixed(1), y.toFixed(1), (f / 47).toFixed(3), DECO[i])}</g>`).join('');
   // the balloon's route
   const tight = G.at[1][1] > G.at[0][1], arts = G.at.map(([x, y]) => tight ? [x - G.s * .38, y - G.s * .3, x + G.s * .38, y + G.s * .43 + 14] : [x - G.s * .47, y - G.s * .4, x + G.s * .47, y + G.s * .43 + 26]), ruler = document.createElementNS(NS, 'path');
@@ -149,24 +239,30 @@ function draw(w, h, G) {
 // ---------- the overlay ----------
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-let root = null, list = [], here = 1, go = null, sel = 1, G = null, busy = 0, flights = 0, before = null, seen = null, size = '', ui = {};
+let root = null, list = [], order = [], here = 1, go = null, sel = 1, G = null, busy = 0, flights = 0, before = null, seen = null, size = '', ui = {};
+const placeOf = n => G.at[order.indexOf(n)]; // islands 1 to 8 are always on the chart, the others once they exist
 const find = n => list.find(p => p.n === n), nameOf = p => t(p.name), pctOf = p => Math.max(0, Math.min(100, Math.floor(p.percent || 0)));
 function frame() {
   root = el('section', 'over'); root.id = 'wmap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'wmtitle');
   const top = el('div', 'wm-top'); ui.title = el('h2', '', t('Világtérkép')); ui.title.id = 'wmtitle'; ui.back = el('button', 'q', t(window.HALL && HALL.floors ? 'Vissza a játékba' : 'Vissza a terembe')); ui.back.type = 'button'; ui.back.onclick = () => { if (!busy) { tap(); close(); } }; top.append(ui.title, ui.back);
   ui.scroll = el('div', 'wm-scroll'); ui.map = el('div', 'wm-map'); ui.scroll.append(ui.map);
+  ui.more = [-1, 1].map(d => { const b = el('button', 'wm-more ' + (d < 0 ? 'back' : 'on')); b.type = 'button'; b.tabIndex = -1; b.hidden = true; b.setAttribute('aria-hidden', 'true'); b.innerHTML = pic(P(d < 0 ? 'M40 12L18 32l22 20' : 'M24 12l22 20-22 20', 'none', S('#ffc64a', 9)), '0 0 64 64'); b.onclick = () => { tap(); ui.scroll.scrollBy({ left: d * Math.max(G.col, ui.scroll.clientWidth - G.col), behavior: calm() ? 'auto' : 'smooth' }); }; return b; });
+  ui.scroll.addEventListener('scroll', edges, { passive: true }); ui.scroll.addEventListener('wheel', e => { if (!root.classList.contains('long') || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); ui.scroll.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); }, { passive: false });
   ui.card = el('div', 'wm-card'); ui.name = el('h3'); ui.art = el('i', 'wm-big'); ui.state = el('p', 'wm-state'); ui.text = el('p', 'wm-text'); ui.fly = el('button', 'wm-go'); ui.fly.type = 'button'; ui.fly.onclick = () => fly(sel);
-  const words = el('div', 'wm-words'); words.setAttribute('aria-live', 'polite'); words.append(ui.name, ui.state, ui.text); ui.card.append(ui.art, words, ui.fly); root.append(top, ui.scroll, ui.card);
+  const words = el('div', 'wm-words'); words.setAttribute('aria-live', 'polite'); words.append(ui.name, ui.state, ui.text); ui.card.append(ui.art, words, ui.fly); root.append(top, ui.scroll, ...ui.more, ui.card);
   root.addEventListener('keydown', key); for (const e of ['keyup', 'pointerdown', 'pointerup', 'click', 'wheel', 'touchstart', 'touchmove']) root.addEventListener(e, v => v.stopPropagation(), { passive: true });
   document.body.append(root); seen = new ResizeObserver(() => { if (root && !busy) lay(); }); seen.observe(ui.scroll);
 }
 const tap = () => { try { if (window.Sfx && Sfx.uiTap) Sfx.uiTap(); } catch (e) { } };
+function edges() { // the arrows at the sides show where the chart goes on
+  const s = ui.scroll, long = root.classList.contains('long'); ui.more[0].hidden = !long || s.scrollLeft < 12; ui.more[1].hidden = !long || s.scrollLeft > s.scrollWidth - s.clientWidth - 12;
+}
 function lay(force) {
   const wide = innerWidth > innerHeight, w = Math.round(ui.scroll.clientWidth), room = Math.round(ui.scroll.clientHeight), k = [w, wide ? room : Math.max(0, room - 900), wide].join(); if (!w || (k === size && !force)) return; size = k;
-  root.classList.toggle('tall', !wide); G = places(w, !wide, room); const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.n : 0;
-  ui.map.style.height = G.h + 'px'; ui.map.style.setProperty('--s', G.s.toFixed(1) + 'px'); ui.map.style.setProperty('--lw', G.lw.toFixed(1) + 'px'); ui.map.innerHTML = draw(w, G.h, G); ui.spots = [];
+  root.classList.toggle('tall', !wide); G = places(w, !wide, room, order.length); root.classList.toggle('long', G.w > w + 1); const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.n : 0;
+  ui.map.style.height = G.h + 'px'; ui.map.style.width = G.w + 'px'; ui.map.style.setProperty('--s', G.s.toFixed(1) + 'px'); ui.map.style.setProperty('--lw', G.lw.toFixed(1) + 'px'); ui.map.innerHTML = draw(G.w, G.h, G); ui.spots = [];
   for (const p of [...list].sort((a, b) => a.n - b.n)) {
-    const [x, y] = G.at[p.n - 1] || [0, 0], b = el('button', 'wm-place' + (p.open ? '' : ' shut') + (p.won ? ' won' : '')); if (!G.at[p.n - 1]) continue;
+    if (!placeOf(p.n)) continue; const [x, y] = placeOf(p.n), b = el('button', 'wm-place' + (p.open ? '' : ' shut') + (p.won ? ' won' : ''));
     b.type = 'button'; b.dataset.n = p.n; b.style.left = x + 'px'; b.style.top = y - G.s * .435 + 'px'; const art = el('i', 'wm-art'); art.innerHTML = pic(ART[p.n], '0 0 120 104'); b.append(art);
     if (p.open) { const m = el('span', 'wm-ring'); m.style.setProperty('--p', pctOf(p) + '%'); if (p.won) m.innerHTML = STAR; else m.append(el('b', '', pctOf(p) + '%')); b.append(m); } else { const m = el('i', 'wm-lock'); m.innerHTML = LOCK; b.append(m); }
     const l = el('span', 'wm-label'); l.append(el('b', '', nameOf(p))); if (!p.open && p.hint) l.append(el('small', '', t(p.hint))); b.append(l);
@@ -175,11 +271,11 @@ function lay(force) {
   }
   const span = document.createRange(), wrap = ui.spots.map(b => { const l = b.querySelector('.wm-label'); return [l, Math.max(...[...l.children].map(c => { span.selectNodeContents(c); return c.offsetHeight && span.getBoundingClientRect().width; }))]; }); // a label no wider than its longest line
   for (const [l, n] of wrap) l.style.width = Math.ceil(n) + 1 + 'px';
-  ui.balloon = el('div', 'wm-balloon'); ui.balloon.innerHTML = `<i>${BALLOON}</i>`; ui.balloon.setAttribute('aria-hidden', 'true'); ui.map.append(ui.balloon); park(here); pick(sel, true);
+  ui.balloon = el('div', 'wm-balloon'); ui.balloon.innerHTML = `<i>${BALLOON}</i>`; ui.balloon.setAttribute('aria-hidden', 'true'); ui.map.append(ui.balloon); park(here); pick(sel, true); show(sel); edges();
   if (focus) { const b = ui.spots.find(q => q.dataset.n === focus); if (b) b.focus({ preventScroll: true }); }
 }
 const put = (x, y) => { ui.balloon.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
-const spot = n => { const [x, y] = G.at[n - 1] || G.at[0]; return [x + G.s * .4, y - G.s * .27]; };
+const spot = n => { const [x, y] = placeOf(n) || G.at[0]; return [x + G.s * .4, y - G.s * .27]; };
 const park = n => put(...spot(n));
 function pick(n, quiet) {
   const p = find(n) || find(here) || list[0]; if (!p) return; sel = p.n;
@@ -188,15 +284,18 @@ function pick(n, quiet) {
   ui.name.textContent = nameOf(p); ui.art.innerHTML = pic(ART[p.n] || '', '0 0 120 104'); ui.art.classList.toggle('shut', !p.open); ui.state.className = 'wm-state' + (p.won ? ' won' : p.open ? '' : ' shut'); ui.state.style.setProperty('--p', pctOf(p) + '%'); ui.state.replaceChildren();
   const i = el('i'); if (!p.open) i.innerHTML = LOCK; else if (p.won) i.innerHTML = STAR; else i.className = 'pie'; ui.state.append(i, el('span', '', !p.open ? t('Még zárva') : p.won ? t('Ragyog a rend!') : t('{0}% rendben', pctOf(p))));
   ui.text.textContent = !p.open && p.hint ? t(p.hint) : t(p.text || TEXT[p.n] || ''); ui.fly.hidden = !p.open; ui.fly.disabled = p.n === here; ui.fly.textContent = p.n === here ? t('Itt vagy most') : t('Odautazom');
-  if (!quiet && root.classList.contains('tall')) show(p.n, true);
+  if (!quiet) show(p.n, true);
 }
-function show(n, soft) { const y = G.at[n - 1][1] + G.label * .5 - ui.scroll.clientHeight / 2; ui.scroll.scrollTo({ top: Math.max(0, y), behavior: soft && !calm() ? 'smooth' : 'auto' }); }
+function show(n, soft) { // brings a place into the middle of the window
+  const tall = root.classList.contains('tall'), p = placeOf(n), s = ui.scroll; if (!p || !tall && !root.classList.contains('long')) return;
+  s.scrollTo({ [tall ? 'top' : 'left']: Math.max(0, tall ? p[1] + G.label * .5 - s.clientHeight / 2 : p[0] - s.clientWidth / 2), behavior: soft && !calm() ? 'smooth' : 'auto' });
+}
 function fly(n) {
   const p = find(n), run = go; if (busy || !p || !p.open || n === here) return; tap(); const id = busy = ++flights; root.classList.add('flying');
   const end = () => { if (busy !== id) return; busy = 0; if (root) root.classList.remove('flying'); if (run) run(n); };
   if (calm()) { park(n); return end(); }
-  const step = Math.sign(n - here), legs = []; for (let i = here; i !== n; i += step) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', G.hops[Math.min(i, i + step) - 1]); legs.push([q, q.getTotalLength()]); }
-  const sum = legs.reduce((a, l) => a + l[1], 0), a = spot(here), z = spot(n), A = G.at[here - 1], Z = G.at[n - 1], t0 = performance.now(), T = 600;
+  const I = order.indexOf(here), J = order.indexOf(n), step = Math.sign(J - I), legs = []; for (let i = I; i !== J; i += step) { const q = document.createElementNS(NS, 'path'); q.setAttribute('d', G.hops[Math.min(i, i + step)]); legs.push([q, q.getTotalLength()]); }
+  const sum = legs.reduce((a, l) => a + l[1], 0), a = spot(here), z = spot(n), A = placeOf(here), Z = placeOf(n), t0 = performance.now(), T = 600;
   const oa = [a[0] - A[0], a[1] - A[1] - G.s * .3], oz = [z[0] - Z[0], z[1] - Z[1] - G.s * .3];
   const tick = now => {
     if (busy !== id || !root) return; const u = Math.min(1, Math.max(0, (now - t0) / T)), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); let d = e * sum, k = 0; while (k < legs.length - 1 && d > legs[k][1]) d -= legs[k++][1];
@@ -211,8 +310,8 @@ function key(e) {
 }
 const stray = e => { if (root && !(e.target instanceof Node && root.contains(e.target))) { if (e.key === 'Escape') { e.preventDefault(); if (!busy) close(); } e.stopImmediatePropagation(); } }; // keys pressed while nothing in the map has the focus
 function open(places, at, travel) {
-  if (root) close(); list = places || []; here = at; go = travel; sel = at; busy = 0; size = ''; before = document.activeElement; frame(); addEventListener('keydown', stray, true); lay(true);
-  if (root.classList.contains('tall') && G.at[here - 1]) show(here); const b = ui.spots.find(q => +q.dataset.n === here); (b || ui.back).focus({ preventScroll: true });
+  if (root) close(); list = places || []; order = [1, 2, 3, 4, 5, 6, 7, 8, ...list.map(p => p.n).filter(n => n > 8).sort((a, b) => a - b)]; here = at; go = travel; sel = at; busy = 0; size = ''; before = document.activeElement; frame(); addEventListener('keydown', stray, true); lay(true);
+  const b = ui.spots.find(q => +q.dataset.n === here); (b || ui.back).focus({ preventScroll: true });
 }
 function close() { if (!root) return; busy = 0; seen.disconnect(); removeEventListener('keydown', stray, true); root.remove(); root = null; const b = before; before = null; if (b && b.isConnected && b !== document.body) b.focus({ preventScroll: true }); const f = WorldMap.onclose; if (f) f(); }
 window.WorldMap = { open, close, onclose: null, get isOpen() { return !!root; } };

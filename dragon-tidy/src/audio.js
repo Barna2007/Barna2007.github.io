@@ -43,10 +43,11 @@
   // A tune: step = seconds of an eighth, n = eighths in a bar, arp = where the broken chord falls.
   // Chords: bass, then the inner voices used by arpeggio and pad. Melody notes are [eighth, midi], eight bars to a phrase.
   // A phrase without a melody is a breathing space: chord tones are improvised.
-  // Optional extras (tunes 7-11): lead = instruments that take turns, phrase by phrase; comp = instrument of the bass and the
+  // Optional extras (tunes 7-17): lead = instruments that take turns, phrase by phrase; comp = instrument of the bass and the
   // broken chord; swing = how late the off-beats come, in eighths; echo = the melody answers itself; drone = a low fifth in
   // place of the pad; beat = small percussion [eighth, instrument, midi, loudness, pan, every how many bars]; waves / birds =
-  // sounds of the place; high = octaves of the improvised notes, in semitones; gain = evens out the loudness of the tunes.
+  // sounds of the place; hum = a low fifth under the pad; sing = something calls now and then (a whale, a ghost, a steam whistle):
+  // { bar, every, up, voices, level, slides: [[start, seconds, from, to in semitones]] }; high = octaves of the improvised notes, in semitones; gain = evens out the loudness of the tunes.
   function tune(bpm, n, arp, chords, form, phrases, more) {
     var t = { step: 60 / bpm / 2, n: n, arp: arp, chords: chords, form: form.split(''), phrases: phrases, pad: 1, bass: [0], sparkle: 0.15,
       lead: ['pluck'], comp: 'pluck', swing: 0, beat: [], high: 12, gain: 1 };
@@ -162,9 +163,87 @@
         [[0, 83], [3, 86], [4, 91]], [[0, 88], [4, 85]], [[0, 86], [2, 81], [4, 78]], [[0, 83]],
         [[0, 79], [2, 83], [4, 88]], [[0, 85], [2, 83], [4, 81]], [[0, 86], [4, 90]], [[0, 85]]] } },
       { lead: ['box'], comp: 'box', pad: 1.1, sparkle: 0.12, high: 24, gain: 0.85,
-        beat: [[0, 'sleigh', 108, 0.07, 0.35, 1], [2, 'sleigh', 108, 0.03, 0.35, 1], [4, 'sleigh', 108, 0.04, 0.35, 1]] })
+        beat: [[0, 'sleigh', 108, 0.07, 0.35, 1], [2, 'sleigh', 108, 0.03, 0.35, 1], [4, 'sleigh', 108, 0.04, 0.35, 1]] }),
+    12: tune(92, 8, [3, 5, 7], { Dm: [38, 57, 62, 65], E: [40, 56, 59, 64], Am: [45, 57, 60, 64], C: [48, 55, 60, 64], F: [41, 57, 60, 65], G: [43, 59, 62, 67] }, 'AABCADBACDB', {                                    // the sandcastle: a caravan sways home, D dorian with a raised fourth
+      A: { chords: ['Dm', 'Dm', 'E', 'Dm', 'Am', 'C', 'E', 'Dm'], melody: [
+        [[0, 69], [3, 68], [4, 69], [6, 74]], [[0, 72], [3, 71], [4, 69]], [[0, 68], [3, 71], [4, 68], [6, 64]], [[0, 65], [4, 69]],
+        [[0, 72], [3, 71], [4, 72], [6, 76]], [[0, 74], [2, 76], [4, 72], [6, 67]], [[0, 71], [3, 69], [4, 68], [6, 64]], [[0, 65], [3, 64], [4, 62]]] },
+      B: { flute: true, chords: ['F', 'C', 'Dm', 'Am', 'F', 'C', 'E', 'Am'], melody: [
+        [[0, 77], [3, 76], [4, 72]], [[0, 76], [3, 74], [4, 67]], [[0, 74], [2, 72], [4, 69], [6, 65]], [[0, 64], [4, 69]],
+        [[0, 72], [3, 74], [4, 77]], [[0, 79], [3, 76], [4, 72]], [[0, 74], [3, 71], [4, 68], [6, 71]], [[0, 69]]] },
+      C: { chords: ['Dm', 'G', 'F', 'C', 'Dm', 'Am', 'E', 'E'], melody: REST },
+      D: { chords: ['Am', 'E', 'Am', 'Dm', 'F', 'C', 'E', 'Dm'], melody: [
+        [[0, 64], [3, 69], [4, 72]], [[0, 71], [3, 68], [4, 64]], [[0, 69], [2, 71], [4, 72], [6, 76]], [[0, 74], [4, 69]],
+        [[0, 72], [3, 69], [4, 65]], [[0, 67], [3, 72], [4, 76]], [[0, 74], [2, 71], [4, 68], [6, 64]], [[0, 62]]] } },
+      { lead: ['clarinet', 'pluck', 'pluck', 'clarinet'], bass: [0, 4], pad: 0.8, sparkle: 0, swing: 0.12,
+        beat: [[0, 'skin', 45, 0.3, -0.1, 1], [3, 'skin', 52, 0.13, 0.15, 1], [6, 'skin', 52, 0.17, 0.15, 1], [7, 'skin', 57, 0.08, 0.2, 2], [4, 'sleigh', 96, 0.045, 0.45, 1], [0, 'sleigh', 96, 0.03, 0.45, 2]] }),
+    13: tune(50, 6, [2, 4], { Db: [37, 56, 61, 65], Ab: [44, 56, 60, 63], Gb: [42, 58, 61, 66], Bbm: [46, 58, 61, 65], Ebm: [39, 58, 63, 66], Fm: [41, 56, 60, 65] }, 'ABCACB', {                                       // the palace under the sea: a whale is sung to sleep
+      A: { chords: ['Db', 'Gb', 'Db', 'Ab', 'Bbm', 'Gb', 'Ab', 'Db'], melody: [
+        [[0, 80], [3, 77], [4, 73]], [[0, 78], [4, 82]], [[0, 80], [2, 77], [4, 80]], [[0, 75]],
+        [[0, 77], [3, 73], [4, 70]], [[0, 73], [4, 78]], [[0, 75], [2, 77], [4, 72]], [[0, 73]]] },
+      B: { chords: ['Bbm', 'Fm', 'Gb', 'Db', 'Ebm', 'Db', 'Gb', 'Ab'], melody: [
+        [[0, 82], [4, 80]], [[0, 77], [4, 72]], [[0, 78], [2, 77], [4, 73]], [[0, 80]],
+        [[0, 78], [3, 82], [4, 87]], [[0, 85], [4, 80]], [[0, 82], [3, 78]], [[0, 80], [4, 75]]] },
+      C: { chords: ['Gb', 'Db', 'Ebm', 'Bbm', 'Gb', 'Fm', 'Ab', 'Ab'], melody: REST } },
+      { lead: ['box'], comp: 'kalimba', pad: 1.7, sparkle: 0.2, echo: true, hum: 0.075, waves: 0.09, high: 24, gain: 0.74,
+        sing: { bar: 3, every: 8, up: -7, voices: 1, level: 0.075, slides: [[0, 1.5, -5, 2], [1.6, 2.2, 3, -7]] },
+        beat: [[1, 'drip', 88, 0.05, -0.55, 4], [5, 'drip', 93, 0.04, 0.5, 2]] }),
+    14: tune(152, 6, [2, 5], { F: [41, 57, 60, 65], Bb: [46, 58, 62, 65], C: [48, 55, 60, 64], Dm: [38, 57, 62, 65], Gm: [43, 58, 62, 67], G: [43, 59, 62, 65], Am: [45, 57, 60, 64] }, 'AABCADBACDB', {                  // the cloud railway: a merry six-eight in F, with steam
+      A: { chords: ['F', 'F', 'Bb', 'F', 'Dm', 'Gm', 'C', 'F'], melody: [
+        [[0, 72], [2, 74], [3, 72], [5, 69]], [[0, 72], [3, 77], [5, 76]], [[0, 74], [2, 77], [3, 74], [5, 70]], [[0, 72], [3, 69]],
+        [[0, 74], [2, 76], [3, 77], [5, 74]], [[0, 79], [2, 77], [3, 74], [5, 70]], [[0, 72], [1, 74], [2, 76], [3, 79], [5, 76]], [[0, 77], [3, 77]]] },
+      B: { chords: ['Bb', 'F', 'C', 'F', 'Bb', 'F', 'G', 'C'], melody: [
+        [[0, 82], [3, 77], [5, 74]], [[0, 81], [2, 79], [3, 77]], [[0, 79], [2, 77], [3, 76], [5, 72]], [[0, 77], [3, 72]],
+        [[0, 82], [2, 81], [3, 82], [5, 77]], [[0, 81], [3, 77], [5, 72]], [[0, 74], [2, 76], [3, 77], [5, 74]], [[0, 76], [3, 79]]] },
+      C: { chords: ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'G', 'C'], melody: REST },
+      D: { chords: ['Dm', 'Am', 'Bb', 'F', 'Gm', 'Dm', 'G', 'C'], melody: [
+        [[0, 74], [2, 77], [3, 81]], [[0, 76], [3, 72], [5, 69]], [[0, 70], [2, 74], [3, 77], [5, 74]], [[0, 72], [3, 69]],
+        [[0, 70], [3, 74], [5, 79]], [[0, 77], [2, 76], [3, 74]], [[0, 71], [2, 74], [3, 79], [5, 77]], [[0, 76], [3, 72]]] } },
+      { lead: ['squeeze', 'pluck', 'clarinet', 'squeeze', 'pluck'], bass: [0, 3], pad: 0.7, sparkle: 0,
+        sing: { bar: 7, every: 16, up: 12, voices: 2, level: 0.03, slides: [[0, 0.2, -0.4, 0], [0.32, 0.62, -0.4, 0]] },
+        beat: [[0, 'puff', 69, 0.17, -0.25, 1], [1, 'puff', 72, 0.05, -0.1, 1], [2, 'puff', 72, 0.08, 0, 1], [3, 'puff', 69, 0.13, 0.1, 1], [4, 'puff', 72, 0.05, 0.2, 1], [5, 'puff', 72, 0.08, 0.25, 1]] }),
+    15: tune(126, 6, [2, 4], { Cm: [48, 60, 63, 67], Fm: [41, 60, 65, 68], G: [43, 59, 62, 67], Ab: [44, 60, 63, 68], Db: [49, 61, 65, 68], Eb: [51, 58, 63, 67], Bb: [46, 58, 62, 65], D: [50, 60, 62, 66] }, 'AABCADBACB', { // the haunted castle: ghosts waltz on tiptoe, though nobody would hear them
+      A: { chords: ['Cm', 'Cm', 'Fm', 'G', 'Cm', 'Db', 'G', 'Cm'], melody: [
+        [[0, 72], [1, 71], [2, 72], [4, 75]], [[0, 79], [4, 75]], [[0, 77], [1, 76], [2, 77], [4, 80]], [[0, 79]],
+        [[0, 84], [2, 79], [4, 75]], [[0, 77], [2, 73], [4, 68]], [[0, 71], [2, 74], [4, 67]], [[0, 72], [2, 72]]] },
+      B: { chords: ['Eb', 'Bb', 'Ab', 'Eb', 'Fm', 'Cm', 'D', 'G'], melody: [
+        [[0, 79], [2, 82], [4, 79]], [[0, 77], [4, 74]], [[0, 75], [2, 80], [4, 75]], [[0, 79]],
+        [[0, 80], [2, 77], [4, 72]], [[0, 79], [2, 75], [4, 72]], [[0, 78], [2, 74], [4, 72]], [[0, 74], [4, 79]]] },
+      C: { chords: ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Db', 'G'], melody: REST },
+      D: { chords: ['Fm', 'Cm', 'G', 'Cm', 'Ab', 'Eb', 'Db', 'G'], melody: [
+        [[0, 68], [2, 72], [4, 77]], [[0, 75], [4, 72]], [[0, 74], [1, 73], [2, 74], [4, 79]], [[0, 75], [2, 72]],
+        [[0, 80], [2, 75], [4, 72]], [[0, 79], [4, 75]], [[0, 77], [1, 76], [2, 77], [4, 80]], [[0, 79], [2, 74], [4, 71]]] } },
+      { lead: ['pizz', 'clarinet', 'glass', 'clarinet'], comp: 'pizz', pad: 0.75, sparkle: 0.1, swing: 0.16, high: 12,
+        sing: { bar: 3, every: 8, up: 12, voices: 1, level: 0.04, slides: [[0, 0.28, -3, 0], [0.36, 0.95, 1, -5]] },
+        beat: [[2, 'tap', 79, 0.07, 0.4, 1], [4, 'tap', 76, 0.05, -0.4, 1], [5, 'tap', 84, 0.05, 0.4, 4]] }),
+    16: tune(208, 8, [2, 6], { G: [43, 59, 62, 67], D: [50, 57, 62, 66], C: [48, 60, 64, 67], A: [45, 57, 61, 64], Am: [45, 57, 60, 64], F: [41, 57, 60, 65] }, 'AABBCAADDB', {                                              // the sweet factory: a polka, the machines clap along
+      A: { chords: ['G', 'G', 'D', 'D', 'D', 'D', 'G', 'G'], melody: [
+        [[0, 74], [2, 79], [3, 78], [4, 79], [6, 74]], [[0, 71], [2, 74], [4, 67]], [[0, 69], [2, 74], [3, 73], [4, 74], [6, 78]], [[0, 76], [2, 74], [4, 69]],
+        [[0, 69], [2, 72], [3, 71], [4, 72], [6, 78]], [[0, 76], [2, 74], [4, 72], [6, 69]], [[0, 71], [2, 74], [4, 79], [6, 83]], [[0, 79], [4, 79]]] },
+      B: { chords: ['C', 'G', 'D', 'G', 'C', 'G', 'A', 'D'], melody: [
+        [[0, 76], [1, 78], [2, 79], [4, 84]], [[0, 83], [2, 79], [4, 74]], [[0, 81], [2, 78], [4, 74], [6, 78]], [[0, 79], [4, 74]],
+        [[0, 76], [1, 78], [2, 79], [4, 84], [6, 88]], [[0, 86], [2, 83], [4, 79]], [[0, 81], [2, 85], [4, 88], [6, 85]], [[0, 86], [4, 81]]] },
+      C: { chords: ['C', 'G', 'Am', 'D', 'C', 'G', 'D', 'D'], melody: REST },
+      D: { chords: ['C', 'F', 'G', 'C', 'Am', 'D', 'G', 'D'], melody: [
+        [[0, 79], [4, 76]], [[0, 77], [2, 76], [4, 72]], [[0, 74], [2, 79], [4, 77], [6, 74]], [[0, 76], [4, 72]],
+        [[0, 81], [4, 76]], [[0, 78], [2, 76], [4, 74], [6, 69]], [[0, 71], [2, 74], [4, 79]], [[0, 78], [2, 76], [4, 74]]] } },
+      { lead: ['squeeze', 'squeeze', 'box', 'squeeze', 'kalimba'], comp: 'pizz', bass: [0, 4], pad: 0.5, sparkle: 0,
+        beat: [[2, 'snare', 69, 0.09, 0.3, 1], [6, 'snare', 69, 0.09, 0.3, 1], [0, 'skin', 45, 0.14, 0, 1], [7, 'drip', 91, 0.05, -0.5, 2], [3, 'drip', 86, 0.05, 0.5, 4]] }),
+    17: tune(112, 8, [2, 6], { D: [38, 57, 62, 66], G: [43, 59, 62, 67], A: [45, 57, 61, 64], E: [40, 56, 59, 64], Em: [40, 59, 64, 67], Bm: [47, 59, 62, 66] }, 'AABCADBACDB', {                                            // the toy shop: the tin soldiers march, one of them out of step
+      A: { chords: ['D', 'D', 'G', 'D', 'A', 'D', 'A', 'D'], melody: [
+        [[0, 86], [2, 81], [3, 81], [4, 86], [6, 90]], [[0, 88], [2, 86], [4, 81]], [[0, 83], [2, 86], [3, 86], [4, 91], [6, 86]], [[0, 90], [4, 86]],
+        [[0, 88], [2, 85], [3, 85], [4, 81], [6, 85]], [[0, 86], [2, 90], [4, 93]], [[0, 88], [2, 91], [4, 90], [6, 88]], [[0, 86], [2, 86], [4, 86]]] },
+      B: { chords: ['G', 'D', 'A', 'D', 'G', 'D', 'Em', 'A'], melody: [
+        [[0, 91], [3, 90], [4, 88], [6, 86]], [[0, 90], [4, 81]], [[0, 88], [3, 86], [4, 85], [6, 81]], [[0, 86], [4, 90]],
+        [[0, 91], [2, 86], [4, 83], [6, 86]], [[0, 90], [2, 86], [4, 81]], [[0, 83], [2, 88], [4, 91], [6, 88]], [[0, 85], [2, 88], [4, 93]]] },
+      C: { chords: ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'E', 'A'], melody: REST },
+      D: { chords: ['Bm', 'A', 'G', 'D', 'Em', 'Bm', 'E', 'A'], melody: [
+        [[0, 86], [2, 83], [4, 78]], [[0, 85], [4, 81]], [[0, 83], [2, 86], [4, 91]], [[0, 90], [4, 86]],
+        [[0, 88], [2, 83], [4, 79]], [[0, 86], [4, 83]], [[0, 92], [2, 88], [4, 83], [6, 88]], [[0, 93], [2, 88], [4, 85]]] } },
+      { lead: ['glock'], comp: 'pizz', bass: [0, 4], pad: 0.8, sparkle: 0, high: 24, gain: 1.2,
+        beat: [[0, 'snare', 69, 0.15, 0.2, 1], [2, 'snare', 69, 0.08, 0.2, 1], [3, 'snare', 69, 0.06, 0.2, 1], [4, 'snare', 69, 0.13, 0.2, 1], [6, 'snare', 69, 0.09, 0.2, 1], [7, 'snare', 69, 0.07, 0.2, 2], [6.5, 'snare', 69, 0.05, 0.2, 4], [7.5, 'snare', 69, 0.05, 0.2, 4], [0, 'skin', 40, 0.2, -0.1, 1]] })
   };
-  // Struck instruments of tunes 7-11, as partials: [ratio, loudness, seconds until it has faded]. One recording serves three semitones.
+  // Struck instruments of tunes 7-17, as partials: [ratio, loudness, seconds until it has faded]; ratio 0 = noise, then the last number is how bright (0..1). One recording serves three semitones.
   var STRUCK = {
     glass: [[1, 1, 2.4], [2.01, 0.22, 1.3], [2.76, 0.2, 0.8], [5.4, 0.06, 0.25]],
     piano: [[1, 1, 1.7], [2, 0.38, 1.1], [3, 0.16, 0.7], [4, 0.07, 0.4]],
@@ -172,9 +251,14 @@
     kalimba: [[1, 1, 0.95], [2, 0.1, 0.4], [5.8, 0.12, 0.08]],
     box: [[1, 1, 1.5], [2, 0.16, 0.7], [3.01, 0.08, 0.4], [6.3, 0.07, 0.12]],
     tap: [[1, 1, 0.09], [2.4, 0.4, 0.05]],
+    glock: [[1, 1, 1.3], [2.76, 0.3, 0.5], [5.4, 0.12, 0.16]],
+    skin: [[1, 1, 0.34], [1.6, 0.45, 0.16], [2.3, 0.2, 0.09], [0, 0.12, 0.03, 0.3]],     // a hand drum
+    snare: [[0.42, 0.7, 0.09], [0.75, 0.3, 0.06], [0, 0.8, 0.15, 0.75]],
+    puff: [[0, 1, 0.2, 0.3], [0, 0.4, 0.07, 0.8]],                                     // steam
+    drip: [[1, 1, 0.16], [1.5, 0.35, 0.06]],
     sleigh: [[1, 0.7, 0.2], [1.13, 0.8, 0.16], [1.29, 1, 0.18], [1.52, 0.8, 0.14], [1.71, 0.7, 0.16], [1.97, 0.5, 0.1]]
   };
-  var MELODY_LEVEL = { kalimba: 0.72, pizz: 1.1, box: 0.72 };    // as the melody, next to a plucked string
+  var MELODY_LEVEL = { kalimba: 0.72, pizz: 1.1, box: 0.72, glock: 0.78 };    // as the melody, next to a plucked string
   // Blown instruments: strength of the harmonics, loudness, two reeds slightly apart or one with vibrato.
   var BLOWN = {
     squeeze: { waves: [0, 1, 0.55, 0.42, 0.24, 0.16, 0.08, 0.05], level: 0.125, reeds: [-5, 5], attack: 0.06 },
@@ -316,6 +400,10 @@
       var f = midiHz(midi), parts = STRUCK[kind], sec = parts.reduce(function (m, p) { return Math.max(m, p[2]); }, 0);
       var len = Math.floor(sr * sec), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0), rise = sr * 0.002, i;
       parts.forEach(function (p) {
+        if (!p[0]) {                                             // noise that dies away
+          for (var h = Math.min(len, Math.floor(sr * p[2])), q = Math.pow(0.001, 1 / h), a = p[1], soft = 0, e = 0; e < h; e++) { soft += (Math.random() * 2 - 1 - soft) * p[3]; d[e] += soft * a; a *= q; }
+          return;
+        }
         var w = 2 * Math.PI * f * p[0] / sr;
         if (w > 2.8) return;                                     // too high for this sample rate
         var n = Math.min(len, Math.floor(sr * p[2])), r = Math.pow(0.001, 1 / n), k = 2 * r * Math.cos(w), rr = r * r;
@@ -947,13 +1035,13 @@
     var blownWaves = {};
 
     // Two low notes a fifth apart that never quite stop.
-    function drone(root, t, dur) {
+    function drone(root, t, dur, level) {
       var lp = ctx.createBiquadFilter(), g = ctx.createGain(), last;
       lp.type = 'lowpass';
       lp.frequency.value = 420;
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(now.drone, t + dur * 0.4);
-      g.gain.setValueAtTime(now.drone, t + dur * 0.9);
+      g.gain.linearRampToValueAtTime(level, t + dur * 0.4);
+      g.gain.setValueAtTime(level, t + dur * 0.9);
       g.gain.linearRampToValueAtTime(0, t + dur * 1.35);
       lp.connect(g);
       g.connect(band);
@@ -1009,6 +1097,32 @@
       track(o, 0, tail === band ? g : tail);
     }
 
+    // Something calls from far away, on notes of the chord that slide: a whale, a ghost, or the two pipes of a steam whistle.
+    function sing(chord, t) {
+      var v = now.sing, tail = out(band, rnd(-0.5, 0.5)), end = v.slides[v.slides.length - 1], first = Math.floor(rnd(1, 3)), last;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      v.slides.forEach(function (s) {
+        g.gain.setValueAtTime(0, t + s[0]);
+        g.gain.linearRampToValueAtTime(v.level, t + s[0] + s[1] * 0.35);
+        g.gain.linearRampToValueAtTime(v.level * 0.7, t + s[0] + s[1] * 0.7);
+        g.gain.linearRampToValueAtTime(0, t + s[0] + s[1]);
+      });
+      g.connect(tail);
+      for (var i = 0; i < v.voices; i++) {
+        last = ctx.createOscillator();
+        last.type = v.voices > 1 ? 'triangle' : 'sine';
+        v.slides.forEach(function (s) {
+          last.frequency.setValueAtTime(midiHz(chord[first + i] + v.up + s[2]), t + s[0]);
+          last.frequency.exponentialRampToValueAtTime(midiHz(chord[first + i] + v.up + s[3]), t + s[0] + s[1] * (v.voices > 1 ? 0.2 : 0.9));
+        });
+        last.connect(g);
+        last.start(t);
+        last.stop(t + end[0] + end[1] + 0.02);
+      }
+      track(last, 0, tail === band ? g : tail);
+    }
+
     function improvise(chord) {
       var notes = [];
       [0, 2, 4].forEach(function (e) {
@@ -1029,7 +1143,9 @@
         if (now.arp.length > 2 && e % 2 && Math.random() < 0.45) return;
         note(now.comp, chord[1 + (i + bar) % 3], when(e), rnd(0.13, 0.2), -0.3);
       });
-      if (now.drone) drone(chord[0], t, long);
+      if (now.sing && bar % 8 === now.sing.bar && (now.sing.every < 9 || turn % 2)) sing(chord, when(0));
+      if (now.hum) drone(chord[0], t, long, now.hum);
+      if (now.drone) drone(chord[0], t, long, now.drone);
       else if (bar % 2 === 0 || phrase.chords[bar] !== phrase.chords[bar - 1]) pad(chord, t, long);
       now.beat.forEach(function (b) { if (bar % b[5] === 0 && Math.random() < 0.9) note(b[1], b[2], when(b[0]), b[3] * rnd(0.7, 1), b[4]); });
       if (now.clock) for (var q = 0; q < now.n; q += 2) note('pizz', chord[q % 4 ? 2 : 1] + 12, when(q), now.clock * (q % 4 ? 0.7 : 1), 0.35);  // tick, tock

@@ -2,6 +2,7 @@
 // and baked here into a few big meshes; shelves, chests, stall, tree and dragon come from room.js and are set down where the hall wants them.
 (() => {
 'use strict';
+window.BalloonPad = balloonPad; // halls 1 to 3 have the same stage (src/room.js)
 if (!HALL.floors) return;
 const H = HALL, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 
@@ -127,11 +128,24 @@ function bake(K, into, boxes = []) {
   K.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); K.root.clear(); return { tris, meshes: kinds.size };
 }
 
+// The landing place of the balloon, the same in every hall: a round wooden stage with a star, lamps on its rim and a wind sock.
+function balloonPad(k, [x, y, z], turn = 0) {
+  const { put, cyl, ball, mat, glow } = k, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = turn; k.root.add(g);
+  cyl(1.72, 1.8, .1, mat(0xa9683a), 0, .05, 0, 36, g); for (let i = 0; i < 7; i++) { const w = -1.5 + i * .5, l = Math.sqrt(1.6 * 1.6 - w * w) * 2; put(new THREE.BoxGeometry(.44, .03, l), mat(i % 2 ? 0xd79a58 : 0xe6b272), w, .105, 0, 0, g); }
+  put(new THREE.TorusGeometry(1.7, .06, 6, 40), mat(0xffbe34, { metalness: .6 }), 0, .1, 0, 0, g).rotation.x = Math.PI / 2;
+  const star = (n, R, r, c, h, a0 = 0) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = a0 + i / n * Math.PI, q = i % 2 ? r : R; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } const e = new THREE.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }); put(e, mat(c), 0, h, 0, 0, g).rotation.x = -Math.PI / 2; };
+  star(4, 1.3, .36, 0x2f9d9a, .115, Math.PI / 4); star(4, 1.42, .4, 0xe4463c, .13);
+  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * Math.PI * 2; ball(.075, i % 2 ? glow(0xffd98a, 1.1) : glow(0xff9f6a, 1.1), Math.sin(a) * 1.7, .16, Math.cos(a) * 1.7, g, 8); }
+  const a = Math.PI * .75, px = Math.sin(a) * 1.62, pz = -Math.abs(Math.cos(a) * 1.62); cyl(.045, .06, 2.9, mat(0xfff1d2), px, 1.5, pz, 8, g); ball(.09, mat(0xffbe34, { metalness: .6 }), px, 2.98, pz, g, 8); // the wind sock
+  for (let i = 0; i < 4; i++) { const c = cyl(.2 - i * .035, .17 - i * .035, .26, mat(i % 2 ? 0xfff1d2 : 0xe4463c), px + .17 + i * .25, 2.72 - i * .05, pz, 10, g); c.rotation.z = Math.PI / 2 + .2; }
+}
+
 // ---------- the hall ----------
 const spinBox = (p, w, h, d) => { const b = new THREE.Box3(), a = p[3] || 0; for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) for (const y of [0, h]) b.expandByPoint(V(p[0] + x * Math.cos(a) + z * Math.sin(a), p[1] + y, p[2] - x * Math.sin(a) + z * Math.cos(a))); return b; };
 const buildRoom = Room.build;
 Room.build = function (scene, opts) {
   const low = !!(opts && opts.lowPower), attic = new THREE.Scene(), old = buildRoom(attic, opts), hall = new THREE.Group(), K = kit(low); scene.add(hall); // the furniture is made as for the tower, then carried here
+  if (H.balloon) balloonPad(K, H.balloon, H.balloonPad);
   const made = H.build(K, low) || {}, stats = bake(K, hall, [...H.shelves.map(p => spinBox(p, 3.2, 3.4, .8)), ...H.chests.map(p => spinBox(p, 1.8, 1.1, 1)), spinBox(H.stall, 3.6, 1.1, 1.3)]); hall.add(K.live); K.live.updateMatrixWorld(true);
   const take = (g, [x, y, z, ry = 0]) => { attic.updateMatrixWorld(true); hall.add(g); g.position.set(x, y, z); g.rotation.set(0, ry, 0); g.scale.setScalar(1); g.updateMatrixWorld(true); return g; };
   // the tower's night blue becomes the colour of this hall
@@ -153,6 +167,7 @@ Room.build = function (scene, opts) {
   // what stands askew is a row of round posts: the box around it would be an invisible wall in front of it
   const askew = (p, w, h, d, pad) => { const a = p[3] || 0; if (Math.abs(Math.sin(2 * a)) < .1) return wall(spin(p, w, h, d), pad); const r = d / 2 - pad, l = w / 2 - pad - r, n = Math.max(1, Math.ceil(l / r)); for (let i = -n; i <= n; i++) { const x = p[0] + Math.cos(a) * l * i / n, z = p[2] - Math.sin(a) * l * i / n; solid.push({ x, z, r, minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r, y0: p[1], y1: p[1] + h }); } };
   H.shelves.forEach(p => askew(p, 3.2, 3, .8, .06)); H.chests.forEach(p => askew(p, 2, 1.2, 1, .04)); askew(H.stall, 3.8, 2.4, 1.3, .05); wall(spin(H.tree, 1, 1, 1), .05); if (H.dragon[4] !== 'open') askew(H.dragon, 4.8, 1.6, 3, .2);
+  if (balloon) { const g = new THREE.Object3D(), a = Math.PI * .75; g.position.set(H.balloon[0], H.balloon[1], H.balloon[2]); g.rotation.y = H.balloonPad || 0; g.updateMatrixWorld(true); const q = V(Math.sin(a) * 1.62, 0, -Math.abs(Math.cos(a) * 1.62)).applyMatrix4(g.matrixWorld); solid.push({ x: q.x, z: q.z, r: .1, minX: q.x - .1, maxX: q.x + .1, minZ: q.z - .1, maxZ: q.z + .1, y0: q.y, y1: q.y + 2.9 }); } // the pole of the wind sock
   if (balloon) wall(spin([H.balloon[0], H.balloon[1], H.balloon[2], 0], 1.4, 1.2, 1.4), 0);
   if (H.piles) window.__hallStats = stats;
   return Object.assign({}, old, {

@@ -168,15 +168,115 @@ L.loading('en');
       part: 8, title: 'A Star for the Top of the Tree',
       hint: 'Find the star ornament and put it on the Baubles shelf.',
       done: c => c.placedHere('csillagdisz')
+    },
+    // the sand castle: Berta, the camel
+    teendo9: {
+      part: 9, title: 'Twelve Crumbled Sand Towers',
+      hint: 'Scoop wet sand at the edge of the oasis and rebuild twelve sand towers.',
+      done: c => c.part === 9 && c.chores >= 12
+    },
+    nyakorv: {
+      part: 9, title: 'Mabel’s Jingling Collar',
+      hint: 'Find Mabel’s collar and put it on the Camels shelf.',
+      done: c => c.placedHere('berta_nyakorve')
+    },
+    homokora: {
+      part: 9, title: 'The First Five Minutes',
+      hint: 'Find the very first hourglass and put it on the Hourglasses shelf.',
+      done: c => c.placedHere('elso_homokora')
+    },
+    // the palace under the sea: Kornél, the whale
+    teendo10: {
+      part: 10, title: 'Twelve Bored Clams',
+      hint: 'Take grains of sand from the big bowl and give them to twelve bored clams.',
+      done: c => c.part === 10 && c.chores >= 12
+    },
+    fesu: {
+      part: 10, title: 'A Comb for a Bald Whale',
+      hint: 'Find Cornelius’s comb and put it on the Combs shelf.',
+      done: c => c.placedHere('kornel_fesuje')
+    },
+    holdgyongy: {
+      part: 10, title: 'The Pearl That Was Tucked In',
+      hint: 'Find the moon pearl and put it on the Pearls shelf.',
+      done: c => c.placedHere('holdgyongy')
+    },
+    // the cloud railway: Pihe, the cloud
+    teendo11: {
+      part: 11, title: 'Twelve Sulking Little Clouds',
+      hint: 'Scoop paint at the foot of the rainbow and colour in twelve little grey clouds.',
+      done: c => c.part === 11 && c.chores >= 12
+    },
+    borond: {
+      part: 11, title: 'The Stationmaster’s Suitcase',
+      hint: 'Find Fluff’s suitcase and put it on the Suitcases shelf.',
+      done: c => c.placedHere('pihe_borondje')
+    },
+    vonatjegy: {
+      part: 11, title: 'The Train That Is Still Waiting',
+      hint: 'Find the golden train ticket and put it on the Train Tickets shelf.',
+      done: c => c.placedHere('arany_vonatjegy')
+    },
+    // the haunted castle: Lepedő úr, the ghost butler
+    teendo12: {
+      part: 12, title: 'Twelve Crumpled Little Ghosts',
+      hint: 'Heat the iron at the cauldron and smooth out twelve crumpled little ghosts.',
+      done: c => c.part === 12 && c.chores >= 12
+    },
+    kisszellem: {
+      part: 12, title: 'Boo, with a Question Mark',
+      hint: 'Find the smallest ghost and put it on the Ghosts shelf.',
+      done: c => c.placedHere('legkisebb_szellem')
+    },
+    portre: {
+      part: 12, title: 'The Blurry Family Picture',
+      hint: 'Find the family portrait and put it on the Portraits shelf.',
+      done: c => c.placedHere('csaladi_portre')
+    },
+    // the sweets factory: Karamella, the baking bear
+    teendo13: {
+      part: 13, title: 'Twelve Shivering Sweets',
+      hint: 'Tear cellophane off the big roll and wrap up twelve sweets.',
+      done: c => c.part === 13 && c.chores >= 12
+    },
+    habvero: {
+      part: 13, title: 'The Whisk That Whipped Up a Cloud',
+      hint: 'Find Toffee’s whisk and put it on the Whisks shelf.',
+      done: c => c.placedHere('karamella_habveroje')
+    },
+    mezessziv: {
+      part: 13, title: 'The Heart Nobody Has Bitten',
+      hint: 'Find the gingerbread heart and put it on the Gingerbread shelf.',
+      done: c => c.placedHere('sziv_mezeskalacs')
+    },
+    // the giant toy shop: Rugó, the jack-in-the-box
+    teendo14: {
+      part: 14, title: 'Twelve Run-Down Toy Mice',
+      hint: 'Take keys from the box of keys and wind up twelve toy mice.',
+      done: c => c.part === 14 && c.chores >= 12
+    },
+    kisocs: {
+      part: 14, title: 'The Little Brother Too Shy to Pop Out',
+      hint: 'Find Boing’s little brother and put him on the Puppets shelf.',
+      done: c => c.placedHere('rugo_kisocsese')
+    },
+    kirakos: {
+      part: 14, title: 'The Picture with a Piece Missing',
+      hint: 'Find the lost jigsaw and put it on the Jigsaws shelf.',
+      done: c => c.placedHere('elveszett_kirakos')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
   const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level'],
-    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs']];
+    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs'],
+    ['teendo9', 'nyakorv', 'homokora'], ['teendo10', 'fesu', 'holdgyongy'], ['teendo11', 'borond', 'vonatjegy'],
+    ['teendo12', 'kisszellem', 'portre'], ['teendo13', 'habvero', 'mezessziv'], ['teendo14', 'kisocs', 'kirakos']];
   const REWARD = {
     csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
     locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150,
-    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150
+    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150,
+    teendo9: 120, nyakorv: 100, homokora: 180, teendo10: 120, fesu: 100, holdgyongy: 180, teendo11: 120, borond: 100, vonatjegy: 180,
+    teendo12: 120, kisszellem: 100, portre: 180, teendo13: 120, habvero: 100, mezessziv: 180, teendo14: 120, kisocs: 100, kirakos: 180
   };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
@@ -246,8 +346,8 @@ L.loading('en');
       : { t, to: 'tal_rossz' })).concat({ t: 'Let me think about it.', to: 'hub' })
   });
 
-  // ---------- the five halls of the five keys ----------
-  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg' }; // node prefixes: <key>_elso, <key>_vege
+  // ---------- the five halls of the five keys, and the six of the postcards ----------
+  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg', 9: 'homok', 10: 'viz', 11: 'felho', 12: 'szellem', 13: 'cukor', 14: 'jatek' }; // node prefixes: <key>_elso, <key>_vege
   // Morgó's greeting: tidy, from 75 %, from 50 %, from 25 %, before that; then the closing question
   const HUB = {
     4: ['It’s so tidy here that the tide wipes its feet before it comes in.',
@@ -274,12 +374,48 @@ L.loading('en');
       'Around here every leaf stays where it fell, and people come to admire it. When I do that, they send a treasurer.',
       'This mushroom is soft. I only wanted to try it. I’ve been trying it since the day before yesterday.',
       ' What can I do for you? The mushroom’s bouncy, but I’m listening.'],
-    8: ['Quietly, they’re asleep! I’m on watch. I practised not moving for three hundred years, and at last it’s good for something.',
+    8: ['Quiet, they’re asleep! I’m on guard. I spent three hundred years practising how not to move, and at last it’s useful. Six postcards have come too, but let’s whisper about those.',
       'I tried the slide. I’m no good at going up, but at going down I’m extremely gifted.',
       'Did you see my breath? It turned into a little cloud. By the time I’d thought of a name, it had gone. It was nice, though.',
       'The penguins gathered round because they thought I was a stove. I didn’t correct them. I am one, a little.',
       'Brrr. My tail’s already at the fireplace. The rest of me will be along shortly.',
-      ' What can I do for you? Come closer to the fire!']
+      ' What can I do for you? Come closer to the fire!'],
+    9: ['The desert is tidy! Every grain of sand in its place. I asked them all, and not one complained.',
+      'I strolled over to the oasis for a drink, and the oasis waited. Don’t try that with a mirage!',
+      'I tried to sit on a flying carpet. It looked me up and down and said it was a fitted carpet.',
+      'I saw a mirage: everything in it was tidy. I went closer, and it was still tidy. It turned out you’d simply been there.',
+      'No need to beat the carpets here. By the time you put one back, there’d be just as much sand on it. A wise place.',
+      ' What can I do for you? It’s hot, I’m thinking slowly.'],
+    10: ['Every pearl in place, the seahorses in line. A whole shoal of fish swam through the hall today, and not one of them bumped into anything.',
+      'A seahorse invited me for a ride. We sized each other up for a long time, then agreed we’d rather walk.',
+      'An octopus introduced itself to me. We shook hands eight times, and by the end we were firm friends.',
+      'Everybody talks in bubbles down here. So do I, in my sleep. Fluently, I’m told.',
+      'I crawled into this clam, and it tried to pull the lid over me straight away. I’ve never had such a thoughtful bed.',
+      ' What can I do for you? If I bubble, that means yes.'],
+    11: ['Every train’s on time to the minute! One of them even whistled at me this morning. What can I say, cloud suits me.',
+      'They’re flying a kite at the look-out. A dragon one. I waved at it for an hour, but it never waved back. Young dragons today!',
+      'I asked a weathercock for advice. It agreed with me on everything. Then the wind changed.',
+      'The clouds are queuing up for me to lie on them. My belly has never been so popular.',
+      'Ever lain on a cloud? It’s like being hugged by nothing. I know all about nothing, and this is the real thing.',
+      ' What can I do for you? Gently, Fluff starts raining easily.'],
+    12: ['The castle’s so tidy, the ghosts have to go next door to be scared.',
+      'Everyone set out to haunt at midnight, and they asked me along. I looked it up: it can be done lying down.',
+      'A ghost went right through me last night. It apologised, and remarked that I’m very comfortable on the inside too.',
+      'The cats here have nine lives, and they sleep through all nine. Now that’s what I call time management!',
+      'A bed with curtains! If I draw them, nobody can see me sleeping. They can only hear me. In the next village too.',
+      ' What can I do for you? Quietly, Sheetsworth’s up on the chandelier as it is.'],
+    13: ['Every sweet’s in its place, and I only ate three. Three small ones. And a big one. And the big one’s box.',
+      'Toffee wanted to tie a bow round my waist, but the ribbon ran out. It’s the nicest way anyone’s ever told me I look well.',
+      'I sat down on a gummy bear. When I got up, we both got up.',
+      'Toffee gave everyone a toothbrush. Mine has a long handle, and until now they swept the corridor with it.',
+      'I’m lying on a marshmallow. Either I’m sinking or it’s growing. Neither of us likes to ask.',
+      ' What can I do for you? I can listen with my mouth full.'],
+    14: ['We partied until dawn, and I was awake the whole time! Now I’ll lie down for a bit. For once, everyone knows why.',
+      'Something’s going on here. When I turn round, everyone starts whistling, and half a balloon is sticking out of Boing’s box.',
+      'The tin soldiers saluted me. I saluted back, so they did too. We’ve been at it since noon, and nobody dares to stop.',
+      'I got into a toy car. My big toe did, that is. The rest of me went on foot.',
+      'I woke up in a gift box. It seems somebody is about to get very lucky.',
+      ' What can I do for you? Whisper: if Boing hears it, everybody hears it.']
   };
   const hallSay = c => HUB[c.part][c.tidy ? 0 : c.herePct >= 75 ? 1 : c.herePct >= 50 ? 2 : c.herePct >= 25 ? 3 : 4];
   const BHUB = {
@@ -287,12 +423,19 @@ L.loading('en');
     5: 'A decent place at last! Dark, damp, and there’s ceiling everywhere. My mother would be proud. Don’t look at the crystals too long, they distract from the goods. What can I get you?',
     6: 'Shh! One has to sell in a whisper here. I don’t do lending, but I must say the idea of late fees has moved me deeply. What can I get you, dear reader? Customer, I mean.',
     7: 'I’ve just spent half an hour haggling with a bush. A tough opponent: it didn’t say a word, and in the end it won. At least you talk. What can I get you?',
-    8: 'Frosty greetings! My glasses have steamed up, so everybody looks like a regular. I don’t sell scarves, they’re giving them away here. As a businessman, I’m appalled. Otherwise it’s lovely. What can I get you?'
+    8: 'Frosty greetings! My glasses have steamed up, so everybody looks like a regular. I don’t sell scarves, they’re giving them away here. As a businessman, I’m appalled. Otherwise it’s lovely. What can I get you?',
+    9: 'I’m trading in an upturned bucket! Some would say I’ve sunk low, but I hang upside down, so I’ve come up in the world. Don’t ask me for sand, customers here bring their own, in their shoes. What can I get you?',
+    10: 'Blub! Excuse me, it’s catching. All my goods are waterproof down here, only my account book got soaked. So everyone starts with a clean sheet today, even you. What can I get you?',
+    11: 'I’ve moved in next to a trampoline. Customers come, go, come, go, and never once reach for their pockets. And they all think I’m on my way down. What can I get you before you bounce off?',
+    12: 'At last, a castle where a bat isn’t a guest but family! Nine cousins of mine are hanging in the attic, and they all want a discount. I tell every one of them: “Boo-hoo.” What can I get you?',
+    13: 'Everyone here hands out sweets, and here I am asking scales for useful things. It’s a tough trade! But at last something has stayed in my waistcoat pocket: a caramel got stuck in it. What can I get you?',
+    14: 'I’ve opened a shop in a shop! …Why are you looking at me like that? I’m not up to anything. I blew up those thirty balloons purely for my own pleasure, and no more questions, or I’ll let it slip. What can I get you?',
+    party: 'I gave Grumble a cabbage for his birthday. A whole one! He asked what he owed me. I said: nothing. From a merchant, that’s a serious word. I’ve been lying down ever since. Hanging, I mean. What can I get you?'
   };
-  const meet = (n, text, a) => ({
+  const meet = (n, text, a, pay = n > 8 ? 120 : 100) => ({
     who: 'morgo', text, opts: [
-      { t: a, to: null, do: once('ismer' + n, 100) },
-      { t: 'I’d like to ask something else.', to: 'hub', do: once('ismer' + n, 100) }
+      { t: a, to: null, do: once('ismer' + n, pay) },
+      { t: 'I’d like to ask something else.', to: 'hub', do: once('ismer' + n, pay) }
     ]
   });
 
@@ -379,7 +522,7 @@ L.loading('en');
         { t: 'I’m off. Sweet dreams!', to: null },
         { t: 'What’s behind the door?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
         { t: 'What’s a hot-air balloon doing in the garden?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy },
-        { t: 'Where does the balloon go from here?', to: 'h_ut', if: c => c.part >= 3 && c.part < 8 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
+        { t: 'Where does the balloon go from here?', to: 'h_ut', if: c => c.part >= 3 && c.part < 14 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
       ]
     },
 
@@ -425,7 +568,25 @@ L.loading('en');
         { t: 'What did that bush whisper to you?', to: 'aj_tunder', if: offer('tunder') },
         { t: 'Whose beak is chattering?', to: 'aj_teendo8', if: offer('teendo8') },
         { t: 'Who’s missing from the penguins?', to: 'aj_pingvin', if: offer('pingvin') },
-        { t: 'Why is the top of the tree empty?', to: 'aj_csucs', if: offer('csucs') }
+        { t: 'Why is the top of the tree empty?', to: 'aj_csucs', if: offer('csucs') },
+        { t: 'Who leaned on the towers?', to: 'aj_teendo9', if: offer('teendo9') },
+        { t: 'What’s a bell doing on your list?', to: 'aj_nyakorv', if: offer('nyakorv') },
+        { t: 'Why is “five minutes” in a frame?', to: 'aj_homokora', if: offer('homokora') },
+        { t: 'Why are the clams yawning?', to: 'aj_teendo10', if: offer('teendo10') },
+        { t: 'What does a whale need a comb for?', to: 'aj_fesu', if: offer('fesu') },
+        { t: 'Why did you draw a moon on the list?', to: 'aj_holdgyongy', if: offer('holdgyongy') },
+        { t: 'Why are those little clouds sulking?', to: 'aj_teendo11', if: offer('teendo11') },
+        { t: 'Who’s getting ready for a big trip?', to: 'aj_borond', if: offer('borond') },
+        { t: 'Which train is three hundred years late?', to: 'aj_vonatjegy', if: offer('vonatjegy') },
+        { t: 'Whose laundry is lying all over the place?', to: 'aj_teendo12', if: offer('teendo12') },
+        { t: 'Who wrote “boo?” on your list?', to: 'aj_kisszellem', if: offer('kisszellem') },
+        { t: 'Who’s this blurry smudge meant to be?', to: 'aj_portre', if: offer('portre') },
+        { t: 'Why is everything so sticky here?', to: 'aj_teendo13', if: offer('teendo13') },
+        { t: 'What’s this frothy spot on the list?', to: 'aj_habvero', if: offer('habvero') },
+        { t: 'Who’s that heart on the list for?', to: 'aj_mezessziv', if: offer('mezessziv') },
+        { t: 'Why have the mice fallen over?', to: 'aj_teendo14', if: offer('teendo14') },
+        { t: 'Who’s been shouting all over your list?', to: 'aj_kisocs', if: offer('kisocs') },
+        { t: 'Why is there a hole in your list?', to: 'aj_kirakos', if: offer('kirakos') }
       ]
     },
     beadas: {
@@ -463,7 +624,25 @@ L.loading('en');
         { t: 'I’ve found the fairy palace.', to: 'kesz_tunder', if: ready('tunder'), do: handIn('tunder') },
         { t: 'Twelve penguins are wearing scarves.', to: 'kesz_teendo8', if: ready('teendo8'), do: handIn('teendo8') },
         { t: 'The smallest penguin is back among the others.', to: 'kesz_pingvin', if: ready('pingvin'), do: handIn('pingvin') },
-        { t: 'I’ve got the star for the top of the tree.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') }
+        { t: 'I’ve got the star for the top of the tree.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') },
+        { t: 'Twelve towers are standing again.', to: 'kesz_teendo9', if: ready('teendo9'), do: handIn('teendo9') },
+        { t: 'Mabel’s collar is jingling on its shelf.', to: 'kesz_nyakorv', if: ready('nyakorv'), do: handIn('nyakorv') },
+        { t: 'I’ve got the very first hourglass.', to: 'kesz_homokora', if: ready('homokora'), do: handIn('homokora') },
+        { t: 'Twelve clams are growing pearls.', to: 'kesz_teendo10', if: ready('teendo10'), do: handIn('teendo10') },
+        { t: 'Cornelius’s comb is in its place.', to: 'kesz_fesu', if: ready('fesu'), do: handIn('fesu') },
+        { t: 'The moon pearl is glowing on its shelf.', to: 'kesz_holdgyongy', if: ready('holdgyongy'), do: handIn('holdgyongy') },
+        { t: 'Twelve little clouds have cheered up.', to: 'kesz_teendo11', if: ready('teendo11'), do: handIn('teendo11') },
+        { t: 'Fluff’s suitcase is waiting on the shelf.', to: 'kesz_borond', if: ready('borond'), do: handIn('borond') },
+        { t: 'I’ve got the golden train ticket.', to: 'kesz_vonatjegy', if: ready('vonatjegy'), do: handIn('vonatjegy') },
+        { t: 'Twelve little ghosts are floating smoothly.', to: 'kesz_teendo12', if: ready('teendo12'), do: handIn('teendo12') },
+        { t: 'The smallest ghost is hovering on its shelf.', to: 'kesz_kisszellem', if: ready('kisszellem'), do: handIn('kisszellem') },
+        { t: 'I’ve got the family portrait.', to: 'kesz_portre', if: ready('portre'), do: handIn('portre') },
+        { t: 'Twelve sweets have got their bows.', to: 'kesz_teendo13', if: ready('teendo13'), do: handIn('teendo13') },
+        { t: 'Toffee’s whisk is resting on its shelf.', to: 'kesz_habvero', if: ready('habvero'), do: handIn('habvero') },
+        { t: 'I’ve got the gingerbread heart. Uneaten.', to: 'kesz_mezessziv', if: ready('mezessziv'), do: handIn('mezessziv') },
+        { t: 'Twelve toy mice are running again.', to: 'kesz_teendo14', if: ready('teendo14'), do: handIn('teendo14') },
+        { t: 'Boing’s little brother is with the puppets.', to: 'kesz_kisocs', if: ready('kisocs'), do: handIn('kisocs') },
+        { t: 'I’ve got the lost jigsaw.', to: 'kesz_kirakos', if: ready('kirakos'), do: handIn('kirakos') }
       ]
     },
     elfogadva: {
@@ -883,7 +1062,7 @@ L.loading('en');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (BHUB[c.part] ? BHUB[c.part] : c.part === 3 ? 'I’ve moved up in the world! The height doesn’t bother me, I hang upside down: to me this is the cellar. My prices are astronomical, but they all fit in your pocket. What can I get you?'
+      text: c => (BHUB[c.part] ? (c.part === 14 && c.tidy ? BHUB.party : BHUB[c.part]) : c.part === 3 ? 'I’ve moved up in the world! The height doesn’t bother me, I hang upside down: to me this is the cellar. My prices are astronomical, but they all fit in your pocket. What can I get you?'
         : c.part === 2 ? 'I brought the whole shop over! The beam too, or what would I hang from? Sunlight costs more here, but it’s included in the prices. What can I get you?'
         : c.won ? 'The dragon’s awake! Did you see? Strolled right across the hall and bought a cabbage from me. For a gold coin. I didn’t have the heart to haggle.'
         : c.pct >= 50 ? 'Since you started tidying, I can see the front door from here! I always thought I was trading in a cellar. What can I get you, dear customer?'
@@ -1191,7 +1370,13 @@ L.loading('en');
         : c.part === 4 ? 'The second key is covered in soil. It goes to Digby’s mine, deep underground, by hot-air balloon. Don’t ask how! The balloon doesn’t know either, but it’s keen.'
         : c.part === 5 ? 'The third key is the size of my left foot. It opens the Giants’ Library. Bring a feather duster! It takes two people to carry a speck of dust there.'
         : c.part === 6 ? 'By this morning the fourth key had sprouted. It has two leaves. We’re off to the Mushroom Forest! I hear the mushrooms out there are very comfortable. As an expert, I shall look into it.'
-        : 'The last key is made of ice, so for once we’re in a hurry. We’re going to the Ice Palace! Dennis sends word that he’s lit the fire, and that we should mind the stairs. He built those himself too.'),
+        : c.part === 7 ? 'The fifth key is made of ice, so for once we’re in a hurry. We’re going to the Ice Palace! Dennis sends word that he’s lit the fire, and that we should mind the stairs. He built those himself too.'
+        : c.part === 8 ? 'Six postcards, six little keys, and they all ask if the treasurer is free. I said of course. The first is from Mabel, the camel. All it says is: “Sand. Everywhere.” That’s a cry for help. Off to the Sandcastle! Bring sun cream, enough for me too!'
+        : c.part === 9 ? 'The second postcard’s still dripping. It’s from Cornelius, the whale. One word: “Please.” Judging by the date, it took him a week. We’re going to the Underwater Palace, by hot-air balloon. Since the mine, the balloon has stopped asking questions.'
+        : c.part === 10 ? 'The writing on the third postcard is smudged, because the sender cried on it. All I can make out is “late” and “oh no”. We’re off to the Cloud Railway! I travel half price, because I sleep half the way.'
+        : c.part === 11 ? 'The fourth postcard is in beautiful handwriting, only it trembles all the way. “I beg to report that there are ghosts in the castle. I am one myself.” We’re going to the Haunted Castle. I’m not scared. But you may hold my paw.'
+        : c.part === 12 ? 'The fifth postcard is missing a corner, because Toffee tasted it before posting it. Then it arrived, and I tasted it too. Honey. We’re off to the Candy Factory, treasurer! No need to pack any dinner today.'
+        : 'A spring jumped out of the last postcard, straight onto my nose. It says, all in capitals: “NOTHING SPECIAL, JUST COME!” We’re going to the Giant Toy Shop. Does that make sense to you, treasurer? Because it doesn’t to me.'),
       opts: [
         { t: 'Let’s go!', to: null },
         { t: 'Are you coming in the balloon too?', to: 'h_ut2' }
@@ -1199,7 +1384,8 @@ L.loading('en');
     },
     h_ut2: {
       who: 'morgo',
-      text: 'I’ll go ahead and make a start. I know what you’re thinking. But this time will be different: I’m taking an alarm clock. Two of them! So I have something to switch off.',
+      text: c => (c.part < 8 ? 'I’ll go ahead and make a start. I know what you’re thinking. But this time will be different: I’m taking an alarm clock. Two of them! So I have something to switch off.'
+        : 'I’ll go ahead and make a start. No more alarm clocks: last time the two of them put each other to sleep. I’ll just hang a sign on myself: “Open. Please knock loudly!”'),
       opts: [
         { t: 'See you there. I’ll wake you up.', to: null, mood: 1 },
         { t: 'Let’s talk about something else.', to: 'hub' }
@@ -1457,8 +1643,16 @@ L.loading('en');
       who: 'morgo',
       text: 'The stars were listening at the window. Geoffrey too. …There was a twenty-fifth scarf at the bottom of the basket. It has your name knitted into it, and three hundred scales wrapped up inside. Lie down, treasurer! All this time you worked while I slept. Tonight I’ll stay awake.',
       opts: [
-        { t: 'All right. But only for five minutes.', to: null, do: once('unnep8', 300, 2) },
+        { t: 'All right. But only for five minutes.', to: 'jeg_vege6', do: once('unnep8', 300, 2) },
         { t: 'Good night, Grumble.', to: null, do: once('unnep8', 300, 2) }
+      ]
+    },
+    jeg_vege6: {
+      who: 'morgo',
+      text: 'Good morning! Those five minutes lasted until dawn, I’m proud of you. Meanwhile the post has come. My friends have told the whole world what a treasurer I have. Six postcards, each with a request, and each with a little key.',
+      opts: [
+        { t: 'Which one do we start with?', to: 'h_ut', mood: 1 },
+        { t: 'I’ll finish my cocoa first.', to: null }
       ]
     },
     aj_teendo8: offerNode('teendo8',
@@ -1480,6 +1674,351 @@ L.loading('en');
     kesz_csucs: thanksNode(
       'That’s the one! Every winter they polished it and put it back in its box. Three hundred times. And not one of them ever said, oh, let’s just leave it. …I’m not crying, I’m melting. I caught it from Dennis. Here, your reward.',
       'This year it’s not going back in the box.')
+  });
+
+  // ===== six postcards: the friends have told the world, and six more of them send a plea and a little key.
+  // Clues for the end: Berta’s box, Kornél’s “Bol-dog”, Pihe’s special train, the table cloth for fourteen, the cake nobody tasted =====
+  Object.assign(nodes, {
+    // ===== 9: the sand castle. Berta, an old camel, always knows the way and never says it =====
+    homok_elso: {
+      who: 'morgo',
+      text: 'Water! …Oh, it’s you, treasurer. That’s good too. Welcome to the Sandcastle! It’s Mabel’s, the camel’s. She always knows which way to go, she just never says. She looks at you and has a long chew on it.',
+      opts: [
+        { t: 'What a castle! Is it really all sand?', to: 'homok_elso2', mood: 1 },
+        { t: 'And how did you find your way here?', to: 'homok_elso3' }
+      ]
+    },
+    homok_elso2: meet(9,
+      'Right up to the last tower. A giant’s child built it, then got called home for dinner. Mabel’s been minding it ever since, and every evening she looks down the road. She’s never said who for, but nobody may touch the bucket. Here, a small advance.',
+      'I’ll tidy as if they’re back tomorrow.'),
+    homok_elso3: meet(9,
+      'I followed Mabel. For three days we went round and round outside the gate. She knew all along that we’d arrived, she just thought I liked walking. Me! Here, a small advance. I’m staying on these carpets until my feet forgive me.',
+      'Let me know when you’ve made up.'),
+    homok_vege: {
+      who: 'morgo',
+      text: 'Mabel walked through the castle, stopped in front of me and looked left. Not a word, just looking, and chewing. In the end I went left, because I felt it would never be over otherwise. Guess what was there!',
+      opts: [
+        { t: 'What was there?', to: 'homok_vege2', mood: 1 },
+        { t: 'Sand. My guess is sand.', to: 'homok_vege2' }
+      ]
+    },
+    homok_vege2: {
+      who: 'morgo',
+      text: 'Two soft hollows in the shade of the parasol. One’s dragon-sized, the other’s exactly your size. Mabel was trying to bring us here all along. She’s sent a box too, but we may only open it “over there”. Wherever that is. And three hundred and fifty scales.',
+      opts: [
+        { t: 'I won’t ask. She wouldn’t say anyway.', to: null, do: once('unnep9', 350, 2) },
+        { t: 'And where to next?', to: 'hub', do: once('unnep9', 350, 2) }
+      ]
+    },
+    aj_teendo9: offerNode('teendo9',
+      'Twenty-four little towers have crumbled. I leaned on one, and the rest followed my example. Mabel knows it was me, but she doesn’t say so, she just looks. There’s wet sand by the oasis. Once twelve are up, maybe she’ll look elsewhere.',
+      'I’ll fetch the little bucket.', 'Twenty-four towers, one single nap.', 'Twelve are already standing again!'),
+    kesz_teendo9: thanksNode(
+      'They’re up, and there’s a flag flying on every one! A lizard has moved into one and is already complaining about the view. Mabel nodded. Once. From her, that’s as good as a speech. Here’s your reward!',
+      'I’ll nod back to her.'),
+    aj_nyakorv: offerNode('nyakorv',
+      'Mabel never says where she’s going, so they hung a bell on her collar, and the caravan followed that. Then the collar got lost. The caravan has been going in circles since, politely following itself. Would you look for it?',
+      'I’ll follow the sound of the bell.', 'Didn’t anyone ask her which way?', 'It’s already there among the camels!'),
+    kesz_nyakorv: thanksNode(
+      'You can hear it jingling right across the castle! The caravan stopped, turned round, and arrived. For three hundred years they’d been walking just round the corner. Mabel knew. Of course she knew. Here, your reward.',
+      'Next time, let’s tell them.'),
+    aj_homokora: offerNode('homokora',
+      'This is where they measured the world’s first five minutes, with an hourglass. Then it got lost, and ever since, everyone has just guessed at five minutes. Me too. My guess may be a little off. It’d be nice to check one day.',
+      'I’ll find it, and we’ll time it.', 'A little? By about three hundred years.', 'The hourglass is already on the shelf.'),
+    kesz_homokora: thanksNode(
+      'I turned it over and watched it to the end. Treasurer… that’s five minutes? But that’s nothing! You’ve barely got comfortable and it’s run out. …So many people waited longer than that for me. Here, your reward. See, no waiting.',
+      'We’ve got plenty of time now, Grumble.'),
+
+    // ===== 10: the palace under the sea. Kornél, a whale, speaks so slowly that one word lasts a whole hall =====
+    viz_elso: {
+      who: 'morgo',
+      text: 'Blub. I mean, welcome to the Underwater Palace, treasurer! It’s Cornelius’s, the whale’s. He’s the size of a mountain, and he talks the way snow falls: softly, slowly, and by the time you notice, it’s been going on for a while.',
+      opts: [
+        { t: 'Beautiful! Do I have to swim to tidy up?', to: 'viz_elso2', mood: 1 },
+        { t: 'And what’s he saying right now?', to: 'viz_elso3' }
+      ]
+    },
+    viz_elso2: meet(10,
+      'No, the floor’s dry under the domes, and there’s air as well. Cornelius blows it in every morning, with a single sigh. If one of the windows winks at you, it’s not a window, it’s him. Here, a small advance.',
+      'I’ll wink back and get started.'),
+    viz_elso3: meet(10,
+      'He started on a word this morning. So far he’s got to “Haaa”. It could turn into ham, hammock or have a nap, I’d be glad of any of them. I’m not rushing him, nobody rushes me either. Here, a small advance.',
+      'By the time he’s said it, it’ll be tidy.'),
+    viz_vege: {
+      who: 'morgo',
+      text: 'Shh, listen! Cornelius has been saying one word ever since we got here, and he’s just reached the end: “Hap-py.” Did you hear, treasurer? You tidied up, and he’s happy. A short speech, but everyone cried. Hard to tell down here, of course.',
+      opts: [
+        { t: 'So am I, Cornelius!', to: 'viz_vege2', mood: 1 },
+        { t: 'Are you sure that was the end?', to: 'viz_vege2' }
+      ]
+    },
+    viz_vege2: {
+      who: 'morgo',
+      text: 'He’s taking a deep breath now. There may be more, towards the end of the month. In the meantime he’s sent you a bubble. It’s got his laugh in it: quiet, but it goes on for ages. And here are three hundred and fifty scales. Shake the water out!',
+      opts: [
+        { t: 'I’ll save the bubble for a special day.', to: null, do: once('unnep10', 350, 2) },
+        { t: 'And where to next?', to: 'hub', do: once('unnep10', 350, 2) }
+      ]
+    },
+    aj_teendo10: offerNode('teendo10',
+      'Twenty-four clams are bored in this palace. They shut their mouths because they had nothing to talk about. One grain of sand is all they need to make a pearl. That’s how I collected treasure too: I lay down on something and waited.',
+      'I’ll bring the grains of sand.', 'Then you’re one very big clam.', 'Twelve are already growing pearls!'),
+    kesz_teendo10: thanksNode(
+      'They’ve opened up, and they’re all showing off their pearls! One asked me to hold its pearl for a minute while it had a stretch. I gave it back. Treasurer, I’m a dragon, and I gave it back! Here’s your reward.',
+      'I’m proud of you, Grumble.'),
+    aj_fesu: offerNode('fesu',
+      'Cornelius has a comb. He has no hair. I once asked him what it’s for, and he spent two weeks explaining, very patiently: he combs the waves with it. Since it got lost, the sea’s had bed hair. Would you look for it?',
+      'I’ll find it, and we’ll comb the sea.', 'Two weeks? And you stayed awake?', 'It’s already there among the combs!'),
+    kesz_fesu: thanksNode(
+      'Look at that water! A neat parting, right down the middle. Then Cornelius combed my spikes as well, so today every fish turns to look at me. Take your reward, and tell me it suits me!',
+      'It really suits you, Grumble.'),
+    aj_holdgyongy: offerNode('holdgyongy',
+      'There’s a pearl here that glows like the moon at night. Cornelius can only fall asleep beside it, and it’s been lost for three hundred years. I know what it’s like to miss the thing you’d tuck yourself in with. Would you find it for him?',
+      'I’ll find it, so he can sleep at last.', 'You manage fine without a night light.', 'It’s already glowing on the shelf.'),
+    kesz_holdgyongy: thanksNode(
+      'Do you know how it was made? From a grain of sand that was in the way. But the clam didn’t throw it out, it tucked it in, a little every night. …I lay in the way for quite a while too, treasurer. And you didn’t throw me out either. Here, your reward.',
+      'Look at you, you’re shining too.'),
+
+    // ===== 11: the cloud railway. Pihe, the stationmaster, a small nervous cloud, rains when a train is late =====
+    felho_elso: {
+      who: 'morgo',
+      text: c => 'Mind your step, the floor’s a cloud too! Welcome to the Cloud Railway, treasurer! The stationmaster is called Fluff. ' +
+        (c.finished('takaro') ? 'Not the moth, a little cloud. ' : 'A small, round cloud. ') + 'Very kind, and very nervous: if a train’s late, she starts to rain. I’ve towelled off three times today.',
+      opts: [
+        { t: 'How lovely! They’re waving from the train.', to: 'felho_elso2', mood: 1 },
+        { t: 'And are the trains often late?', to: 'felho_elso3' }
+      ]
+    },
+    felho_elso2: meet(11,
+      'Wave back! Fluff applauds every train that leaves and hugs every one that arrives. It’s a damp business, but it feels nice. She says a stationmaster is really there so that somebody’s standing on the platform. Here, a small advance.',
+      'I’ll wave, then get started.'),
+    felho_elso3: meet(11,
+      'Two minutes, sometimes three. For Fluff that’s a cloudburst. That’s why everyone here has an umbrella, though proper rain lives much further down. Here, a small advance. Pocket it quickly, the next one’s due in half a minute!',
+      'I’ll hurry, so it won’t rain because of me.'),
+    felho_vege: {
+      who: 'morgo',
+      text: 'Every train arrived on the dot today. Every one! Fluff looked at her watch, then the timetable, then her watch again. And burst into tears.',
+      opts: [
+        { t: 'But why? Nothing was late!', to: 'felho_vege2', mood: 1 },
+        { t: 'I’ll get the umbrella.', to: 'felho_vege2' }
+      ]
+    },
+    felho_vege2: {
+      who: 'morgo',
+      text: 'For joy! That’s rain too, only it ends in a rainbow. Then she put up a special train, destination: “Secret.” I asked where that was, and she went all pink. She’s given you her whistle: blow it, and someone’s sure to wait for you. And three hundred and fifty scales.',
+      opts: [
+        { t: 'Then I’ll never miss anything.', to: null, do: once('unnep11', 350, 2) },
+        { t: 'And where are we going?', to: 'hub', do: once('unnep11', 350, 2) }
+      ]
+    },
+    aj_teendo11: offerNode('teendo11',
+      'Twenty-four little clouds are sulking, because somebody once called the weather gloomy. They took it personally. There’s paint at the foot of the rainbow, that cheers them up. If twelve brighten up, it counts as sunshine.',
+      'I’ll bring them a bit of colour.', 'Who was that somebody, Grumble?', 'Twelve are already smiling!'),
+    kesz_teendo11: thanksNode(
+      'They’ve brightened up! One turned orange and announced that from now on it’s a sunset. I didn’t argue. I spent three hundred years saying I was just about to get up. Here’s your reward!',
+      'I think it’s a lovely sunset too.'),
+    aj_borond: offerNode('borond',
+      'Fluff has wanted to travel for three hundred years. She’s even packed, but she always waits until everyone else is home. Meanwhile her suitcase got lost. Would you look for it? Let’s at least set her luggage at ease.',
+      'I’ll find it for her.', 'She’d have got there on foot by now.', 'It’s already on the shelf, buckled up!'),
+    kesz_borond: thanksNode(
+      'It came open by accident. There were sixty hankies in it, and a swimsuit. A cloud who longs for the sea! I’ve invited her to Tekla’s cove. She’ll come as soon as the last train’s in. I’ll wait with her till then, I’m good at that. Here, your reward.',
+      'She couldn’t ask for a better companion.'),
+    aj_vonatjegy: offerNode('vonatjegy',
+      'There’s a train in the siding. It hasn’t left for three hundred years, because one passenger’s missing and Fluff won’t let it go without them. The golden ticket says who it is, but that’s gone astray. The poor thing must be so ashamed.',
+      'We’ll find out who it is.', 'I think I can guess who it is.', 'I’ve got the ticket. Read it!'),
+    kesz_vonatjegy: thanksNode(
+      '“One dragon, window seat.” It was me. …I took the ticket to Fluff. She punched it and blew her whistle, and the train set off, three hundred years late. And Fluff didn’t cry. But somebody had to. Here, your reward.',
+      'Bon voyage, Grumble! I’ll wave.'),
+
+    // ===== 12: the haunted castle. Lepedő úr, a ghost butler with perfect manners, is afraid of everything =====
+    szellem_elso: {
+      who: 'morgo',
+      text: 'Welcome to the Haunted Castle, treasurer! But quietly: Sheetsworth, the butler, is a ghost of impeccable manners, and he’s afraid of everything. This morning he looked in the mirror, saw nobody there and fainted.',
+      opts: [
+        { t: 'Good day, Sheetsworth! I’m only tidying.', to: 'szellem_elso2', mood: 1 },
+        { t: 'I see they’ve made up a bed for you.', to: 'szellem_elso3' }
+      ]
+    },
+    szellem_elso2: meet(12,
+      'Did you see? He bowed behind the curtain. Then he begged the curtain’s pardon. He says he’s infinitely pleased to have you, and if at all possible, please don’t sneeze. Here, a small advance. Don’t jingle it!',
+      'I’ll get started on tiptoe.'),
+    szellem_elso3: meet(12,
+      'Sheetsworth plumped up my pillow himself. The feathers gave him a fright, and he leapt onto the chandelier. He wished me good night from up there, with a flawless bow. I’ve never had service like it. Here, a small advance.',
+      'I’ll help him down, then get started.'),
+    szellem_vege: {
+      who: 'morgo',
+      text: 'Sheetsworth has walked round the castle alone. Without a candle! Then he came to me, white as a sheet, to report a problem: he hasn’t been afraid of anything since this morning. He’s afraid he’s broken.',
+      opts: [
+        { t: 'Tell him that’s called courage!', to: 'szellem_vege2', mood: 1 },
+        { t: 'Shall I say boo to him?', to: 'szellem_vege2' }
+      ]
+    },
+    szellem_vege2: {
+      who: 'morgo',
+      text: 'That calmed him, and he started ironing an enormous tablecloth, for fourteen. I asked who’s coming. “I fear I may give it away,” he said, and left through the wall. He’s sent you his bell: ring it, and he’ll be scared for you. And three hundred and fifty scales.',
+      opts: [
+        { t: 'There’s no politer present than that.', to: null, do: once('unnep12', 350, 2) },
+        { t: 'For fourteen? And where are we going?', to: 'hub', do: once('unnep12', 350, 2) }
+      ]
+    },
+    aj_teendo12: offerNode('teendo12',
+      'That’s not laundry, treasurer, that’s twenty-four little ghosts. They got creased in their sleep. You can’t float with creases, only lie about looking sad. Heat the iron at the cauldron. Twelve would make a nice little draught.',
+      'I’ll iron out their worries.', 'You’re pretty crumpled in the mornings too.', 'Twelve are already floating smoothly!'),
+    kesz_teendo12: thanksNode(
+      'They’re floating, freshly ironed, crisp as you like! One was still warm, so I pulled it over me. It giggled. Sheetsworth was deeply moved, and only got two frights from the steam. Here’s your reward!',
+      'A warm ghost is the best blanket.'),
+    aj_kisszellem: offerNode('kisszellem',
+      'That was the smallest ghost. It’s learning to haunt, but so far it only comes out as a question: “Boo?” If somebody answers “Pardon?”, it gets flustered and hides. It’s hiding right now. Would you look for it?',
+      'I’ll find it, and I’ll be frightened too.', 'Boo? I mean, where?', 'It’s already hovering on the shelf!'),
+    kesz_kisszellem: thanksNode(
+      'We asked it to show us what it can do. It looked round, saw how tidy it all was, and it just slipped out: “BOO-tiful!” Perfect! Sheetsworth leapt onto the mantelpiece and applauded from there. Here, your reward.',
+      'It scared me too. Honest.'),
+    aj_portre: offerNode('portre',
+      'Sheetsworth has just one family picture, because the painter gave up: the family’s transparent, and he himself kept trembling. Now the picture’s lost as well. He didn’t dare tell you. He asked me to ask you. I’m asking very nicely.',
+      'I’d be very glad to look for it.', 'Transparent? I can see right through them.', 'It’s already there with the portraits.'),
+    kesz_portre: thanksNode(
+      'Here they all are, a little blurry. But who’s that big red somebody at the back, on the sofa? …Why, it’s me. Asleep. The names are on the back, and next to mine it says: “Family. Please do not wake.” Here, your reward.',
+      'That’s your best picture, Grumble.'),
+
+    // ===== 13: the sweets factory. Karamella, a round bear, tastes everything before she gives it away =====
+    cukor_elso: {
+      who: 'morgo',
+      text: 'Hm? Sorry, my mouth’s full. Welcome to the Candy Factory, treasurer! It’s Toffee’s, the bear’s. She’s as round as a doughnut, and she has to be first to taste everything. Door handles included. One of them’s strawberry.',
+      opts: [
+        { t: 'It smells heavenly! Which handle is it?', to: 'cukor_elso2', mood: 1 },
+        { t: 'Are you sleeping on a marshmallow?', to: 'cukor_elso3' }
+      ]
+    },
+    cukor_elso2: meet(13,
+      'Toffee says find it yourself, that’s part of the recipe! She thinks what holds the world together is that somebody tasted it and nodded. She had a sniff at you just now, and gave a big nod. Here, a small advance. Not edible.',
+      'Pity. I’ll get started, then.'),
+    cukor_elso3: meet(13,
+      'This is my second bed. The first was made of candyfloss, and by morning it had vanished without trace. Toffee investigated, and did find a trace. On my tongue, a pink one. Here, a small advance. It’s a bit sticky.',
+      'I’ll wash it, then get started.'),
+    cukor_vege: {
+      who: 'morgo',
+      text: 'Toffee was baking all night. Something enormous, it won’t fit through the door. And do you know the strangest thing? She hasn’t tasted it! She sat there with her nose quivering, and didn’t pinch a single crumb.',
+      opts: [
+        { t: 'It must be for something very important.', to: 'cukor_vege2', mood: 1 },
+        { t: 'Shall we taste it for her?', to: 'cukor_vege2' }
+      ]
+    },
+    cukor_vege2: {
+      who: 'morgo',
+      text: 'I asked who it’s for. “Nobody!” she said, and popped a doughnut in my mouth. By the time I’d swallowed it, I’d forgotten the question. She’s sent you her favourite wooden spoon, because you tidied so tastefully. And three hundred and fifty scales. Sugar-dusted.',
+      opts: [
+        { t: 'I’m honoured. And it’s delicious.', to: null, do: once('unnep13', 350, 2) },
+        { t: 'And where to next?', to: 'hub', do: once('unnep13', 350, 2) }
+      ]
+    },
+    aj_teendo13: offerNode('teendo13',
+      'Twenty-four sweets are shivering without wrappers. Yesterday I leaned on one, and we stayed together until lunch. Lovely, but very clingy. There’s cellophane on the big roll. Wrap up twelve, and I can squeeze past them.',
+      'They’ll all get a bow too.', 'At least you had company.', 'Twelve are already wearing bows!'),
+    kesz_teendo13: thanksNode(
+      'Hear them rustling? Every time I walk past, they all straighten their bows. I tried the cellophane too. Toffee says I’d make a decent present. Here’s your reward!',
+      'As long as nobody unwraps you!'),
+    aj_habvero: offerNode('habvero',
+      'Toffee’s whisk is so fast that she once whipped cream into a cloud with it. The cloud floated out of the window and got a job on the railway. Yes, that was Fluff! She keeps writing that she misses the sound. Would you look for the whisk?',
+      'I’ll leave no bowl unturned.', 'So Fluff is technically edible?', 'It’s already resting with the whisks!'),
+    kesz_habvero: thanksNode(
+      'Toffee whipped up a bowl of cream at once, just for the sound. We opened the window so they could hear it up there too. A minute later it started to rain. Treasurer, it was sweet! Here, your reward.',
+      'So Fluff heard it.'),
+    aj_mezessziv: offerNode('mezessziv',
+      'Toffee tastes everything. There’s only one gingerbread heart in the world she’s never bitten into. She baked it for somebody three hundred years ago and won’t say who. Only that they haven’t come for it yet. Would you look for it?',
+      'I’ll find it, and I won’t take a bite.', 'Are you sure you didn’t eat it?', 'The heart’s on the shelf, uneaten.'),
+    kesz_mezessziv: thanksNode(
+      'Not a crumb missing. And look what it says in icing: “For the one who wakes Grumble.” It’s been ready for three hundred years, treasurer. For you. …I’m not crying, it’s syrup. Here, your reward too.',
+      'I wouldn’t dream of eating it.'),
+
+    // ===== 14: the giant toy shop. Rugó, the jack-in-the-box, cannot whisper; everybody is hiding a birthday =====
+    jatek_elso: {
+      who: 'morgo',
+      text: 'You’ve unwrapped me! I mean, welcome to the Giant Toy Shop, treasurer! It’s Boing’s, who lives in a box and can’t whisper. He popped up just now and yelled: “THERE IS NO SECRET!” And I hadn’t even asked.',
+      opts: [
+        { t: 'Everything’s huge! Or did I shrink?', to: 'jatek_elso2', mood: 1 },
+        { t: 'Why are you lying in a gift box?', to: 'jatek_elso3' }
+      ]
+    },
+    jatek_elso2: meet(14,
+      'Boing says that whoever plays is always exactly the size they’d like to be. I got a little bigger. Though that might be the doughnut. Here, a small advance. It looks like toy money, but it’s real.',
+      'Then let’s play tidying up!'),
+    jatek_elso3: meet(14,
+      'It was just my size, and there’s a cushion in it too. Boing told me to stay right here and not look behind the doll’s house. Then he whistled very loudly. They have strange customs round here. Here, a small advance.',
+      'I’m not asking. I’ll get started.'),
+    jatek_vege: {
+      who: 'morgo',
+      text: 'Come closer, treasurer! Everything’s in its place, and yet something’s going on. It’s as quiet as when twelve people hold their breath at once. And a voice from Boing’s box said: “THERE’S NOBODY HERE!”',
+      opts: [
+        { t: 'Let’s go and look together!', to: 'jatek_vege2', mood: 1 },
+        { t: 'It’s probably just the wind.', to: 'jatek_vege2' }
+      ]
+    },
+    jatek_vege2: {
+      who: 'morgo',
+      text: '“SURPRISE!” Boing jumped up first, well before “three”. Then all the others from behind the doll’s house: Tekla, Digby, Rosalind, Dennis, Mabel, Fluff, Toffee. Sheetsworth scared himself. Cornelius winked at the window, and a bush applauded.',
+      opts: [
+        { t: 'Happy birthday, Grumble!', to: 'jatek_vege3', mood: 1 },
+        { t: 'So, can you guess what day it is?', to: 'jatek_vege3' }
+      ]
+    },
+    jatek_vege3: {
+      who: 'morgo',
+      text: 'My birthday. I’ve slept through it three hundred times. And somebody always came, had a slice, quietly, and tucked me in. Even the six postcards were just to keep me from under their feet while they got ready. Did you know, treasurer?',
+      opts: [
+        { t: 'Not a word. Cross my heart!', to: 'jatek_vege4' },
+        { t: 'Boing whispered it. Everyone heard.', to: 'jatek_vege4' }
+      ]
+    },
+    jatek_vege4: {
+      who: 'morgo',
+      text: 'Then Cornelius finished his sentence. I thought he was telling us he was happy. But that was only the start: “Hap-py birth-day, Grum-ble!” There were thirteen hundred candles on the cake. I blew them all out in one breath. And the curtains.',
+      opts: [
+        { t: 'Never mind the curtains. What did you wish?', to: 'jatek_vege5', mood: 1 },
+        { t: 'Well done! Next time, aim outdoors.', to: 'jatek_vege5' }
+      ]
+    },
+    jatek_vege5: {
+      who: 'morgo',
+      text: 'I wanted to wish for something I’m missing. I searched and searched, and found nothing. Then they asked when your birthday is, and I didn’t know. So I’ve gone halves with you on mine. From now on this day is yours too. It’s big enough for two.',
+      opts: [
+        { t: 'I’ve never had a nicer present.', to: 'jatek_vege6', mood: 1 },
+        { t: 'Do we go halves on the cake too?', to: 'jatek_vege6' }
+      ]
+    },
+    jatek_vege6: {
+      who: 'morgo',
+      text: 'Then we opened Mabel’s box. In it was a map she’d never shown anyone. It has every road in the world on it, and they all lead to the treasury. Mabel looked at me and said: “Home.” She said it! Sheetsworth fainted, but very politely.',
+      opts: [
+        { t: 'So are we going home now?', to: 'jatek_vege7' },
+        { t: 'I’ll pop Cornelius’s bubble.', to: 'jatek_vege7' }
+      ]
+    },
+    jatek_vege7: {
+      who: 'morgo',
+      text: 'Home can wait until morning. The dancing isn’t over, and nor is Cornelius’s laugh. But take this: five hundred scales, with a bow, and a key, the twelfth. Not to a holiday home, to the treasury. Tomorrow I’ll bring you your cocoa. If I get up.',
+      opts: [
+        { t: 'If you don’t, I’ll wake you.', to: null, mood: 1, do: once('unnep14', 500, 3) },
+        { t: 'Let’s dance, Grumble! Sitting counts too.', to: null, do: once('unnep14', 500, 3) }
+      ]
+    },
+    aj_teendo14: offerNode('teendo14',
+      'Twenty-four toy mice have run down and toppled over. I don’t see the problem, but Boing says running about does them good. The wind-up keys are in the box of keys. Just don’t go winding me up!',
+      'I’ll only wind up the mice.', 'What size key would you need?', 'Twelve are already running!'),
+    kesz_teendo14: thanksNode(
+      'Round and round they go, and you can tell they’re in a hurry to get somewhere! I asked one where. “Tell you in a minute!” it said, and dashed off. It’s been back sixteen times since to apologise. Here’s your reward!',
+      'Watching them wore you out, didn’t it?'),
+    aj_kisocs: offerNode('kisocs',
+      'Boing dictated it. “FIND MY LITTLE BROTHER!” The little one lives in a box too, but he’s never popped out, he’s waiting for the right moment. And Boing keeps grabbing them all first. Would you look for him? Gently, he’s shy.',
+      'I’ll find him, and wait with him.', 'They heard that even in the desert.', 'He’s already sitting with the puppets!'),
+    kesz_kisocs: thanksNode(
+      'We sat in front of the shelf, quietly. All at once the box opened and he looked out. Slowly, softly, at just the right time. Boing was so moved, he forgot to pop up. For a whole minute! Then he remembered. Here, your reward.',
+      'Some moments are worth waiting for.'),
+    aj_kirakos: offerNode('kirakos',
+      'There’s a jigsaw here nobody has ever finished, because a piece is missing. Boing knows what’s in the picture, but when he was about to say it, somebody quickly shut the lid on him. I’m dying of curiosity. Would you look for it?',
+      'I’ll find it, and we’ll put it together.', 'Shut the lid? Interesting. Why, I wonder?', 'It’s on the shelf, almost complete.'),
+    kesz_kirakos: thanksNode(
+      'We’re all in it, around a big cake! Just one piece is missing, right next to me. Boing jumped up: “THAT’S THE TREASURER’S SPOT!” It really is shaped like you. Here, your reward. I wonder what we’re celebrating so hard?',
+      'I can’t imagine, Grumble.')
   });
 
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.

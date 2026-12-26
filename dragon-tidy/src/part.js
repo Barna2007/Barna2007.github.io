@@ -1,7 +1,7 @@
 // Sárkányrend – which hall is being played. The first is free; the glass garden behind the door belongs to the full game.
 (() => {
   'use strict';
-  const KEY = 'sarkanyrend-v2', N = window.Native, OWN = ['stacks', 'total', 'placed', 'bag', 'time', 'won', 'pos', 'webs', 'job', 'chores', 'can'];
+  const KEY = 'sarkanyrend-v2', N = window.Native, OWN = ['stacks', 'total', 'placed', 'bag', 'time', 'won', 'pos', 'webs', 'job', 'chores', 'can', 'haul'];
   let d = null, news = {}, look = null; // look: after a new game the save holds nothing else
   if (N) { try { const x = JSON.parse(N.load()); if (x && x.v) d = x; else if (x && x.look) look = x.look; } catch (e) { } try { news = JSON.parse(N.status()); } catch (e) { } }
   if (!d) try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v) d = x; else if (x && x.look && !look) look = x.look; } catch (e) { }
@@ -23,4 +23,6 @@
     if (P.full && P.has(d.part)) P.n = d.part;
     else { d = P.swap(d, d.part, 1, ...worth(d, d.part)); const j = JSON.stringify(d); if (N) N.save(j); try { localStorage.setItem(KEY, j); } catch (e) { } } // the purchase was taken back
   }
+  // Hall 1 has a landing place too, but only once another hall has been visited: for new players nothing gives the secret away.
+  P.pad1 = P.n === 1 && P.full && !!(d && d.rooms && Object.keys(d.rooms).some(n => n > 1));
 })();

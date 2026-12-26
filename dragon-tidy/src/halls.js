@@ -26,5 +26,6 @@
       [-2.6, -7.6, 1.6, 1.1], [2.7, -7.4, 1.6, 1.1], [-3, 9.8, 1.4, .9], [3.4, 9.6, 1.4, .9]]
   }];
   for (const k in window.HALLSN || {}) { const H = window.HALLS[k] = window.HALLSN[k]; Object.assign(H, { icon: 100 * k, nx: Math.ceil(H.hx * 2 / .3), nz: Math.ceil(H.hz * 2 / .3), hy: 14 }, H); } // from src/hall4.js … hall8.js
+  if (window.PART.pad1) Object.assign(window.HALLS[1], { balloon: [-7.4, 8.4], balloonSize: .72, balloonPad: .6 }); // a small balloon fits under the vault
   window.HALL = window.HALLS[window.PART.n];
 })();

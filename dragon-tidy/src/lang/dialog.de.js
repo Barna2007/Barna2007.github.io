@@ -168,15 +168,115 @@ L.loading('de');
       part: 8, title: 'Ein Stern für die Baumspitze',
       hint: 'Finde den Stern für die Baumspitze und leg ihn ins Baumkugelregal.',
       done: c => c.placedHere('csillagdisz')
+    },
+    // the sand castle: Berta, the camel
+    teendo9: {
+      part: 9, title: 'Zwölf eingestürzte Sandtürme',
+      hint: 'Schaufle nassen Sand am Ufer der Oase und bau zwölf Sandtürme wieder auf.',
+      done: c => c.part === 9 && c.chores >= 12
+    },
+    nyakorv: {
+      part: 9, title: 'Bertas Halsband mit Glöckchen',
+      hint: 'Finde Bertas Halsband und leg es ins Kamelregal.',
+      done: c => c.placedHere('berta_nyakorve')
+    },
+    homokora: {
+      part: 9, title: 'Die ersten fünf Minuten',
+      hint: 'Finde die erste Sanduhr und stell sie ins Sanduhrenregal.',
+      done: c => c.placedHere('elso_homokora')
+    },
+    // the palace under the sea: Kornél, the whale
+    teendo10: {
+      part: 10, title: 'Zwölf gelangweilte Muscheln',
+      hint: 'Schöpf Sandkörner aus der großen Schale und gib sie zwölf gelangweilten Muscheln.',
+      done: c => c.part === 10 && c.chores >= 12
+    },
+    fesu: {
+      part: 10, title: 'Ein Kamm für einen kahlen Wal',
+      hint: 'Finde Walters Kamm und leg ihn ins Kammregal.',
+      done: c => c.placedHere('kornel_fesuje')
+    },
+    holdgyongy: {
+      part: 10, title: 'Die Perle, die zugedeckt wurde',
+      hint: 'Finde die Mondperle und leg sie ins Perlenregal.',
+      done: c => c.placedHere('holdgyongy')
+    },
+    // the cloud railway: Pihe, the cloud
+    teendo11: {
+      part: 11, title: 'Zwölf schmollende Wölkchen',
+      hint: 'Schöpf Farbe am Fuß des Regenbogens und mal zwölf graue Wölkchen an.',
+      done: c => c.part === 11 && c.chores >= 12
+    },
+    borond: {
+      part: 11, title: 'Der Koffer der Stationsvorsteherin',
+      hint: 'Finde Flöckchens Koffer und stell ihn ins Kofferregal.',
+      done: c => c.placedHere('pihe_borondje')
+    },
+    vonatjegy: {
+      part: 11, title: 'Der Zug, der noch wartet',
+      hint: 'Finde die goldene Fahrkarte und leg sie ins Fahrkartenregal.',
+      done: c => c.placedHere('arany_vonatjegy')
+    },
+    // the haunted castle: Lepedő úr, the ghost butler
+    teendo12: {
+      part: 12, title: 'Zwölf zerknitterte Geistlein',
+      hint: 'Heiz das Bügeleisen am Kessel auf und bügle zwölf zerknitterte Geistlein glatt.',
+      done: c => c.part === 12 && c.chores >= 12
+    },
+    kisszellem: {
+      part: 12, title: 'Wer nur fragend spuken kann',
+      hint: 'Finde den kleinsten Geist und setz ihn ins Geisterregal.',
+      done: c => c.placedHere('legkisebb_szellem')
+    },
+    portre: {
+      part: 12, title: 'Das verschwommene Familienbild',
+      hint: 'Finde das Familienporträt und stell es ins Porträtregal.',
+      done: c => c.placedHere('csaladi_portre')
+    },
+    // the sweets factory: Karamella, the baking bear
+    teendo13: {
+      part: 13, title: 'Zwölf bibbernde Bonbons',
+      hint: 'Reiß Zellophan von der großen Rolle und pack zwölf Bonbons ein.',
+      done: c => c.part === 13 && c.chores >= 12
+    },
+    habvero: {
+      part: 13, title: 'Der Schneebesen, der eine Wolke schlug',
+      hint: 'Finde Karamellas Schneebesen und leg ihn ins Schneebesenregal.',
+      done: c => c.placedHere('karamella_habveroje')
+    },
+    mezessziv: {
+      part: 13, title: 'Das Herz, in das niemand biss',
+      hint: 'Finde das Lebkuchenherz und leg es ins Lebkuchenregal.',
+      done: c => c.placedHere('sziv_mezeskalacs')
+    },
+    // the giant toy shop: Rugó, the jack-in-the-box
+    teendo14: {
+      part: 14, title: 'Zwölf abgelaufene Spielzeugmäuse',
+      hint: 'Nimm Schlüssel aus dem Schlüsselkasten und zieh zwölf Spielzeugmäuse auf.',
+      done: c => c.part === 14 && c.chores >= 12
+    },
+    kisocs: {
+      part: 14, title: 'Der kleine Bruder, der sich nicht traut',
+      hint: 'Finde Federicos kleinen Bruder und setz ihn ins Handpuppenregal.',
+      done: c => c.placedHere('rugo_kisocsese')
+    },
+    kirakos: {
+      part: 14, title: 'Das Bild, in dem ein Teil fehlt',
+      hint: 'Finde das verlorene Puzzle und leg es ins Puzzleregal.',
+      done: c => c.placedHere('elveszett_kirakos')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
   const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level'],
-    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs']];
+    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs'],
+    ['teendo9', 'nyakorv', 'homokora'], ['teendo10', 'fesu', 'holdgyongy'], ['teendo11', 'borond', 'vonatjegy'],
+    ['teendo12', 'kisszellem', 'portre'], ['teendo13', 'habvero', 'mezessziv'], ['teendo14', 'kisocs', 'kirakos']];
   const REWARD = {
     csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
     locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150,
-    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150
+    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150,
+    teendo9: 120, nyakorv: 100, homokora: 180, teendo10: 120, fesu: 100, holdgyongy: 180, teendo11: 120, borond: 100, vonatjegy: 180,
+    teendo12: 120, kisszellem: 100, portre: 180, teendo13: 120, habvero: 100, mezessziv: 180, teendo14: 120, kisocs: 100, kirakos: 180
   };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
@@ -246,8 +346,8 @@ L.loading('de');
       : { t, to: 'tal_rossz' })).concat({ t: 'Darüber muss ich noch nachdenken.', to: 'hub' })
   });
 
-  // ---------- the five halls of the five keys ----------
-  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg' }; // node prefixes: <key>_elso, <key>_vege
+  // ---------- the five halls of the five keys, and the six of the postcards ----------
+  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg', 9: 'homok', 10: 'viz', 11: 'felho', 12: 'szellem', 13: 'cukor', 14: 'jatek' }; // node prefixes: <key>_elso, <key>_vege
   // Morgó's greeting: tidy, from 75 %, from 50 %, from 25 %, before that; then the closing question
   const HUB = {
     4: ['Es ist so ordentlich, dass sich die Flut die Füße abputzt, bevor sie reinkommt.',
@@ -274,12 +374,48 @@ L.loading('de');
       'Hier bleibt jedes Blatt liegen, wo es hingefallen ist, und alle finden es malerisch. Bei mir hieß es immer Unordnung!',
       'Weich, dieser Pilz. Ich wollte ihn nur kurz ausprobieren. Seit vorgestern probiere ich.',
       ' Was kann ich für dich tun? Der Pilz federt, aber ich höre zu.'],
-    8: ['Leise, sie schlafen! Ich halte Wache. Dreihundert Jahre lang habe ich das Stillhalten geübt, und endlich ist es zu etwas gut.',
+    8: ['Leise, sie schlafen! Ich halte Wache. Dreihundert Jahre lang habe ich das Stillhalten geübt, und endlich ist es zu etwas gut. Sechs Postkarten sind auch gekommen, aber davon nur im Flüsterton.',
       'Ich habe die Rutsche ausprobiert. Hinauf klappt es nicht, aber hinunter bin ich ein Naturtalent.',
       'Hast du meinen Atem gesehen? Es wurde ein Wölkchen daraus. Bis ich einen Namen dafür hatte, war es weg. Aber schön war es.',
       'Die Pinguine haben sich um mich versammelt, weil sie mich für einen Ofen hielten. Ich habe sie in dem Glauben gelassen. Ein bisschen bin ich ja einer.',
       'Brr. Mein Schwanz liegt schon am Kamin. Der Rest von mir kommt gleich nach.',
-      ' Was kann ich für dich tun? Rück näher ans Feuer!']
+      ' Was kann ich für dich tun? Rück näher ans Feuer!'],
+    9: ['In der Wüste ist Ordnung! Jedes Sandkorn liegt an seinem Platz. Ich habe sie gefragt, keins hat sich beschwert.',
+      'Ich bin zur Oase spaziert, um zu trinken, und die Oase hat gewartet. Versuch das mal mit einer Fata Morgana!',
+      'Ich wollte mich auf einen fliegenden Teppich setzen. Er musterte mich und sagte, ab heute sei er Läufer.',
+      'Ich sah eine Fata Morgana: lauter Ordnung. Ich ging hin, und es war immer noch ordentlich. Da warst einfach nur du gewesen.',
+      'Hier muss man keinen Teppich ausklopfen. Bis er wieder liegt, ist genauso viel Sand drauf. Ein weiser Ort.',
+      ' Was kann ich für dich tun? Es ist warm, ich denke langsam.'],
+    10: ['Jede Perle ist an ihrem Platz, die Seepferdchen stehen Schlange. Heute schwamm ein ganzer Schwarm durch den Saal, und keiner stieß irgendwo an.',
+      'Ein Seepferdchen hat mich zum Ausreiten eingeladen. Wir haben uns lange gemustert und uns dann auf einen Spaziergang geeinigt.',
+      'Ein Krake hat sich mir vorgestellt. Wir haben uns achtmal die Hand gegeben, danach waren wir so gut wie befreundet.',
+      'Hier unten reden alle in Blasen. Ich auch, im Schlaf. Man sagt, fließend.',
+      'Ich bin in diese Muschel gekrochen, und sie wollte gleich den Deckel über mich legen. So ein aufmerksames Bett hatte ich noch nie.',
+      ' Was kann ich für dich tun? Wenn ich blubbere, heißt das ja.'],
+    11: ['Jeder Zug kommt auf die Minute! Heute früh hat mir einer sogar nachgepfiffen. Tja, Wolke steht mir eben.',
+      'Am Aussichtspunkt lassen sie Drachen steigen. Aus Papier. Ich habe einem eine Stunde lang gewinkt, aber er grüßte nicht zurück. Die Jugend von heute!',
+      'Ich habe einen Wetterhahn um Rat gefragt. Er war in allem meiner Meinung. Dann drehte der Wind.',
+      'Die Wolken stehen Schlange, damit ich mich auf sie lege. So beliebt war mein Bauch noch nie.',
+      'Hast du schon mal auf einer Wolke gelegen? Als würde einen das Nichts umarmen. Mit Nichts kenne ich mich aus, und das hier ist erste Wahl.',
+      ' Was kann ich für dich tun? Aber sanft, bei Flöckchen regnet es schnell.'],
+    12: ['Im Schloss ist es so ordentlich, dass die Geister zum Fürchten zu den Nachbarn gehen.',
+      'Um Mitternacht brachen alle zum Spuken auf und wollten mich mitnehmen. Ich habe nachgelesen: Es geht auch im Liegen.',
+      'Heute Nacht ist ein Geist durch mich hindurchgegangen. Er bat um Verzeihung und meinte, ich sei auch von innen sehr bequem.',
+      'Die Katzen hier haben neun Leben und verschlafen alle neun. Das nenne ich Zeiteinteilung!',
+      'Ein Himmelbett! Wenn ich die Vorhänge zuziehe, sieht keiner, dass ich schlafe. Man hört es höchstens. Auch im Nachbardorf.',
+      ' Was kann ich für dich tun? Aber leise, Herr Laken hängt schon am Kronleuchter.'],
+    13: ['Jedes Bonbon ist an seinem Platz, und ich habe nur drei gegessen. Drei kleine. Und ein großes. Und die Schachtel vom großen.',
+      'Karamella wollte mir eine Schleife um den Bauch binden, aber das Band ging aus. So nett hat mir noch niemand gesagt, dass ich gut aussehe.',
+      'Ich habe mich auf ein Gummibärchen gesetzt. Aufgestanden sind wir dann zu zweit.',
+      'Karamella hat an alle Zahnbürsten verteilt. Meine hat einen Stiel, und bisher wurde damit der Flur gefegt.',
+      'Ich liege auf einem Marshmallow. Keine Ahnung, ob ich einsinke oder er wächst. Wir reden beide nicht darüber.',
+      ' Was kann ich für dich tun? Ich höre auch mit vollem Mund zu.'],
+    14: ['Wir haben bis zum Morgengrauen gefeiert, und ich war die ganze Zeit wach! Jetzt lege ich mich kurz hin. Diesmal wissen alle, warum.',
+      'Hier ist etwas im Busch. Drehe ich mich um, fangen alle an zu pfeifen, und aus Federicos Schachtel hängt ein halber Luftballon.',
+      'Die Zinnsoldaten haben vor mir salutiert. Ich salutierte zurück, sie dann auch wieder. So geht das seit Mittag, und keiner traut sich aufzuhören.',
+      'Ich bin in ein Spielzeugauto gestiegen. Also mein großer Zeh. Der Rest von mir kam zu Fuß.',
+      'Ich bin in einer Geschenkschachtel aufgewacht. Da wird sich aber jemand sehr über mich freuen.',
+      ' Was kann ich für dich tun? Flüstere, denn wenn Federico es hört, hören es alle.']
   };
   const hallSay = c => HUB[c.part][c.tidy ? 0 : c.herePct >= 75 ? 1 : c.herePct >= 50 ? 2 : c.herePct >= 25 ? 3 : 4];
   const BHUB = {
@@ -287,12 +423,19 @@ L.loading('de');
     5: 'Endlich ein anständiger Ort! Dunkel, feucht, und überall ist Decke. Meine Mutter wäre stolz auf mich. Schau nicht zu lange auf die Kristalle, das lenkt von der Ware ab. Womit kann ich dienen?',
     6: 'Pst! Hier wird flüsternd verkauft. Verliehen wird bei mir nichts, aber der Gedanke an Mahngebühren hat mich tief berührt. Womit kann ich dienen, liebe Leserschaft? Kundschaft, meine ich.',
     7: 'Eben habe ich eine halbe Stunde mit einem Busch gefeilscht. Ein harter Gegner: Er sagte kein einziges Wort, und am Ende hat er gewonnen. Du redest wenigstens. Womit kann ich dienen?',
-    8: 'Frostige Grüße! Meine Brille ist beschlagen, jetzt sieht jeder nach Stammkundschaft aus. Schals verkaufe ich nicht, die gibt es hier umsonst. Geschäftlich gesehen empörend. Ansonsten wunderschön. Womit kann ich dienen?'
+    8: 'Frostige Grüße! Meine Brille ist beschlagen, jetzt sieht jeder nach Stammkundschaft aus. Schals verkaufe ich nicht, die gibt es hier umsonst. Geschäftlich gesehen empörend. Ansonsten wunderschön. Womit kann ich dienen?',
+    9: 'Mein Laden ist im Eimer! Wörtlich, er ist nur umgekippt. Andere nennen das Abstieg, aber ich hänge kopfüber, für mich ging es aufwärts. Sand führe ich nicht, den bringt hier jede Kundschaft selbst mit, im Schuh. Womit kann ich dienen?',
+    10: 'Blubb! Verzeihung, das färbt ab. Hier unten ist all meine Ware wasserfest, nur mein Kassenbuch ist durchgeweicht. Heute ist also jeder ein unbeschriebenes Blatt, sogar du. Womit kann ich dienen?',
+    11: 'Ich bin neben ein Trampolin gezogen. Die Kundschaft kommt, geht, kommt, geht und greift nie in die Tasche. Und von mir denken alle, ich sei gerade auf dem Weg nach unten. Womit kann ich dienen, bevor du abhebst?',
+    12: 'Endlich ein Schloss, in dem Fledermäuse nicht Gäste sind, sondern Verwandtschaft! Neun Cousins hängen auf dem Dachboden, und alle wollen Rabatt. Ich sage jedem dasselbe: „Buh.“ Womit kann ich dienen?',
+    13: 'Hier verteilen alle Süßes, und ich verlange Schuppen für nützliche Sachen. Ein schweres Geschäft! Dafür ist endlich mal etwas in meiner Westentasche geblieben: Ein Karamellbonbon klebt drin. Womit kann ich dienen?',
+    14: 'Ich habe einen Laden im Laden eröffnet! …Was guckst du so? Ich plane gar nichts. Die dreißig Luftballons habe ich zum Vergnügen aufgeblasen, und frag nicht weiter, sonst verplappere ich mich. Womit kann ich dienen?',
+    party: 'Ich habe Brummel zum Geburtstag Kohl geschenkt. Einen ganzen Kopf! Er fragte, was er mir schuldet. Nichts, sagte ich. Aus Händlermund ein schweres Wort, seitdem liege ich flach. Also, ich hänge. Womit kann ich dienen?'
   };
-  const meet = (n, text, a) => ({
+  const meet = (n, text, a, pay = n > 8 ? 120 : 100) => ({
     who: 'morgo', text, opts: [
-      { t: a, to: null, do: once('ismer' + n, 100) },
-      { t: 'Ich würde gern noch etwas fragen.', to: 'hub', do: once('ismer' + n, 100) }
+      { t: a, to: null, do: once('ismer' + n, pay) },
+      { t: 'Ich würde gern noch etwas fragen.', to: 'hub', do: once('ismer' + n, pay) }
     ]
   });
 
@@ -379,7 +522,7 @@ L.loading('de');
         { t: 'Ich gehe jetzt. Träum schön!', to: null },
         { t: 'Was ist hinter der Tür?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
         { t: 'Was macht ein Heißluftballon im Garten?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy },
-        { t: 'Wohin fliegt der Ballon als Nächstes?', to: 'h_ut', if: c => c.part >= 3 && c.part < 8 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
+        { t: 'Wohin fliegt der Ballon als Nächstes?', to: 'h_ut', if: c => c.part >= 3 && c.part < 14 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
       ]
     },
 
@@ -425,7 +568,25 @@ L.loading('de');
         { t: 'Was hat dir der Busch da zugeflüstert?', to: 'aj_tunder', if: offer('tunder') },
         { t: 'Wem klappert hier der Schnabel?', to: 'aj_teendo8', if: offer('teendo8') },
         { t: 'Wer fehlt bei den Pinguinen?', to: 'aj_pingvin', if: offer('pingvin') },
-        { t: 'Warum ist die Baumspitze leer?', to: 'aj_csucs', if: offer('csucs') }
+        { t: 'Warum ist die Baumspitze leer?', to: 'aj_csucs', if: offer('csucs') },
+        { t: 'Wer hat sich an die Türme gelehnt?', to: 'aj_teendo9', if: offer('teendo9') },
+        { t: 'Was macht ein Glöckchen auf der Liste?', to: 'aj_nyakorv', if: offer('nyakorv') },
+        { t: 'Warum sind die „fünf Minuten“ eingerahmt?', to: 'aj_homokora', if: offer('homokora') },
+        { t: 'Warum gähnen die Muscheln?', to: 'aj_teendo10', if: offer('teendo10') },
+        { t: 'Wozu braucht ein Wal einen Kamm?', to: 'aj_fesu', if: offer('fesu') },
+        { t: 'Warum ist ein Mond auf der Liste?', to: 'aj_holdgyongy', if: offer('holdgyongy') },
+        { t: 'Warum schmollen die kleinen Wolken?', to: 'aj_teendo11', if: offer('teendo11') },
+        { t: 'Wer plant hier eine große Reise?', to: 'aj_borond', if: offer('borond') },
+        { t: 'Welcher Zug ist seit dreihundert Jahren zu spät?', to: 'aj_vonatjegy', if: offer('vonatjegy') },
+        { t: 'Wessen Schmutzwäsche liegt da herum?', to: 'aj_teendo12', if: offer('teendo12') },
+        { t: 'Wer hat „hu“ auf deine Liste geschrieben?', to: 'aj_kisszellem', if: offer('kisszellem') },
+        { t: 'Wen zeigt dieser verschwommene Fleck?', to: 'aj_portre', if: offer('portre') },
+        { t: 'Warum klebt hier alles?', to: 'aj_teendo13', if: offer('teendo13') },
+        { t: 'Was ist das für ein Sahnefleck?', to: 'aj_habvero', if: offer('habvero') },
+        { t: 'Für wen ist das Herz auf der Liste?', to: 'aj_mezessziv', if: offer('mezessziv') },
+        { t: 'Warum sind die Mäuse umgefallen?', to: 'aj_teendo14', if: offer('teendo14') },
+        { t: 'Wer hat deine Liste vollgebrüllt?', to: 'aj_kisocs', if: offer('kisocs') },
+        { t: 'Warum hat deine Liste ein Loch in der Mitte?', to: 'aj_kirakos', if: offer('kirakos') }
       ]
     },
     beadas: {
@@ -463,7 +624,25 @@ L.loading('de');
         { t: 'Ich habe den Feenpalast.', to: 'kesz_tunder', if: ready('tunder'), do: handIn('tunder') },
         { t: 'Zwölf Pinguine tragen schon Schal.', to: 'kesz_teendo8', if: ready('teendo8'), do: handIn('teendo8') },
         { t: 'Der kleinste Pinguin steht bei den anderen.', to: 'kesz_pingvin', if: ready('pingvin'), do: handIn('pingvin') },
-        { t: 'Ich habe den Stern für die Baumspitze.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') }
+        { t: 'Ich habe den Stern für die Baumspitze.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') },
+        { t: 'Zwölf Türme stehen wieder.', to: 'kesz_teendo9', if: ready('teendo9'), do: handIn('teendo9') },
+        { t: 'Bertas Halsband bimmelt im Regal.', to: 'kesz_nyakorv', if: ready('nyakorv'), do: handIn('nyakorv') },
+        { t: 'Ich habe die erste Sanduhr.', to: 'kesz_homokora', if: ready('homokora'), do: handIn('homokora') },
+        { t: 'Zwölf Muscheln züchten Perlen.', to: 'kesz_teendo10', if: ready('teendo10'), do: handIn('teendo10') },
+        { t: 'Walters Kamm ist an seinem Platz.', to: 'kesz_fesu', if: ready('fesu'), do: handIn('fesu') },
+        { t: 'Die Mondperle leuchtet im Regal.', to: 'kesz_holdgyongy', if: ready('holdgyongy'), do: handIn('holdgyongy') },
+        { t: 'Zwölf Wölkchen sind heiter.', to: 'kesz_teendo11', if: ready('teendo11'), do: handIn('teendo11') },
+        { t: 'Flöckchens Koffer wartet im Regal.', to: 'kesz_borond', if: ready('borond'), do: handIn('borond') },
+        { t: 'Ich habe die goldene Fahrkarte.', to: 'kesz_vonatjegy', if: ready('vonatjegy'), do: handIn('vonatjegy') },
+        { t: 'Zwölf Geistlein schweben glatt.', to: 'kesz_teendo12', if: ready('teendo12'), do: handIn('teendo12') },
+        { t: 'Der kleinste Geist schwebt im Regal.', to: 'kesz_kisszellem', if: ready('kisszellem'), do: handIn('kisszellem') },
+        { t: 'Ich habe das Familienporträt.', to: 'kesz_portre', if: ready('portre'), do: handIn('portre') },
+        { t: 'Zwölf Bonbons haben eine Schleife.', to: 'kesz_teendo13', if: ready('teendo13'), do: handIn('teendo13') },
+        { t: 'Karamellas Schneebesen ruht im Regal.', to: 'kesz_habvero', if: ready('habvero'), do: handIn('habvero') },
+        { t: 'Ich habe das Lebkuchenherz. Am Stück.', to: 'kesz_mezessziv', if: ready('mezessziv'), do: handIn('mezessziv') },
+        { t: 'Zwölf Spielzeugmäuse flitzen wieder.', to: 'kesz_teendo14', if: ready('teendo14'), do: handIn('teendo14') },
+        { t: 'Federicos Bruder sitzt bei den Handpuppen.', to: 'kesz_kisocs', if: ready('kisocs'), do: handIn('kisocs') },
+        { t: 'Ich habe das verlorene Puzzle.', to: 'kesz_kirakos', if: ready('kirakos'), do: handIn('kirakos') }
       ]
     },
     elfogadva: {
@@ -883,7 +1062,7 @@ L.loading('de');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (BHUB[c.part] ? BHUB[c.part] : c.part === 3 ? 'Ich bin nach oben gezogen! Die Höhe macht mir nichts, ich hänge ja kopfüber: Für mich ist das der Keller. Meine Preise sind astronomisch, passen aber alle in deine Tasche. Was darf es sein?'
+      text: c => (BHUB[c.part] ? (c.part === 14 && c.tidy ? BHUB.party : BHUB[c.part]) : c.part === 3 ? 'Ich bin nach oben gezogen! Die Höhe macht mir nichts, ich hänge ja kopfüber: Für mich ist das der Keller. Meine Preise sind astronomisch, passen aber alle in deine Tasche. Was darf es sein?'
         : c.part === 2 ? 'Ich habe den ganzen Laden mitgebracht! Den Balken auch, woran sollte ich sonst hängen? Sonnenlicht ist hier teurer, aber im Preis enthalten. Was darf es sein?'
         : c.won ? 'Er ist wach! Hast du das gesehen? Er kam quer durch die Halle und hat mir einen Kohlkopf abgekauft. Für ein Goldstück. Ich habe es nicht übers Herz gebracht zu feilschen.'
         : c.pct >= 50 ? 'Seit du aufräumst, sieht man von hier den Eingang! Bisher dachte ich, ich verkaufe in einem Keller. Was darf es sein, werte Kundschaft?'
@@ -1191,7 +1370,13 @@ L.loading('de');
         : c.part === 4 ? 'Der zweite Schlüssel ist voller Erde. Er gehört zu Brösels Mine, tief unten, und wir fahren mit dem Heißluftballon hin. Frag nicht, wie! Der Ballon weiß es auch nicht, aber er ist begeistert.'
         : c.part === 5 ? 'Der dritte Schlüssel ist so groß wie mein linker Fuß. Er öffnet die Bibliothek der Riesen. Bring einen Staubwedel mit! Dort trägt man ein Staubkorn zu zweit.'
         : c.part === 6 ? 'Der vierte Schlüssel hat über Nacht ausgetrieben, zwei Blätter hat er schon. Auf in den Pilzwald! Die Pilze dort sollen sehr bequem sein. Dem gehe ich als Fachmann nach.'
-        : 'Der letzte Schlüssel ist aus Eis, deshalb haben wir es ausnahmsweise eilig. Es geht in den Eispalast! Dieter lässt ausrichten, dass er eingeheizt hat und dass wir auf die Treppe aufpassen sollen. Die ist auch von ihm.'),
+        : c.part === 7 ? 'Der fünfte Schlüssel ist aus Eis, deshalb haben wir es ausnahmsweise eilig. Es geht in den Eispalast! Dieter lässt ausrichten, dass er eingeheizt hat und dass wir auf die Treppe aufpassen sollen. Die ist auch von ihm.'
+        : c.part === 8 ? 'Sechs Postkarten, sechs kleine Schlüssel, und alle fragen, ob die Schatzmeisterei Zeit hat. Klar, habe ich geantwortet. Die erste ist von Berta, dem Kamel. Darauf steht nur: „Sand. Überall.“ Das ist ein Hilferuf. Auf zur Sandburg! Nimm Sonnencreme mit, auch für mich!'
+        : c.part === 9 ? 'Die zweite Postkarte tropft noch. Walter hat sie geschrieben, der Wal. Ein einziges Wort: „Bitte.“ Dem Datum nach hat er eine Woche gebraucht. Wir reisen in den Unterwasserpalast, im Heißluftballon. Der Ballon fragt seit der Mine nichts mehr.'
+        : c.part === 10 ? 'Auf der dritten Postkarte ist die Schrift verlaufen, jemand hat darauf geweint. Lesen kann man nur „Verspätung“ und „o weh“. Auf zur Wolkenbahn! Ich fahre zum halben Preis, die andere Hälfte verschlafe ich.'
+        : c.part === 11 ? 'Die Handschrift auf der vierten Postkarte ist wunderschön, nur zittert sie. „Melde gehorsamst: Im Schloss sind Geister. Ich bin selbst einer.“ Es geht ins Spukschloss. Ich habe keine Angst. Aber du darfst meine Pranke halten.'
+        : c.part === 12 ? 'Der fünften Postkarte fehlt eine Ecke, Karamella hat sie vor dem Einwerfen gekostet. Dann kam sie an, und ich habe auch gekostet. Honig. Es geht in die Bonbonfabrik, Schatzmeisterei! Heute brauchst du kein Abendbrot einzupacken.'
+        : 'Aus der letzten Postkarte sprang eine Feder, mir direkt auf die Nase. In lauter Großbuchstaben steht da: „NICHTS BESONDERES, KOMMT EINFACH!“ Auf zum Riesen-Spielzeugladen. Verstehst du das, Schatzmeisterei? Ich nämlich nicht.'),
       opts: [
         { t: 'Los geht\'s!', to: null },
         { t: 'Kommst du auch mit dem Ballon?', to: 'h_ut2' }
@@ -1199,7 +1384,8 @@ L.loading('de');
     },
     h_ut2: {
       who: 'morgo',
-      text: 'Ich reise voraus und fange schon mal an. Ich weiß, was du denkst. Aber diesmal wird alles anders: Ich nehme einen Wecker mit. Zwei sogar! Damit ich etwas zum Ausschalten habe.',
+      text: c => (c.part < 8 ? 'Ich reise voraus und fange schon mal an. Ich weiß, was du denkst. Aber diesmal wird alles anders: Ich nehme einen Wecker mit. Zwei sogar! Damit ich etwas zum Ausschalten habe.'
+        : 'Ich reise voraus und fange schon mal an. Wecker nehme ich keine mehr mit, die zwei haben sich letztes Mal gegenseitig eingeschläfert. Ich hänge mir lieber ein Schild um: „Geöffnet. Bitte laut klopfen!“'),
       opts: [
         { t: 'Wir sehen uns dort. Ich wecke dich dann.', to: null, mood: 1 },
         { t: 'Reden wir über etwas anderes.', to: 'hub' }
@@ -1457,8 +1643,16 @@ L.loading('de');
       who: 'morgo',
       text: 'Die Sterne haben am Fenster zugehört. Günther auch. … Ganz unten im Korb lag ein fünfundzwanzigster Schal. Dein Name ist eingestrickt, und dreihundert Schuppen sind eingewickelt. Leg dich hin, Schatzmeisterei! Bisher hast du gearbeitet, während ich schlief. Heute bleibe ich wach.',
       opts: [
-        { t: 'Gut. Aber nur fünf Minuten.', to: null, do: once('unnep8', 300, 2) },
+        { t: 'Gut. Aber nur fünf Minuten.', to: 'jeg_vege6', do: once('unnep8', 300, 2) },
         { t: 'Gute Nacht, Brummel.', to: null, do: once('unnep8', 300, 2) }
+      ]
+    },
+    jeg_vege6: {
+      who: 'morgo',
+      text: 'Guten Morgen! Diese fünf Minuten gingen bis zum Morgengrauen, ich bin stolz auf dich. Inzwischen kam Post. Meine Freunde haben aller Welt erzählt, was für eine Schatzmeisterei ich habe. Sechs Postkarten, jede mit einer Bitte und einem kleinen Schlüssel.',
+      opts: [
+        { t: 'Mit welcher fangen wir an?', to: 'h_ut', mood: 1 },
+        { t: 'Erst trinke ich meinen Kakao.', to: null }
       ]
     },
     aj_teendo8: offerNode('teendo8',
@@ -1480,6 +1674,351 @@ L.loading('de');
     kesz_csucs: thanksNode(
       'Das ist er! Jeden Winter haben sie ihn poliert und wieder in die Schachtel gelegt. Dreihundertmal. Und keiner hat je gesagt: Ach, lassen wir es doch. … Ich weine nicht, ich taue. Hat Dieter mir angesteckt. Hier, deine Belohnung.',
       'Dieses Jahr kommt er nicht in die Schachtel.')
+  });
+
+  // ===== six postcards: the friends have told the world, and six more of them send a plea and a little key.
+  // Clues for the end: Berta’s box, Kornél’s “Bol-dog”, Pihe’s special train, the table cloth for fourteen, the cake nobody tasted =====
+  Object.assign(nodes, {
+    // ===== 9: the sand castle. Berta, an old camel, always knows the way and never says it =====
+    homok_elso: {
+      who: 'morgo',
+      text: 'Wasser! …Ach, du bist es, Schatzmeisterei. Auch gut. Willkommen in der Sandburg! Sie gehört Berta, dem Kamel. Berta weiß immer, wo es langgeht, sagt es aber nie. Sie schaut dich an und kaut lange darauf herum.',
+      opts: [
+        { t: 'Was für eine Burg! Ist die ganz aus Sand?', to: 'homok_elso2', mood: 1 },
+        { t: 'Und wie hast du hergefunden?', to: 'homok_elso3' }
+      ]
+    },
+    homok_elso2: meet(9,
+      'Bis zum letzten Turm. Ein Riesenkind hat sie gebaut, dann wurde es zum Abendessen gerufen. Seitdem hütet Berta sie und schaut jeden Abend auf den Weg hinaus. Auf wen sie wartet, sagt sie nicht, aber an den Eimer darf keiner ran. Hier, ein kleiner Vorschuss.',
+      'Ich räume auf, als käme es morgen.'),
+    homok_elso3: meet(9,
+      'Ich bin Berta gefolgt. Drei Tage liefen wir vor dem Tor im Kreis. Sie wusste genau, dass wir da waren, sie dachte nur, ich gehe gern spazieren. Ich! Hier, ein kleiner Vorschuss. Ich bleibe auf den Teppichen, bis meine Füße mir verzeihen.',
+      'Sag Bescheid, wenn ihr euch vertragt.'),
+    homok_vege: {
+      who: 'morgo',
+      text: 'Berta ging durch die ganze Burg, blieb vor mir stehen und schaute nach links. Sie sagte nichts, schaute nur und kaute. Schließlich ging ich nach links, sonst stünden wir noch heute da. Stell dir vor, was dort war!',
+      opts: [
+        { t: 'Was war dort?', to: 'homok_vege2', mood: 1 },
+        { t: 'Sand. Ich tippe auf Sand.', to: 'homok_vege2' }
+      ]
+    },
+    homok_vege2: {
+      who: 'morgo',
+      text: 'Zwei weiche Mulden im Schatten des Sonnenschirms. Eine in Drachengröße, die andere genau so groß wie du. Dahin wollte Berta uns die ganze Zeit bringen. Sie schickt auch eine Schachtel, aber die darf man erst „drüben“ öffnen. Wo das ist, sagt sie nicht. Und dreihundertfünfzig Schuppen.',
+      opts: [
+        { t: 'Ich frage nicht. Sie sagt es ja doch nicht.', to: null, do: once('unnep9', 350, 2) },
+        { t: 'Und wohin geht es jetzt?', to: 'hub', do: once('unnep9', 350, 2) }
+      ]
+    },
+    aj_teendo9: offerNode('teendo9',
+      'Vierundzwanzig Türmchen sind eingestürzt. An eins habe ich mich gelehnt, die anderen folgten meinem Beispiel. Berta weiß, dass ich es war, sagt aber nichts, sie schaut nur. An der Oase gibt es nassen Sand. Stehen zwölf, schaut sie vielleicht mal woandershin.',
+      'Ich hole das Eimerchen.', 'Vierundzwanzig Türme, ein Nickerchen.', 'Zwölf stehen schon wieder!'),
+    kesz_teendo9: thanksNode(
+      'Sie stehen, und auf jedem weht ein Fähnchen! In einen ist eine Eidechse eingezogen, sie bemängelt schon die Aussicht. Berta hat genickt. Bei ihr ist das eine Festrede. Hier ist deine Belohnung!',
+      'Ich nicke zurück.'),
+    aj_nyakorv: offerNode('nyakorv',
+      'Berta sagt nie, wohin sie geht, darum hängte man ihr ein Glöckchen ans Halsband, und die Karawane folgte dem Klang. Dann ging das Halsband verloren. Seitdem läuft die Karawane im Kreis und folgt höflich sich selbst. Suchst du es?',
+      'Ich gehe dem Gebimmel nach.', 'Hat niemand nach dem Weg gefragt?', 'Es ist schon bei den Kamelen!'),
+    kesz_nyakorv: thanksNode(
+      'Man hört es aus dem Regal durch die ganze Burg! Die Karawane blieb stehen, drehte um und war da. Wie sich zeigt, lief sie dreihundert Jahre lang gleich um die Ecke. Berta wusste es. Natürlich wusste sie es. Hier, deine Belohnung.',
+      'Nächstes Mal sagen wir ihnen Bescheid.'),
+    aj_homokora: offerNode('homokora',
+      'Hier wurden die ersten fünf Minuten der Welt gemessen, mit einer Sanduhr. Dann ging sie verloren, und seitdem sagt jeder nur nach Gefühl: fünf Minuten. Ich auch. Kann sein, dass mein Gefühl etwas nachgeht. Man müsste das mal überprüfen.',
+      'Ich finde sie, und wir messen nach.', 'Etwas? So um die dreihundert Jahre.', 'Die Sanduhr steht schon im Regal.'),
+    kesz_homokora: thanksNode(
+      'Ich habe sie umgedreht und bis zum Schluss zugesehen. Schatzmeisterei … das sind fünf Minuten? Das ist ja gar nichts! Kaum liegt man bequem, ist sie durch. …Wie viele haben länger als das auf mich gewartet. Hier, deine Belohnung. Siehst du, ganz ohne Warten.',
+      'Jetzt haben wir ja Zeit, Brummel.'),
+
+    // ===== 10: the palace under the sea. Kornél, a whale, speaks so slowly that one word lasts a whole hall =====
+    viz_elso: {
+      who: 'morgo',
+      text: 'Blubb. Ich meine, willkommen im Unterwasserpalast, Schatzmeisterei! Er gehört Walter, dem Wal. Groß wie ein Berg, und er spricht, wie Schnee fällt: leise, langsam, und wenn man es merkt, geht es schon eine Weile so.',
+      opts: [
+        { t: 'Herrlich! Muss man hier schwimmend putzen?', to: 'viz_elso2', mood: 1 },
+        { t: 'Und was sagt er gerade?', to: 'viz_elso3' }
+      ]
+    },
+    viz_elso2: meet(10,
+      'Nein, unter den Kuppeln ist der Boden trocken, und Luft gibt es auch. Walter pustet sie jeden Morgen herein, mit einem einzigen Seufzer. Wenn dir ein Fenster zuzwinkert, ist es kein Fenster, sondern er. Hier, ein kleiner Vorschuss.',
+      'Ich zwinkere zurück und lege los.'),
+    viz_elso3: meet(10,
+      'Heute früh hat er ein Wort angefangen. Bisher ist er bei „Aaa“. Das kann Apfel werden, Ahorn oder Abendessen, mir wäre alles recht. Ich dränge ihn nicht, mich drängt man ja auch nie. Hier, ein kleiner Vorschuss.',
+      'Bis er fertig ist, ist aufgeräumt.'),
+    viz_vege: {
+      who: 'morgo',
+      text: 'Pst, hör mal! Seit wir hier sind, sagt Walter einen einzigen Satz, und eben kam das Ende: „Al-les gut.“ Hast du gehört, Schatzmeisterei? Du hast aufgeräumt, und alles ist gut. Eine kurze Rede, trotzdem haben alle geweint. Hier unten lässt sich das natürlich schwer sagen.',
+      opts: [
+        { t: 'Bei mir auch, Walter!', to: 'viz_vege2', mood: 1 },
+        { t: 'Bist du sicher, dass das alles war?', to: 'viz_vege2' }
+      ]
+    },
+    viz_vege2: {
+      who: 'morgo',
+      text: 'Jetzt holt er tief Luft. Vielleicht kommt noch etwas nach, so gegen Monatsende. Bis dahin schickt er dir eine Blase. Darin steckt sein Lachen: leise, aber es hält sehr lange. Und hier sind dreihundertfünfzig Schuppen. Schüttle das Wasser raus!',
+      opts: [
+        { t: 'Die Blase hebe ich für ein Fest auf.', to: null, do: once('unnep10', 350, 2) },
+        { t: 'Und wohin geht es jetzt?', to: 'hub', do: once('unnep10', 350, 2) }
+      ]
+    },
+    aj_teendo10: offerNode('teendo10',
+      'Im Palast langweilen sich vierundzwanzig Muscheln. Sie haben den Mund zugemacht, weil es nichts zu erzählen gab. Ein einziges Sandkorn genügt, daraus machen sie eine Perle. So kam ich auch zu meinem Schatz: Ich legte mich auf etwas und wartete.',
+      'Ich bringe die Sandkörner.', 'Dann bist du eine sehr große Muschel.', 'Zwölf züchten schon Perlen!'),
+    kesz_teendo10: thanksNode(
+      'Sie sind offen, und jede zeigt ihre Perle herum! Eine bat mich, ihre kurz zu halten, während sie sich streckt. Ich habe sie zurückgegeben. Schatzmeisterei, ich bin ein Drache, und ich habe sie zurückgegeben! Hier ist deine Belohnung.',
+      'Ich bin stolz auf dich, Brummel.'),
+    aj_fesu: offerNode('fesu',
+      'Walter hat einen Kamm. Haare hat er nicht. Ich fragte ihn mal, wozu dann, und er erklärte es mir zwei Wochen lang, sehr geduldig: Er kämmt damit die Wellen. Seit der Kamm weg ist, ist das Meer zerzaust. Suchst du ihn?',
+      'Ich finde ihn, dann kämmen wir das Meer.', 'Zwei Wochen? Und du warst die ganze Zeit wach?', 'Er liegt schon bei den Kämmen!'),
+    kesz_fesu: thanksNode(
+      'Sieh dir das Wasser an! Sauberer Mittelscheitel. Danach hat Walter auch meine Stacheln gekämmt, heute dreht sich jeder Fisch nach mir um. Nimm deine Belohnung und sag, dass es mir steht!',
+      'Es steht dir ausgezeichnet, Brummel.'),
+    aj_holdgyongy: offerNode('holdgyongy',
+      'Hier gibt es eine Perle, die abends leuchtet wie der Mond. Walter kann nur neben ihr einschlafen, und seit dreihundert Jahren findet er sie nicht. Ich weiß, wie das ist, wenn einem etwas zum Zudecken fehlt. Suchst du sie für ihn?',
+      'Ich finde sie, damit er endlich schläft.', 'Du kommst auch ohne Nachtlicht zurecht.', 'Sie leuchtet schon im Regal.'),
+    kesz_holdgyongy: thanksNode(
+      'Weißt du, woraus sie wurde? Aus einem Sandkorn, das im Weg lag. Aber die Muschel warf es nicht hinaus, sie deckte es zu, jeden Abend ein bisschen. …Ich lag auch ziemlich lange im Weg, Schatzmeisterei. Und du hast mich auch nicht hinausgeworfen. Hier, deine Belohnung.',
+      'Sieh mal an, du glänzt ja auch.'),
+
+    // ===== 11: the cloud railway. Pihe, the stationmaster, a small nervous cloud, rains when a train is late =====
+    felho_elso: {
+      who: 'morgo',
+      text: c => 'Vorsicht, der Boden ist auch Wolke! Willkommen auf der Wolkenbahn, Schatzmeisterei! Die Stationsvorsteherin heißt Flöckchen. ' +
+        (c.finished('takaro') ? 'Nicht die Motte, eine kleine Wolke. ' : 'Eine kleine, runde Wolke. ') + 'Sehr nett und sehr nervös: Kommt ein Zug zu spät, regnet sie los. Ich habe mich heute schon dreimal abgetrocknet.',
+      opts: [
+        { t: 'Wie schön! Aus dem Zug winkt man uns.', to: 'felho_elso2', mood: 1 },
+        { t: 'Und kommen die Züge oft zu spät?', to: 'felho_elso3' }
+      ]
+    },
+    felho_elso2: meet(11,
+      'Wink zurück! Flöckchen beklatscht jeden Zug, der abfährt, und umarmt jeden, der ankommt. Feucht, aber es tut gut. Eine Stationsvorsteherin, sagt sie, ist eigentlich dafür da, dass jemand am Bahnsteig steht. Hier, ein kleiner Vorschuss.',
+      'Ich winke, dann lege ich los.'),
+    felho_elso3: meet(11,
+      'Zwei Minuten, manchmal drei. Für Flöckchen ist das ein Wolkenbruch. Darum trägt hier jeder einen Schirm, obwohl der richtige Regen viel weiter unten wohnt. Hier, ein kleiner Vorschuss. Steck ihn schnell ein, in einer halben Minute kommt der nächste!',
+      'Ich eile, sonst regnet es meinetwegen.'),
+    felho_vege: {
+      who: 'morgo',
+      text: 'Heute kam jeder Zug auf die Minute. Jeder! Flöckchen sah auf die Uhr, dann auf den Fahrplan, dann wieder auf die Uhr. Und fing an zu schluchzen.',
+      opts: [
+        { t: 'Aber warum? Es war doch alles pünktlich!', to: 'felho_vege2', mood: 1 },
+        { t: 'Ich hole den Schirm.', to: 'felho_vege2' }
+      ]
+    },
+    felho_vege2: {
+      who: 'morgo',
+      text: 'Vor Freude! Auch das ist Regen, nur kommt danach ein Regenbogen. Dann schrieb sie einen Sonderzug an, Ziel: „Geheim.“ Ich fragte, wohin er fährt, und sie wurde ganz rosa. Dir schenkt sie ihre Pfeife: Pfeifst du, wartet bestimmt jemand auf dich. Und dreihundertfünfzig Schuppen.',
+      opts: [
+        { t: 'Dann verpasse ich nie wieder etwas.', to: null, do: once('unnep11', 350, 2) },
+        { t: 'Und wohin fahren wir?', to: 'hub', do: once('unnep11', 350, 2) }
+      ]
+    },
+    aj_teendo11: offerNode('teendo11',
+      'Vierundzwanzig Wölkchen schmollen, weil jemand mal gesagt hat, es werde trüb. Sie nahmen es persönlich. Am Fuß des Regenbogens gibt es Farbe, die hebt die Laune. Wenn zwölf wieder heiter sind, gilt das als Sonnenschein.',
+      'Ich bringe etwas Farbe in ihr Leben.', 'Wer war dieser Jemand, Brummel?', 'Zwölf lächeln schon!'),
+    kesz_teendo11: thanksNode(
+      'Heiter bis wolkig! Eins ist orange geworden und verkündet, es sei ab jetzt ein Sonnenuntergang. Ich lasse es dabei. Ich habe ja auch dreihundert Jahre lang behauptet, ich stehe gleich auf. Hier ist deine Belohnung!',
+      'Ein schöner Sonnenuntergang, finde ich.'),
+    aj_borond: offerNode('borond',
+      'Flöckchen möchte seit dreihundert Jahren verreisen. Gepackt hat sie schon, aber sie wartet immer, bis alle anderen zu Hause sind. Dabei ist ihr Koffer verloren gegangen. Suchst du ihn? Wenigstens das Gepäck soll zur Ruhe kommen.',
+      'Ich finde ihn für sie.', 'In der Zeit wäre sie zu Fuß angekommen.', 'Er steht im Regal, fest zugeschnallt!'),
+    kesz_borond: thanksNode(
+      'Er ging aus Versehen auf. Sechzig Taschentücher waren drin und ein Badeanzug. Eine Wolke, die sich nach dem Meer sehnt! Ich habe sie in Theklas Bucht eingeladen. Sie kommt, sagt sie, sobald der letzte Zug da ist. Bis dahin warte ich mit, das kann ich gut. Hier, deine Belohnung.',
+      'Bessere Reisebegleitung gibt es nicht.'),
+    aj_vonatjegy: offerNode('vonatjegy',
+      'Auf dem Nebengleis steht ein Zug. Seit dreihundert Jahren fährt er nicht ab, weil ein Fahrgast fehlt, und ohne den gibt Flöckchen kein Signal. Wer es ist, steht auf der goldenen Fahrkarte, aber die ist verschwunden. Der Arme schämt sich bestimmt sehr.',
+      'Wir finden heraus, wer es ist.', 'Ich habe da so einen Verdacht.', 'Ich habe die Fahrkarte. Lies mal!'),
+    kesz_vonatjegy: thanksNode(
+      '„Ein Drache, Fensterplatz.“ Das war ich. …Ich brachte Flöckchen die Karte. Sie lochte sie, pfiff, und der Zug fuhr ab, mit dreihundert Jahren Verspätung. Und Flöckchen hat nicht geweint. Aber einer musste ja. Hier, deine Belohnung.',
+      'Gute Reise, Brummel! Ich winke.'),
+
+    // ===== 12: the haunted castle. Lepedő úr, a ghost butler with perfect manners, is afraid of everything =====
+    szellem_elso: {
+      who: 'morgo',
+      text: 'Willkommen im Spukschloss, Schatzmeisterei! Aber leise: Herr Laken, der Butler, ist ein Geist mit tadellosen Manieren und fürchtet sich vor allem. Heute früh sah er in den Spiegel, erblickte niemanden und fiel in Ohnmacht.',
+      opts: [
+        { t: 'Guten Tag, Herr Laken! Ich räume nur auf.', to: 'szellem_elso2', mood: 1 },
+        { t: 'Dir hat man ja schon das Bett gemacht.', to: 'szellem_elso3' }
+      ]
+    },
+    szellem_elso2: meet(12,
+      'Hast du gesehen? Er hat sich hinter dem Vorhang verbeugt. Dann hat er sich beim Vorhang entschuldigt. Er freut sich unendlich, dass du da bist, und bittet dich, möglichst nicht zu niesen. Hier, ein kleiner Vorschuss. Bitte nicht klimpern!',
+      'Ich fange auf Zehenspitzen an.'),
+    szellem_elso3: meet(12,
+      'Herr Laken hat mir persönlich das Kissen aufgeschüttelt. Er erschrak vor den Federn und sprang auf den Kronleuchter. Von dort wünschte er Gute Nacht, mit makelloser Verbeugung. So gut wurde ich noch nie bedient. Hier, ein kleiner Vorschuss.',
+      'Ich helfe ihm runter, dann lege ich los.'),
+    szellem_vege: {
+      who: 'morgo',
+      text: 'Herr Laken ist allein durchs ganze Schloss gegangen. Ohne Kerze! Dann kam er leichenblass zu mir und meldete ein Problem: Seit heute früh fürchtet er sich vor nichts mehr. Er fürchtet, er ist kaputt.',
+      opts: [
+        { t: 'Sag ihm, das nennt man Mut!', to: 'szellem_vege2', mood: 1 },
+        { t: 'Soll ich mal kurz für ihn spuken?', to: 'szellem_vege2' }
+      ]
+    },
+    szellem_vege2: {
+      who: 'morgo',
+      text: 'Er beruhigte sich und bügelte eine riesige Tischdecke, für vierzehn Personen. Ich fragte, wen wir erwarten. „Ich fürchte, ich verrate es“, sagte er und ging durch die Wand. Dir schickt er sein Glöckchen: Klingle, und er fürchtet sich für dich. Und dreihundertfünfzig Schuppen.',
+      opts: [
+        { t: 'Ein höflicheres Geschenk gibt es nicht.', to: null, do: once('unnep12', 350, 2) },
+        { t: 'Vierzehn? Und wohin geht es jetzt?', to: 'hub', do: once('unnep12', 350, 2) }
+      ]
+    },
+    aj_teendo12: offerNode('teendo12',
+      'Das ist keine Wäsche, Schatzmeisterei, das sind vierundzwanzig kleine Geister. Sie haben sich im Schlaf zerknittert. Zerknittert kann man nicht schweben, nur traurig herumliegen. Am Kessel kannst du das Bügeleisen aufheizen. Zwölf ergeben schon einen hübschen Luftzug.',
+      'Ich glätte ihre Sorgenfalten.', 'Du bist morgens auch recht zerknittert.', 'Zwölf schweben schon ganz glatt!'),
+    kesz_teendo12: thanksNode(
+      'Sie schweben, frisch und mit Bügelfalte! Einer war noch warm, den habe ich mir umgelegt. Er hat gekichert. Herr Laken sah gerührt zu und erschrak nur zweimal vor dem Dampf. Hier ist deine Belohnung!',
+      'Ein warmer Geist ist die beste Decke.'),
+    aj_kisszellem: offerNode('kisszellem',
+      'Das war der kleinste Geist. Er lernt spuken, aber bisher klingt es immer wie eine Frage: „Hu?“ Antwortet dann jemand „Ja, bitte?“, wird er verlegen und versteckt sich. Jetzt hat er sich wieder irgendwo versteckt. Suchst du ihn?',
+      'Ich finde ihn und erschrecke mich auch.', 'Hu? Ich meine: Wo?', 'Er schwebt schon im Regal!'),
+    kesz_kisszellem: thanksNode(
+      'Wir baten ihn, zu zeigen, was er kann. Er schaute sich um, sah die ganze Ordnung, und da rutschte es ihm heraus: „Huuui!“ Perfekt! Herr Laken sprang auf den Kaminsims und klatschte von dort. Hier, deine Belohnung.',
+      'Ich bin auch erschrocken. Ehrenwort.'),
+    aj_portre: offerNode('portre',
+      'Herr Laken hat nur ein einziges Familienbild, denn der Maler gab auf: Die Familie ist durchsichtig, und er selbst zitterte die ganze Zeit. Jetzt ist auch das Bild weg. Dir wagte er es nicht zu sagen. Er bat mich, dich zu bitten. Ich bitte dich sehr.',
+      'Das suche ich sehr gern.', 'Durchsichtig? Die durchschaue ich.', 'Es steht schon bei den Porträts.'),
+    kesz_portre: thanksNode(
+      'Da sind sie alle, etwas verschwommen. Aber wer ist der große Rote da hinten auf dem Sofa? …Das bin ja ich. Ich schlafe. Auf der Rückseite stehen die Namen, neben meinem steht: „Gehört zur Familie. Bitte nicht wecken.“ Hier, deine Belohnung.',
+      'Das ist dein bestes Bild, Brummel.'),
+
+    // ===== 13: the sweets factory. Karamella, a round bear, tastes everything before she gives it away =====
+    cukor_elso: {
+      who: 'morgo',
+      text: 'Hmm? Verzeihung, ich habe den Mund voll. Willkommen in der Bonbonfabrik, Schatzmeisterei! Sie gehört Karamella, der Bärin. Sie ist rund wie ein Krapfen und kostet alles als Erste. Auch die Türklinken. Eine schmeckt nach Erdbeere.',
+      opts: [
+        { t: 'Wie das duftet! Welche Klinke ist es?', to: 'cukor_elso2', mood: 1 },
+        { t: 'Du schläfst auf einem Marshmallow?', to: 'cukor_elso3' }
+      ]
+    },
+    cukor_elso2: meet(13,
+      'Such sie, sagt Karamella, das gehört zum Rezept! Was die Welt zusammenhält, meint sie, ist, dass jemand gekostet und genickt hat. Vorhin hat sie auch an dir geschnuppert und kräftig genickt. Hier, ein kleiner Vorschuss. Nicht essbar.',
+      'Schade. Dann lege ich los.'),
+    cukor_elso3: meet(13,
+      'Das ist schon mein zweites Bett. Das erste war aus Zuckerwatte und bis zum Morgen spurlos verschwunden. Karamella hat ermittelt und doch eine Spur gefunden. Auf meiner Zunge, in Rosa. Hier, ein kleiner Vorschuss. Klebt etwas.',
+      'Ich wasche ihn ab, dann lege ich los.'),
+    cukor_vege: {
+      who: 'morgo',
+      text: 'Karamella hat die ganze Nacht gebacken. Etwas Riesiges, es passt nicht durch die Tür. Und weißt du, was das Seltsamste ist? Sie hat nicht gekostet! Sie saß davor, ihre Nase zitterte, und sie hat keinen Krümel stibitzt.',
+      opts: [
+        { t: 'Das wird bestimmt etwas sehr Wichtiges.', to: 'cukor_vege2', mood: 1 },
+        { t: 'Sollen wir für sie kosten?', to: 'cukor_vege2' }
+      ]
+    },
+    cukor_vege2: {
+      who: 'morgo',
+      text: 'Ich fragte, für wen sie backt. „Für niemanden!“, sagte sie und steckte mir einen Krapfen in den Mund. Als er unten war, war die Frage weg. Dir schickt sie ihren Lieblingskochlöffel, weil du mit Geschmack aufgeräumt hast. Und dreihundertfünfzig Schuppen. Mit Puderzucker.',
+      opts: [
+        { t: 'Welche Ehre. Und lecker.', to: null, do: once('unnep13', 350, 2) },
+        { t: 'Und wohin geht es jetzt?', to: 'hub', do: once('unnep13', 350, 2) }
+      ]
+    },
+    aj_teendo13: offerNode('teendo13',
+      'Vierundzwanzig Bonbons bibbern ohne Verpackung. Gestern lehnte ich mich an eins, und wir blieben bis Mittag zusammen. Nett war es, nur sehr anhänglich. Auf der großen Rolle ist Zellophan. Packst du zwölf ein, passe ich schon zwischen sie.',
+      'Jedes bekommt auch eine Schleife.', 'Immerhin war dir nicht langweilig.', 'Zwölf tragen schon Schleife!'),
+    kesz_teendo13: thanksNode(
+      'Hörst du sie knistern? Immer wenn ich vorbeigehe, zupfen sie ihre Schleifen zurecht. Ich habe das Zellophan auch anprobiert. Karamella meint, ich ginge glatt als Geschenk durch. Hier ist deine Belohnung!',
+      'Hoffentlich packt dich keiner aus!'),
+    aj_habvero: offerNode('habvero',
+      'Karamellas Schneebesen ist so schnell, dass er aus Sahne einmal eine Wolke schlug. Die Wolke flog zum Fenster hinaus und fand eine Stelle bei der Bahn. Ja, das war Flöckchen! Sie lässt immer wieder ausrichten, dass ihr das Geräusch fehlt. Suchst du den Schneebesen?',
+      'Dafür rühre ich die ganze Fabrik um.', 'Flöckchen ist also eigentlich essbar?', 'Er ruht schon bei den Schneebesen!'),
+    kesz_habvero: thanksNode(
+      'Karamella schlug gleich eine Schüssel Sahne, nur des Geräuschs wegen. Wir machten das Fenster auf, damit man es auch oben hört. Eine Minute später fing es an zu regnen. Schatzmeisterei, der Regen war süß! Hier, deine Belohnung.',
+      'Flöckchen hat es also gehört.'),
+    aj_mezessziv: offerNode('mezessziv',
+      'Karamella kostet alles. Nur in ein einziges Lebkuchenherz auf der Welt hat sie nie gebissen. Vor dreihundert Jahren hat sie es für jemanden gebacken und verrät nicht, für wen. Nur, dass es noch nicht abgeholt wurde. Suchst du es?',
+      'Ich finde es und beiße nicht hinein.', 'Und du hast es sicher nicht gegessen?', 'Das Herz liegt im Regal, am Stück.'),
+    kesz_mezessziv: thanksNode(
+      'Kein Krümel fehlt. Und schau, was in Zuckerguss darauf steht: „Für alle, die Brummel wach bekommen.“ Seit dreihundert Jahren liegt es bereit, Schatzmeisterei. Für dich. …Ich weine nicht, das ist Zuckersirup. Hier, die Belohnung auch noch.',
+      'Das esse ich ganz bestimmt nicht auf.'),
+
+    // ===== 14: the giant toy shop. Rugó, the jack-in-the-box, cannot whisper; everybody is hiding a birthday =====
+    jatek_elso: {
+      who: 'morgo',
+      text: 'Du hast mich ausgepackt! Ich meine, willkommen im Riesen-Spielzeugladen, Schatzmeisterei! Er gehört Federico, der in einer Schachtel wohnt und nicht flüstern kann. Eben sprang er hoch und schrie: „ES GIBT ÜBERHAUPT KEIN GEHEIMNIS!“ Ich hatte gar nicht gefragt.',
+      opts: [
+        { t: 'Ist hier alles groß! Oder bin ich geschrumpft?', to: 'jatek_elso2', mood: 1 },
+        { t: 'Warum liegst du in einer Geschenkschachtel?', to: 'jatek_elso3' }
+      ]
+    },
+    jatek_elso2: meet(14,
+      'Wer spielt, sagt Federico, ist immer genau so groß, wie er gern wäre. Ich bin ein bisschen größer geworden. Es kann auch der Krapfen gewesen sein. Hier, ein kleiner Vorschuss. Sieht aus wie Spielgeld, ist aber echt.',
+      'Dann spielen wir jetzt Aufräumen!'),
+    jatek_elso3: meet(14,
+      'Sie hatte genau meine Größe, und ein Kissen ist auch drin. Federico sagte, ich solle ruhig hierbleiben und nicht hinter das Puppenhaus schauen. Dann pfiff er sehr laut vor sich hin. Komische Bräuche haben die hier. Hier, ein kleiner Vorschuss.',
+      'Ich frage nichts. Ich lege los.'),
+    jatek_vege: {
+      who: 'morgo',
+      text: 'Komm näher, Schatzmeisterei! Alles ist an seinem Platz, und trotzdem tut sich etwas. Es ist so still, als würden zwölf Leute gleichzeitig die Luft anhalten. Und aus Federicos Schachtel rief jemand: „HIER IST NIEMAND!“',
+      opts: [
+        { t: 'Sehen wir zusammen nach!', to: 'jatek_vege2', mood: 1 },
+        { t: 'Bestimmt nur der Wind.', to: 'jatek_vege2' }
+      ]
+    },
+    jatek_vege2: {
+      who: 'morgo',
+      text: '„ÜBERRASCHUNG!“ Federico sprang als Erster hoch, lange vor „drei“. Dann kamen alle hinter dem Puppenhaus hervor: Thekla, Brösel, Rosalie, Dieter, Berta, Flöckchen, Karamella. Herr Laken erschrak vor sich selbst. Am Fenster zwinkerte Walter, und ein Busch klatschte.',
+      opts: [
+        { t: 'Alles Gute zum Geburtstag, Brummel!', to: 'jatek_vege3', mood: 1 },
+        { t: 'Na, ahnst du schon, was heute ist?', to: 'jatek_vege3' }
+      ]
+    },
+    jatek_vege3: {
+      who: 'morgo',
+      text: 'Mein Geburtstag. Dreihundertmal habe ich ihn verschlafen. Und jedes Mal kam jemand, aß ein Stück Torte, ganz leise, und deckte mich zu. Die sechs Postkarten waren nur dazu da, dass ich beim Vorbereiten nicht im Weg liege. Wusstest du davon, Schatzmeisterei?',
+      opts: [
+        { t: 'Kein Wort. Ehrenwort!', to: 'jatek_vege4' },
+        { t: 'Federico hat es geflüstert. Alle haben es gehört.', to: 'jatek_vege4' }
+      ]
+    },
+    jatek_vege4: {
+      who: 'morgo',
+      text: 'Dann sprach Walter seinen Satz zu Ende. Ich dachte ja, er meint, alles sei gut. Dabei war das nur der Anfang: „Al-les Gu-te zum Ge-burts-tag, Brum-mel!“ Auf der Torte brannten tausenddreihundert Kerzen. Ich blies alle in einem Zug aus. Und den Vorhang.',
+      opts: [
+        { t: 'Der zählt nicht. Was hast du dir gewünscht?', to: 'jatek_vege5', mood: 1 },
+        { t: 'Gut gemacht! Nächstes Mal ohne Feuer.', to: 'jatek_vege5' }
+      ]
+    },
+    jatek_vege5: {
+      who: 'morgo',
+      text: 'Ich wollte mir etwas wünschen, das mir fehlt. Ich suchte und suchte und fand nichts. Dann fragten sie, wann du Geburtstag hast, und ich wusste es nicht. Also habe ich meinen mit dir geteilt. Dieser Tag gehört ab jetzt auch dir. Er ist groß genug für uns zwei.',
+      opts: [
+        { t: 'Das ist mein schönstes Geschenk überhaupt.', to: 'jatek_vege6', mood: 1 },
+        { t: 'Teilen wir die Torte auch?', to: 'jatek_vege6' }
+      ]
+    },
+    jatek_vege6: {
+      who: 'morgo',
+      text: 'Dann öffneten wir Bertas Schachtel. Darin lag eine Karte, die sie noch keinem gezeigt hat. Alle Wege der Welt sind drauf, und alle führen zur Schatzkammer. Berta sah mich an und sagte: „Heim.“ Sie hat es gesagt! Herr Laken fiel in Ohnmacht, aber sehr höflich.',
+      opts: [
+        { t: 'Gehen wir jetzt nach Hause?', to: 'jatek_vege7' },
+        { t: 'Ich lasse Walters Blase platzen.', to: 'jatek_vege7' }
+      ]
+    },
+    jatek_vege7: {
+      who: 'morgo',
+      text: 'Heim können wir auch morgen früh. Noch wird getanzt, und Walters Lachen ist auch noch nicht zu Ende. Aber nimm das hier: fünfhundert Schuppen mit Schleife und einen Schlüssel, den zwölften. Nicht für ein Ferienhaus, für die Schatzkammer. Morgen bringe ich dir den Kakao. Falls ich aufwache.',
+      opts: [
+        { t: 'Wenn nicht, wecke ich dich.', to: null, mood: 1, do: once('unnep14', 500, 3) },
+        { t: 'Tanzen wir, Brummel! Sitzen gilt auch.', to: null, do: once('unnep14', 500, 3) }
+      ]
+    },
+    aj_teendo14: offerNode('teendo14',
+      'Vierundzwanzig Spielzeugmäuse sind abgelaufen und umgefallen. Ich finde das nicht schlimm, aber Federico sagt, das Flitzen tut ihnen gut. Die Aufziehschlüssel sind im Schlüsselkasten. Und mich zieh bitte nicht auf!',
+      'Ich ziehe nur die Mäuse auf.', 'Wie groß wäre der Schlüssel für dich?', 'Zwölf flitzen schon!'),
+    kesz_teendo14: thanksNode(
+      'Sie flitzen im Kreis, und man sieht, dass sie es eilig haben! Ich fragte eine, wohin sie will. „Sag ich dir gleich!“, rief sie und sauste davon. Seitdem kam sie sechzehnmal zurück, um sich zu entschuldigen. Hier ist deine Belohnung!',
+      'Das Zusehen hat dich müde gemacht, was?'),
+    aj_kisocs: offerNode('kisocs',
+      'Federico hat diktiert. „FINDE MEINEN BRUDER!“ Der Kleine wohnt auch in einer Schachtel, ist aber noch nie herausgesprungen, er wartet auf den richtigen Moment. Und Federico schnappt ihm alle weg. Suchst du ihn? Vorsicht, er ist schüchtern.',
+      'Ich finde ihn und warte mit ihm.', 'Das hat man bis in die Wüste gehört.', 'Er sitzt schon bei den Handpuppen!'),
+    kesz_kisocs: thanksNode(
+      'Wir saßen vor dem Regal, ganz still. Auf einmal ging die Schachtel auf, und er schaute heraus. Langsam, leise, genau im richtigen Moment. Federico war so gerührt, dass er das Hochspringen vergaß. Eine ganze Minute! Dann fiel es ihm wieder ein. Hier, deine Belohnung.',
+      'Auf manche Momente lohnt es sich zu warten.'),
+    aj_kirakos: offerNode('kirakos',
+      'Hier gibt es ein Puzzle, das noch keiner fertig bekommen hat, weil ein Teil fehlt. Federico weiß, was darauf ist, aber als er es sagen wollte, klappte jemand schnell seine Schachtel zu. Ich platze vor Neugier. Suchst du es?',
+      'Ich finde es, und wir legen es.', 'Zugeklappt? Interessant. Warum wohl?', 'Es liegt im Regal, fast vollständig.'),
+    kesz_kirakos: thanksNode(
+      'Wir sind alle drauf, rund um eine große Torte! Ein einziges Teil fehlt, genau neben mir. Federico sprang hoch: „DA GEHÖRT DIE SCHATZMEISTEREI HIN!“ Es hat wirklich deine Form. Hier, deine Belohnung. Was feiern wir da wohl so groß?',
+      'Ich habe nicht die leiseste Ahnung, Brummel.')
   });
 
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.

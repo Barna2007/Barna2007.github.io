@@ -1473,8 +1473,6 @@
       charts(-7.35, -17.05, 7, 0.27); solid(-7.35, -17.05, 0.6, 0.7); books(12.9, 0, -17.2, 6, 0.3); books(13.5, 0, -17.35, 3, -0.4); solid(13.2, -17.4, 1.3, 0.9); candleGroup(13.5, 0.25, -17.3, 2, 0.9); globe(15.1, 0.62, -17.1, 0.36, 0x7a3f78); metal.add(lathe([[0.24, 0], [0.2, 0.05], [0.05, 0.12], [0.05, 0.2]], 10), BR, mat4(15.1, 0, -17.1)); solid(15.1, -17.2, 0.9, 1);
       wood.add(cbox(1.25, 0.62, 0.8, 0.05), 0x4a3f8c, mat4(-14.6, 0.33, -17.25, 0, 0.08)); [-0.4, 0.4].forEach(function (x) { metal.add(bit(0.09, 0.66, 0.84, 0.02), BR, mat4(-14.6 + x, 0.34, -17.25 - x * 0.08, 0, 0.08)); }); candleGroup(-14.95, books(-14.95, 0.65, -17.25, 2, 0.2), -17.25, 1, 0.9); books(-14.3, 0.65, -17.25, 4, -0.3); solid(-14.6, -17.3, 1.5, 1); charts(-13.35, -17.3, 5, 0.24); solid(-13.35, -17.35, 0.56, 0.7);
       charts(-19.7, 16.1, 8, 0.32); books(-20.45, 0, 15.5, 6, 0.8); books(-19.1, 0, 16.75, 4, 0.1); wood.add(cbox(1.1, 0.6, 0.75, 0.05), 0x4a3f8c, mat4(19.75, 0.32, 16.1, 0, -0.79)); metal.add(bit(1.14, 0.08, 0.79, 0.02), BR, mat4(19.75, 0.5, 16.1, 0, -0.79)); globe(19.75, 1.06, 16.1, 0.36, 0x2f7f8c); metal.add(cyl(0.16, 0.2, 0.08, 8), BR, mat4(19.75, 0.65, 16.1)); [-1, 1].forEach(function (s) { colliders.push({ minX: s > 0 ? 18.75 : -HX - 2, maxX: s > 0 ? HX + 2 : -18.75, minZ: 15.15, maxZ: HZ + 2 }); });
-      // ---- the landing ring
-      metal.add(torus(1.2, 0.05, 5, 36), GOLD, mat4(H.balloon[0], 0.02, H.balloon[1], Math.PI / 2)); metal.add(torus(1.34, 0.03, 4, 36), BR, mat4(H.balloon[0], 0.01, H.balloon[1], Math.PI / 2)); for (k = 0; k < 8; k++) { a = k / 8 * TAU; metal.add(starG(4, 0.2, 0.07, 0.03), GOLD, mat4(H.balloon[0] + Math.sin(a) * 1.58, 0.012, H.balloon[1] + Math.cos(a) * 1.58, -Math.PI / 2, a + Math.PI)); }
       // ---- lanterns over the aisles hang from the middle hoop
       [[-1, -10], [-1, 0], [-1, 10], [1, -10], [1, 0], [1, 10]].map(function (p) { return at([p[0] * EX, p[1]], 0.66); }).concat([at([-5.6, -EZ], 0.66), at([5.6, -EZ], 0.66), at([-8.25, EZ], 0.66), at([8.2, EZ], 0.66)]).forEach(function (p) { lantern(p[0], 4.75, p[2], p[1], 8); });
       // ---- moonbeams (computers only), fireflies and star dust
@@ -1553,6 +1551,13 @@
       [[-14.99, -6.898], [-15.056, 0], [-14.99, 6.898], [14.99, -6.898], [15.056, 0], [14.99, 6.898], [-3.911, -12.383], [3.911, -12.383], [-5.746, 12.349], [5.712, 12.35]].forEach(function (l) { LB.push([l[0], 4.35, l[1], 4.8, 2.4, 0.816, 64]); });
       [[-13, -6], [-3, -9], [9, -4], [14, 6], [-8, 7]].forEach(function (l) { LB.push([l[0] - 3.917, 0.9, l[1] + 2.308, 1.5, 1.2, 0.8, 9], [l[0] - 0.157, 10, l[1] + 0.424, 0.6, 1.1, 1.9, 9]); });
     } else if (P3) tower(); else garden();
+    // the balloon's landing stage, the same as in the far halls (src/world.js), taken apart into this hall's own materials
+    if (H.balloon && window.PART.n < 4 && window.BalloonPad) (function () {
+      var root = new THREE.Group(), put = function (geo, m, x, y, z, ry, p) { var o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.y = ry || 0; (p || root).add(o); return o; }, F = low ? 0.7 : 1, paint = function (c, o) { return { color: c, metal: !!(o && o.metalness) }; };
+      window.BalloonPad({ root: root, put: put, mat: paint, glow: function (c) { return { color: c, glow: true }; }, ball: function (r, m, x, y, z, p) { return put(ball(r, 7, 5), m, x, y, z, 0, p); },
+        cyl: function (a, b, h, m, x, y, z, n, p) { return put(new THREE.CylinderGeometry(a, b, h, Math.max(8, Math.round(n * F))), m, x, y, z, 0, p); } }, [H.balloon[0], 0.012, H.balloon[1]], H.balloonPad || 0);
+      root.updateMatrixWorld(true); root.traverse(function (o) { if (!o.isMesh) return; var q = o.material; (q.glow ? lampB : q.metal ? metal : wood).add(o.geometry, q.color, o.matrixWorld); });
+    })();
     // light shafts: soft-edged sheets that fade when seen edge-on, with slow dusty streaks
     var mShaft = new THREE.ShaderMaterial({
       uniforms: { t: { value: 0 }, power: { value: P3 ? 0.06 : G2 ? 0.045 : low ? 0.075 : 0.08 } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
@@ -2178,7 +2183,7 @@
     /* ================================================================= THE BALLOON
        It links the garden and the tower. One patched picture for silk, wicker and all the plain parts: one draw call, plus lantern and flame. */
     function buildBalloon() {
-      var keepSeed = seed; seed = 4242; var g = new THREE.Group(), b = new Batch('keep'), BX = H.balloon[0], BZ = H.balloon[1], k, a, i; g.name = 'balloon'; g.position.set(BX, 0, BZ); g.visible = P3;
+      var keepSeed = seed; seed = 4242; var g = new THREE.Group(), b = new Batch('keep'), BX = H.balloon[0], BZ = H.balloon[1], STAY = P3 || !P2, SIZE = H.balloonSize || 1, FLOOR = window.PART.n < 4 ? 0.12 : 0, k, a, i; g.name = 'balloon'; g.position.set(BX, FLOOR, BZ); g.visible = STAY; g.scale.setScalar(SIZE);
       var t = tex(canvas(512, 512, function (c) {
         var COL = ['#d95a4c', '#f3b544', '#3f929a', '#8260bc', '#f5e6c6', '#ea9050', '#5a82cc', '#d9779a'], GW = 512 / 12, GH = 256 / 6;
         for (var y = 0; y < 6; y++) for (var x = 0; x < 12; x++) {
@@ -2207,32 +2212,33 @@
       var fg = new THREE.ConeGeometry(0.17, 0.95, 10, 3, true).translate(0, 0.475, 0), fc = [], fp = fg.attributes.position; for (k = 0; k < fp.count; k++) { var v = fp.getY(k) / 0.95; fc.push(1.8 * (1 - v), 0.85 * (1 - v) * (1 - v * 0.6), 0.35 * (1 - v) * (1 - v)); } fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3));
       var flame = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); flame.position.y = 2.6; flame.visible = false; flame.renderOrder = 7; g.add(flame);
       // in the garden a round hatch opens in the roof: while it is open, it hides the ribs and the balloon above it
-      var hatch = null; if (!P3) { var hg = new Batch('keep'), hc = new THREE.CircleGeometry(1, 32), HU = hc.attributes.position, cc = []; for (k = 0; k < HU.count; k++) { _col.set(k ? 0xbfe4f4 : 0xfff6dc); cc.push(_col.r * 1.15, _col.g * 1.15, _col.b * 1.15); } hc.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); hg.add(hc, 0xffffff); hg.add(torus(1, 0.045, 5, 32), 0xe0a848); hatch = new THREE.Mesh(hg.geo().rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ vertexColors: true })); hatch.position.set(BX, 10.25, BZ); hatch.visible = false; room.add(hatch); }
+      var hatch = null; if (!STAY) { var hg = new Batch('keep'), hc = new THREE.CircleGeometry(1, 32), HU = hc.attributes.position, cc = []; for (k = 0; k < HU.count; k++) { _col.set(k ? 0xbfe4f4 : 0xfff6dc); cc.push(_col.r * 1.15, _col.g * 1.15, _col.b * 1.15); } hc.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); hg.add(hc, 0xffffff); hg.add(torus(1, 0.045, 5, 32), 0xe0a848); hatch = new THREE.Mesh(hg.geo().rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ vertexColors: true })); hatch.position.set(BX, 10.25, BZ); hatch.visible = false; room.add(hatch); }
       add(g); seed = keepSeed;
-      var st = { shown: P3, k: P3 ? 1 : 0, up: false }, wall = { minX: BX - 0.74, maxX: BX + 0.74, minZ: BZ - 0.74, maxZ: BZ + 0.74 }, T = 4.2, TOP = 10.4;
+      var st = { shown: STAY, k: STAY ? 1 : 0, up: false }, HALF = 0.74 * SIZE, wall = { minX: BX - HALF, maxX: BX + HALF, minZ: BZ - HALF, maxZ: BZ + HALF }, T = 4.2, TOP = 10.4;
       function stand(on) { var i = colliders.indexOf(wall); if (on && i < 0) colliders.push(wall); else if (!on && i >= 0) colliders.splice(i, 1); }
       function burn(t) { flame.scale.set(1 + 0.12 * Math.sin(t * 31), 0.9 + 0.2 * Math.sin(t * 23) + 0.1 * Math.sin(t * 41), 1 + 0.12 * Math.sin(t * 27)); }
       if (P3) stand(true);
       return {
-        box: new THREE.Box3(new THREE.Vector3(BX - 0.72, 0, BZ - 0.72), new THREE.Vector3(BX + 0.72, 1.4, BZ + 0.72)), group: g,
+        box: new THREE.Box3(new THREE.Vector3(BX - 0.72, 0, BZ - 0.72), new THREE.Vector3(BX + 0.72, 1.4, BZ + 0.72)), settle: function () { // the mast of the wind sock, and in hall 1 the basket: the game asks for them once coins and relics lie where they always lay
+          var a = Math.PI * 0.75, t = H.balloonPad || 0, x = Math.sin(a) * 1.62, z = -Math.abs(Math.cos(a) * 1.62), X = BX + x * Math.cos(t) + z * Math.sin(t), Z = BZ - x * Math.sin(t) + z * Math.cos(t); colliders.push({ x: X, z: Z, r: 0.1, minX: X - 0.1, maxX: X + 0.1, minZ: Z - 0.1, maxZ: Z + 0.1 }); if (STAY) stand(true); }, group: g,
         get shown() { return st.shown; }, get ready() { return st.shown && st.k >= 1 && !st.up; },
-        show: function (on, now) { on = on !== false; if (on === st.shown && !now) return; st.shown = g.visible = on; st.up = false; st.k = on && now ? 1 : 0; stand(on && !!now); flame.visible = false; if (hatch) hatch.visible = false; g.position.y = on && !now ? TOP : 0; g.rotation.set(0, 0, 0); shadowAt = 0.05; },
+        show: function (on, now) { on = on !== false; if (on === st.shown && !now) return; st.shown = g.visible = on; st.up = false; st.k = on && now ? 1 : 0; stand(on && !!now); flame.visible = false; if (hatch) hatch.visible = false; g.position.y = on && !now ? TOP : FLOOR; g.rotation.set(0, 0, 0); shadowAt = 0.05; },
         lift: function () { // the game stands still while one travels: the balloon draws its own last pictures, with the traveller in the basket
-          if (st.up) return; st.up = true; flame.visible = true; var G = window.Game, cam = G && G.camera, from = cam && cam.position.clone(), t0 = performance.now(), to = g.getWorldPosition(new THREE.Vector3()); to.y += 1.72;
-          (function tick() { var e = (performance.now() - t0) / 1000, y = 2.9 * Math.pow(Math.max(0, e - 0.25) / 1.05, 1.9), w = smooth(0, 0.45, e); g.position.y = y; burn(e); if (cam) { cam.position.lerpVectors(from, to, w); cam.position.y += y; G.draw(); } if (e < 1.9 && st.up) requestAnimationFrame(tick); })();
+          if (st.up) return; st.up = true; flame.visible = true; var G = window.Game, cam = G && G.camera, from = cam && cam.position.clone(), t0 = performance.now(), to = g.getWorldPosition(new THREE.Vector3()); to.y += 1.72 * SIZE;
+          (function tick() { var e = (performance.now() - t0) / 1000, y = 2.9 * Math.pow(Math.max(0, e - 0.25) / 1.05, 1.9), w = smooth(0, 0.45, e); g.position.y = FLOOR + y; burn(e); if (cam) { cam.position.lerpVectors(from, to, w); cam.position.y += y; G.draw(); } if (e < 1.9 && st.up) requestAnimationFrame(tick); })();
         },
         update: function (dt, t) {
           if (!st.shown || st.up) return;
           if (st.k < 1) { // down through the hatch: brisk at first, then gently, with short bursts of flame
-            st.k = Math.min(1, st.k + dt / T); var u = st.k, d = clamp((u - 0.1) / 0.9, 0, 1), s = 2.6 * smooth(0, 0.12, u) * (1 - smooth(0.72, 0.84, u)); hatch.visible = s > 0.01; hatch.scale.set(s, 1, s); g.position.y = TOP * Math.pow(1 - d, 2.1); flame.visible = u > 0.35 && Math.sin(u * 34) > -0.1 && u < 0.97; burn(t); g.rotation.y = 0.5 * (1 - d) * (1 - d);
-            if (st.k >= 1) { flame.visible = hatch.visible = false; g.position.y = 0; stand(true); shadowAt = 0.05; }
+            st.k = Math.min(1, st.k + dt / T); var u = st.k, d = clamp((u - 0.1) / 0.9, 0, 1), s = 2.6 * smooth(0, 0.12, u) * (1 - smooth(0.72, 0.84, u)); hatch.visible = s > 0.01; hatch.scale.set(s, 1, s); g.position.y = FLOOR + TOP * Math.pow(1 - d, 2.1); flame.visible = u > 0.35 && Math.sin(u * 34) > -0.1 && u < 0.97; burn(t); g.rotation.y = 0.5 * (1 - d) * (1 - d);
+            if (st.k >= 1) { flame.visible = hatch.visible = false; g.position.y = FLOOR; stand(true); shadowAt = 0.05; }
           }
           g.rotation.z = 0.006 * Math.sin(t * 0.8); g.rotation.x = 0.005 * Math.sin(t * 0.63 + 1);
         }
       };
     }
     /* ================================================================= UPDATE */
-    var shadowAt = -1, balloon = P2 ? buildBalloon() : null;
+    var shadowAt = -1, balloon = P2 || H.balloon ? buildBalloon() : null;
     function update(dt, t) {
       var k, s, e; dt = Math.min(dt || 0, 0.1); t = t || 0;
       if (later.due) { later.due = false; later.off.forEach(function (c) { colliders.splice(colliders.indexOf(c), 1); }); later.on.forEach(function (c) { colliders.push(c); }); }

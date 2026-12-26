@@ -167,15 +167,115 @@
       part: 8, title: 'Csillag a fa tetejére',
       hint: 'Keresd meg a csillagdíszt, és tedd a Díszgömbök polcára.',
       done: c => c.placedHere('csillagdisz')
+    },
+    // the sand castle: Berta, the camel
+    teendo9: {
+      part: 9, title: 'Tizenkét leomlott homoktorony',
+      hint: 'Lapátolj vizes homokot az oázis partján, és építs újjá tizenkét homoktornyot.',
+      done: c => c.part === 9 && c.chores >= 12
+    },
+    nyakorv: {
+      part: 9, title: 'Berta csengős nyakörve',
+      hint: 'Keresd meg Berta nyakörvét, és tedd a Tevék polcára.',
+      done: c => c.placedHere('berta_nyakorve')
+    },
+    homokora: {
+      part: 9, title: 'Az első öt perc',
+      hint: 'Keresd meg az első homokórát, és tedd a Homokórák polcára.',
+      done: c => c.placedHere('elso_homokora')
+    },
+    // the palace under the sea: Kornél, the whale
+    teendo10: {
+      part: 10, title: 'Tizenkét unatkozó kagyló',
+      hint: 'Meríts homokszemeket a nagy tálból, és adj belőlük tizenkét unatkozó kagylónak.',
+      done: c => c.part === 10 && c.chores >= 12
+    },
+    fesu: {
+      part: 10, title: 'Fésű egy kopasz bálnának',
+      hint: 'Keresd meg Kornél fésűjét, és tedd a Fésűk polcára.',
+      done: c => c.placedHere('kornel_fesuje')
+    },
+    holdgyongy: {
+      part: 10, title: 'A gyöngy, amelyet betakargattak',
+      hint: 'Keresd meg a holdgyöngyöt, és tedd a Gyöngyök polcára.',
+      done: c => c.placedHere('holdgyongy')
+    },
+    // the cloud railway: Pihe, the cloud
+    teendo11: {
+      part: 11, title: 'Tizenkét duzzogó felhőcske',
+      hint: 'Meríts festéket a szivárvány lábánál, és színezz ki tizenkét szürke felhőcskét.',
+      done: c => c.part === 11 && c.chores >= 12
+    },
+    borond: {
+      part: 11, title: 'Az állomásfőnök bőröndje',
+      hint: 'Keresd meg Pihe bőröndjét, és tedd a Bőröndök polcára.',
+      done: c => c.placedHere('pihe_borondje')
+    },
+    vonatjegy: {
+      part: 11, title: 'A vonat, amelyik még vár',
+      hint: 'Keresd meg az arany vonatjegyet, és tedd a Vonatjegyek polcára.',
+      done: c => c.placedHere('arany_vonatjegy')
+    },
+    // the haunted castle: Lepedő úr, the ghost butler
+    teendo12: {
+      part: 12, title: 'Tizenkét gyűrött szellemke',
+      hint: 'Melegítsd fel a vasalót az üstnél, és simíts ki tizenkét gyűrött szellemkét.',
+      done: c => c.part === 12 && c.chores >= 12
+    },
+    kisszellem: {
+      part: 12, title: 'Aki csak kérdezve tud huhogni',
+      hint: 'Keresd meg a legkisebb szellemet, és tedd a Szellemek polcára.',
+      done: c => c.placedHere('legkisebb_szellem')
+    },
+    portre: {
+      part: 12, title: 'Az elmosódott családi kép',
+      hint: 'Keresd meg a családi portrét, és tedd a Portrék polcára.',
+      done: c => c.placedHere('csaladi_portre')
+    },
+    // the sweets factory: Karamella, the baking bear
+    teendo13: {
+      part: 13, title: 'Tizenkét didergő cukorka',
+      hint: 'Tépj celofánt a nagy tekercsről, és csomagolj be tizenkét cukorkát.',
+      done: c => c.part === 13 && c.chores >= 12
+    },
+    habvero: {
+      part: 13, title: 'A habverő, amely felhőt vert',
+      hint: 'Keresd meg Karamella habverőjét, és tedd a Habverők polcára.',
+      done: c => c.placedHere('karamella_habveroje')
+    },
+    mezessziv: {
+      part: 13, title: 'A szív, amelybe senki sem harapott',
+      hint: 'Keresd meg a mézeskalács szívet, és tedd a Mézeskalácsok polcára.',
+      done: c => c.placedHere('sziv_mezeskalacs')
+    },
+    // the giant toy shop: Rugó, the jack-in-the-box
+    teendo14: {
+      part: 14, title: 'Tizenkét lejárt játékegér',
+      hint: 'Vegyél kulcsot a kulcsos dobozból, és húzz fel tizenkét játékegeret.',
+      done: c => c.part === 14 && c.chores >= 12
+    },
+    kisocs: {
+      part: 14, title: 'A kisöcs, aki nem mer kiugrani',
+      hint: 'Keresd meg Rugó kisöccsét, és tedd a Bábok polcára.',
+      done: c => c.placedHere('rugo_kisocsese')
+    },
+    kirakos: {
+      part: 14, title: 'A kép, amelyből hiányzik egy darab',
+      hint: 'Keresd meg az elveszett kirakóst, és tedd a Kirakósok polcára.',
+      done: c => c.placedHere('elveszett_kirakos')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
   const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level'],
-    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs']];
+    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs'],
+    ['teendo9', 'nyakorv', 'homokora'], ['teendo10', 'fesu', 'holdgyongy'], ['teendo11', 'borond', 'vonatjegy'],
+    ['teendo12', 'kisszellem', 'portre'], ['teendo13', 'habvero', 'mezessziv'], ['teendo14', 'kisocs', 'kirakos']];
   const REWARD = {
     csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
     locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150,
-    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150
+    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150,
+    teendo9: 120, nyakorv: 100, homokora: 180, teendo10: 120, fesu: 100, holdgyongy: 180, teendo11: 120, borond: 100, vonatjegy: 180,
+    teendo12: 120, kisszellem: 100, portre: 180, teendo13: 120, habvero: 100, mezessziv: 180, teendo14: 120, kisocs: 100, kirakos: 180
   };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
@@ -245,8 +345,8 @@
       : { t, to: 'tal_rossz' })).concat({ t: 'Ezen még gondolkodom.', to: 'hub' })
   });
 
-  // ---------- the five halls of the five keys ----------
-  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg' }; // node prefixes: <key>_elso, <key>_vege
+  // ---------- the five halls of the five keys, and the six of the postcards ----------
+  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg', 9: 'homok', 10: 'viz', 11: 'felho', 12: 'szellem', 13: 'cukor', 14: 'jatek' }; // node prefixes: <key>_elso, <key>_vege
   // Morgó's greeting: tidy, from 75 %, from 50 %, from 25 %, before that; then the closing question
   const HUB = {
     4: ['Olyan rend van, hogy a dagály megtörli a lábát, mielőtt bejön.',
@@ -273,12 +373,48 @@
       'Errefelé minden levél ott marad, ahová leesett, és mindenki gyönyörködik benne. Bezzeg nálam!',
       'Puha ez a gomba. Csak ki akartam próbálni. Tegnapelőtt óta próbálom.',
       ' Miben segíthetek? A gomba rugózik, de figyelek.'],
-    8: ['Halkan, alszanak! Én őrködöm. Háromszáz évig gyakoroltam a mozdulatlanságot, és végre hasznát veszem.',
+    8: ['Halkan, alszanak! Én őrködöm. Háromszáz évig gyakoroltam a mozdulatlanságot, és végre hasznát veszem. Hat képeslap is jött, de arról csak suttogva.',
       'Kipróbáltam a csúszdát. Felfelé nem megy, de lefelé nagyon tehetséges vagyok.',
       'Láttad a leheletemet? Kis felhő lett belőle. Mire nevet adtam neki, elment. De szép volt.',
       'Körém gyűltek a pingvinek, mert azt hitték, kályha vagyok. Nem javítottam ki őket. Egy kicsit az vagyok.',
       'Brr. A farkam már a kandallónál van. A többi részem majd utánajön.',
-      ' Miben segíthetek? Húzódj közelebb a tűzhöz!']
+      ' Miben segíthetek? Húzódj közelebb a tűzhöz!'],
+    9: ['Rend van a sivatagban! Minden homokszem a helyén. Megkérdeztem őket, egyik sem panaszkodott.',
+      'Kisétáltam az oázishoz inni, és az oázis megvárt. Délibábbal ezt ne próbáld!',
+      'Rá akartam ülni egy repülő szőnyegre. Végigmért, és azt mondta, ő mostantól futószőnyeg.',
+      'Láttam egy délibábot: rend volt benne. Odamentem, és még mindig rend volt. Kiderült, hogy csak te jártál ott.',
+      'Itt nem kell kirázni a szőnyeget. Mire visszatennéd, ugyanannyi homok lenne rajta. Bölcs egy hely.',
+      ' Miben segíthetek? Meleg van, lassan gondolkodom.'],
+    10: ['Minden gyöngy a helyén, a csikóhalak sorban állnak. Ma átúszott a termen egy egész halraj, és egyik sem ment neki semminek.',
+      'Egy csikóhal elhívott lovagolni. Hosszan méregettük egymást, aztán megegyeztünk, hogy inkább sétálunk.',
+      'Bemutatkozott nekem egy polip. Nyolcszor fogtunk kezet, a végére egészen összebarátkoztunk.',
+      'Idelent mindenki buborékokban beszél. Én is szoktam, álmomban. Azt mondják, folyékonyan.',
+      'Bebújtam ebbe a kagylóba, és rögtön rám akarta hajtani a fedelét. Ilyen figyelmes ágyam még nem volt.',
+      ' Miben segíthetek? Ha buborékolok, az igent jelent.'],
+    11: ['Minden vonat percre pontos! Reggel az egyik még rám is füttyentett. Hiába, jól áll nekem a felhő.',
+      'A kilátónál sárkányt eregettek. Papírból. Egy órán át integettem neki, de nem köszönt vissza. Ezek a mai fiatalok!',
+      'Tanácsot kértem egy szélkakastól. Mindenben egyetértett velem. Aztán fordult a szél.',
+      'A felhők sorban állnak, hogy rájuk feküdjek. Sosem volt még ilyen népszerű a hasam.',
+      'Feküdtél már felhőn? Olyan, mintha a semmi megölelne. A semmihez értek, és ez az igazi.',
+      ' Miben segíthetek? Csak szelíden, Pihe könnyen elered.'],
+    12: ['Olyan rend van a kastélyban, hogy a szellemek a szomszédba járnak át félni.',
+      'Éjfélkor mindenki kísérteni indult, és engem is hívtak. Utánanéztem: fekve is lehet.',
+      'Az éjjel átment rajtam egy szellem. Bocsánatot kért, és megjegyezte, hogy belülről is nagyon kényelmes vagyok.',
+      'Az itteni macskáknak kilenc életük van, és mind a kilencet átalusszák. Ezt nevezem időbeosztásnak!',
+      'Függönyös ágy! Ha összehúzom, senki sem látja, hogy alszom. Legfeljebb hallja. A szomszéd faluban is.',
+      ' Miben segíthetek? Csak halkan, Lepedő úr már így is a csilláron van.'],
+    13: ['Minden cukorka a helyén, és csak hármat ettem meg. Három kicsit. Meg egy nagyot. Meg a nagynak a dobozát.',
+      'Karamella masnit akart kötni a derekamra, de elfogyott a szalag. Ilyen szépen még senki sem mondta, hogy jól nézek ki.',
+      'Leültem egy gumicukorra. Mire felálltam, már ketten álltunk fel.',
+      'Karamella mindenkinek osztott fogkefét. Az enyémnek nyele van, és eddig a folyosót söpörték vele.',
+      'Pillecukron fekszem. Nem tudom, én süllyedek-e, vagy ő nő. Egyikünk sem firtatja.',
+      ' Miben segíthetek? Teli szájjal is figyelek.'],
+    14: ['Hajnalig ünnepeltünk, és végig ébren voltam! Most lefekszem egy kicsit. Ezúttal mindenki tudja, miért.',
+      'Készül itt valami. Ha megfordulok, mindenki fütyörészni kezd, és Rugó dobozából kilóg egy fél lufi.',
+      'Tisztelegtek nekem az ólomkatonák. Visszatisztelegtem, erre ők is. Dél óta csináljuk, és senki sem meri abbahagyni.',
+      'Beszálltam egy kisautóba. Mármint a nagylábujjam. A többi részem gyalog jött.',
+      'Egy ajándékdobozban ébredtem. Ezek szerint valaki nagyon szerencsés lesz velem.',
+      ' Miben segíthetek? Suttogj, mert ha Rugó meghallja, akkor mindenki.']
   };
   const hallSay = c => HUB[c.part][c.tidy ? 0 : c.herePct >= 75 ? 1 : c.herePct >= 50 ? 2 : c.herePct >= 25 ? 3 : 4];
   const BHUB = {
@@ -286,12 +422,19 @@
     5: 'Végre egy rendes hely! Sötét, nyirkos, és mindenütt van plafon. Anyám büszke lenne rám. A kristályokat ne nézegesd sokáig, elvonják a figyelmet az áruról. Mivel szolgálhatok?',
     6: 'Csss! Itt suttogva kell árulni. Kölcsönözni nem lehet nálam, de a késedelmi díj gondolata őszintén megihletett. Mivel szolgálhatok, kedves olvasó? Akarom mondani, vevő?',
     7: 'Az előbb fél órán át alkudtam egy bokorral. Kemény ellenfél: egyetlen szót sem szólt, és a végén ő nyert. Te legalább beszélsz. Mivel szolgálhatok?',
-    8: 'Fagyos üdvözletem! Bepárásodott a szemüvegem, így mindenki törzsvevőnek látszik. Sálat nem árulok, azt itt ingyen adják. Üzletileg felháborító. Egyébként gyönyörű. Mivel szolgálhatok?'
+    8: 'Fagyos üdvözletem! Bepárásodott a szemüvegem, így mindenki törzsvevőnek látszik. Sálat nem árulok, azt itt ingyen adják. Üzletileg felháborító. Egyébként gyönyörű. Mivel szolgálhatok?',
+    9: 'Egy felborult vödörben árulok! Más azt mondaná, lecsúsztam, de én fejjel lefelé lógok, tehát felkapaszkodtam. Homokot ne kérj, azt itt minden vevő hozza magával, a cipőjében. Mivel szolgálhatok?',
+    10: 'Blubb! Elnézést, rám ragadt. Idelent minden portékám vízálló, csak a számlakönyvem ázott el. Úgyhogy ma mindenki tiszta lappal indul, még te is. Mivel szolgálhatok?',
+    11: 'Egy trambulin mellé költöztem. A vevő jön, megy, jön, megy, és egyszer sem nyúl a zsebébe. Rólam meg azt hiszik, hogy éppen lefelé tartok. Mivel szolgálhatok, mielőtt felpattansz?',
+    12: 'Végre egy kastély, ahol a denevér nem vendég, hanem rokon! Kilenc unokatestvérem lóg a padláson, és mind kedvezményt kér. Én meg mindnek azt mondom: „Huhú.” Mivel szolgálhatok?',
+    13: 'Itt mindenki édességet osztogat, én pedig pikkelyt kérek a hasznos holmiért. Nehéz ügy! Viszont végre megmaradt valami a mellényzsebemben: beleragadt egy karamella. Mivel szolgálhatok?',
+    14: 'Boltot nyitottam egy boltban! …Miért nézel így? Én nem készülök semmire. Azt a harminc lufit a saját örömömre fújtam fel, és ne is kérdezz tovább, mert elszólom magam. Mivel szolgálhatok?',
+    party: 'Káposztát adtam Morgónak a születésnapjára. Egy egész fejet! Kérdezte, mivel tartozik érte. Azt mondtam: semmivel. Kereskedő szájából ez súlyos szó, azóta fekszem. Vagyis lógok. Mivel szolgálhatok?'
   };
-  const meet = (n, text, a) => ({
+  const meet = (n, text, a, pay = n > 8 ? 120 : 100) => ({
     who: 'morgo', text, opts: [
-      { t: a, to: null, do: once('ismer' + n, 100) },
-      { t: 'Kérdeznék még valamit.', to: 'hub', do: once('ismer' + n, 100) }
+      { t: a, to: null, do: once('ismer' + n, pay) },
+      { t: 'Kérdeznék még valamit.', to: 'hub', do: once('ismer' + n, pay) }
     ]
   });
 
@@ -378,7 +521,7 @@
         { t: 'Most megyek. Szép álmokat!', to: null },
         { t: 'Mi van az ajtó mögött?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
         { t: 'Mit keres egy hőlégballon a kertben?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy },
-        { t: 'Merre visz tovább a ballon?', to: 'h_ut', if: c => c.part >= 3 && c.part < 8 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
+        { t: 'Merre visz tovább a ballon?', to: 'h_ut', if: c => c.part >= 3 && c.part < 14 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
       ]
     },
 
@@ -424,7 +567,25 @@
         { t: 'Mit suttogott neked az a bokor?', to: 'aj_tunder', if: offer('tunder') },
         { t: 'Kinek vacog a csőre?', to: 'aj_teendo8', if: offer('teendo8') },
         { t: 'Ki hiányzik a pingvinek közül?', to: 'aj_pingvin', if: offer('pingvin') },
-        { t: 'Miért üres a fa teteje?', to: 'aj_csucs', if: offer('csucs') }
+        { t: 'Miért üres a fa teteje?', to: 'aj_csucs', if: offer('csucs') },
+        { t: 'Ki dőlt neki a tornyoknak?', to: 'aj_teendo9', if: offer('teendo9') },
+        { t: 'Mit keres egy csengő a listán?', to: 'aj_nyakorv', if: offer('nyakorv') },
+        { t: 'Miért van bekeretezve az „öt perc”?', to: 'aj_homokora', if: offer('homokora') },
+        { t: 'Miért ásítoznak a kagylók?', to: 'aj_teendo10', if: offer('teendo10') },
+        { t: 'Minek egy bálnának fésű?', to: 'aj_fesu', if: offer('fesu') },
+        { t: 'Miért rajzoltál holdat a listára?', to: 'aj_holdgyongy', if: offer('holdgyongy') },
+        { t: 'Min duzzognak azok a kis felhők?', to: 'aj_teendo11', if: offer('teendo11') },
+        { t: 'Ki készül itt nagy útra?', to: 'aj_borond', if: offer('borond') },
+        { t: 'Melyik vonat késik háromszáz éve?', to: 'aj_vonatjegy', if: offer('vonatjegy') },
+        { t: 'Kinek a szennyese hever szerteszét?', to: 'aj_teendo12', if: offer('teendo12') },
+        { t: 'Ki írta a listádra, hogy „hu”?', to: 'aj_kisszellem', if: offer('kisszellem') },
+        { t: 'Kit ábrázol ez az elmosódott folt?', to: 'aj_portre', if: offer('portre') },
+        { t: 'Mitől ragad itt minden?', to: 'aj_teendo13', if: offer('teendo13') },
+        { t: 'Mi ez a habos folt a listán?', to: 'aj_habvero', if: offer('habvero') },
+        { t: 'Kinek szól az a szív a listán?', to: 'aj_mezessziv', if: offer('mezessziv') },
+        { t: 'Miért dőltek el az egerek?', to: 'aj_teendo14', if: offer('teendo14') },
+        { t: 'Ki kiabálta tele a listádat?', to: 'aj_kisocs', if: offer('kisocs') },
+        { t: 'Miért van lyuk a listád közepén?', to: 'aj_kirakos', if: offer('kirakos') }
       ]
     },
     beadas: {
@@ -462,7 +623,25 @@
         { t: 'Megvan a tündérpalota.', to: 'kesz_tunder', if: ready('tunder'), do: handIn('tunder') },
         { t: 'Tizenkét pingvinen már van sál.', to: 'kesz_teendo8', if: ready('teendo8'), do: handIn('teendo8') },
         { t: 'A legkisebb pingvin a többi közt áll.', to: 'kesz_pingvin', if: ready('pingvin'), do: handIn('pingvin') },
-        { t: 'Megvan a csillag a fa tetejére.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') }
+        { t: 'Megvan a csillag a fa tetejére.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') },
+        { t: 'Tizenkét torony megint áll.', to: 'kesz_teendo9', if: ready('teendo9'), do: handIn('teendo9') },
+        { t: 'Berta nyakörve a polcon csilingel.', to: 'kesz_nyakorv', if: ready('nyakorv'), do: handIn('nyakorv') },
+        { t: 'Megvan az első homokóra.', to: 'kesz_homokora', if: ready('homokora'), do: handIn('homokora') },
+        { t: 'Tizenkét kagyló gyöngyöt nevel.', to: 'kesz_teendo10', if: ready('teendo10'), do: handIn('teendo10') },
+        { t: 'Kornél fésűje a helyén van.', to: 'kesz_fesu', if: ready('fesu'), do: handIn('fesu') },
+        { t: 'A holdgyöngy a polcon világít.', to: 'kesz_holdgyongy', if: ready('holdgyongy'), do: handIn('holdgyongy') },
+        { t: 'Tizenkét felhőcske kiderült.', to: 'kesz_teendo11', if: ready('teendo11'), do: handIn('teendo11') },
+        { t: 'Pihe bőröndje a polcon várakozik.', to: 'kesz_borond', if: ready('borond'), do: handIn('borond') },
+        { t: 'Megvan az arany vonatjegy.', to: 'kesz_vonatjegy', if: ready('vonatjegy'), do: handIn('vonatjegy') },
+        { t: 'Tizenkét szellemke simán lebeg.', to: 'kesz_teendo12', if: ready('teendo12'), do: handIn('teendo12') },
+        { t: 'A legkisebb szellem a polcon lebeg.', to: 'kesz_kisszellem', if: ready('kisszellem'), do: handIn('kisszellem') },
+        { t: 'Megvan a családi portré.', to: 'kesz_portre', if: ready('portre'), do: handIn('portre') },
+        { t: 'Tizenkét cukorka masnit kapott.', to: 'kesz_teendo13', if: ready('teendo13'), do: handIn('teendo13') },
+        { t: 'Karamella habverője a polcon pihen.', to: 'kesz_habvero', if: ready('habvero'), do: handIn('habvero') },
+        { t: 'Megvan a mézeskalács szív. Egészben.', to: 'kesz_mezessziv', if: ready('mezessziv'), do: handIn('mezessziv') },
+        { t: 'Tizenkét játékegér újra szaladgál.', to: 'kesz_teendo14', if: ready('teendo14'), do: handIn('teendo14') },
+        { t: 'Rugó kisöccse a bábok között ül.', to: 'kesz_kisocs', if: ready('kisocs'), do: handIn('kisocs') },
+        { t: 'Megvan az elveszett kirakós.', to: 'kesz_kirakos', if: ready('kirakos'), do: handIn('kirakos') }
       ]
     },
     elfogadva: {
@@ -882,7 +1061,7 @@
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (BHUB[c.part] ? BHUB[c.part] : c.part === 3 ? 'Felköltöztem! A magasság nem zavar, úgyis fejjel lefelé lógok: nekem ez a pince. Csillagos áraim vannak, de mind a zsebedbe illik. Mit adhatok?'
+      text: c => (BHUB[c.part] ? (c.part === 14 && c.tidy ? BHUB.party : BHUB[c.part]) : c.part === 3 ? 'Felköltöztem! A magasság nem zavar, úgyis fejjel lefelé lógok: nekem ez a pince. Csillagos áraim vannak, de mind a zsebedbe illik. Mit adhatok?'
         : c.part === 2 ? 'Áthoztam a boltot! A gerendát is, különben mire lógnék fel. Itt drágább a napfény, de az árakba belevettem. Mivel szolgálhatok?'
         : c.won ? 'Ébren van! Láttad? Átsétált a termen, és vett tőlem egy fej káposztát. Egy aranyért. Nem volt szívem alkudni vele.'
         : c.pct >= 50 ? 'Mióta rendet raksz, idelátszik a bejárat! Eddig azt hittem, pincében árulok. Mivel szolgálhatok, kedves vevő?'
@@ -1190,7 +1369,13 @@
         : c.part === 4 ? 'A második kulcs csupa föld. Göröngy bányájába visz, a mélybe, hőlégballonnal. Ne kérdezd, hogyan! A ballon sem tudja, de lelkes.'
         : c.part === 5 ? 'A harmadik kulcs akkora, mint a bal lábam. Az Óriások Könyvtárát nyitja. Hozz tollseprűt! Ott a porszemet is ketten viszik.'
         : c.part === 6 ? 'A negyedik kulcs reggelre kihajtott, két levele van. Megyünk a Gombaerdőbe! Úgy hallom, a gombák odakint nagyon kényelmesek. Ennek szakértőként utánajárok.'
-        : 'Az utolsó kulcs jégből van, úgyhogy most kivételesen sietünk. A Jégpalotába megyünk! Dénes üzeni, hogy befűtött, és hogy vigyázzunk a lépcsővel. Azt is ő építette.'),
+        : c.part === 7 ? 'Az ötödik kulcs jégből van, úgyhogy most kivételesen sietünk. A Jégpalotába megyünk! Dénes üzeni, hogy befűtött, és hogy vigyázzunk a lépcsővel. Azt is ő építette.'
+        : c.part === 8 ? 'Hat képeslap, hat kis kulcs, és mind azt kérdezi, ráér-e a kincstáros. Azt feleltem, hogy persze. Az első Bertáé, a tevéé. Ennyi áll rajta: „Homok. Mindenütt.” Ez segélykiáltás. Irány a Homokvár! Hozz naptejet, rám is!'
+        : c.part === 9 ? 'A második képeslap még csöpög. Kornél írta, a bálna. Egyetlen szó: „Kérlek.” A dátum szerint egy hétig írta. A Víz alatti palotába megyünk, hőlégballonnal. A ballon a bánya óta nem kérdez semmit.'
+        : c.part === 10 ? 'A harmadik képeslapon elmosódott az írás, mert a feladója sírt rajta. Annyit ki lehet venni, hogy „késik” meg „jaj”. Megyünk a Felhővasútra! Nekem félárú jegy jár, mert az út felét átalszom.'
+        : c.part === 11 ? 'A negyedik képeslapon gyönyörű a kézírás, csak végig remeg. „Tisztelettel jelentem, hogy szellemek vannak a kastélyban. Magam is az vagyok.” A Kísértetkastélyba megyünk. Én nem félek. De foghatod a mancsomat.'
+        : c.part === 12 ? 'Az ötödik képeslapnak hiányzik a sarka, mert Karamella megkóstolta, mielőtt feladta. Aztán megjött, és én is megkóstoltam. Mézes. A Cukorkagyárba megyünk, kincstáros! Ma nem kell vacsorát csomagolnod.'
+        : 'Az utolsó képeslapból kiugrott egy rugó, egyenesen az orromra. Csupa nagybetűvel ez áll rajta: „SEMMI KÜLÖNÖS, CSAK GYERTEK!” Az Óriás játékboltba megyünk. Te értesz ebből valamit, kincstáros? Mert én semmit.'),
       opts: [
         { t: 'Indulhatunk!', to: null },
         { t: 'Te is a ballonnal jössz?', to: 'h_ut2' }
@@ -1198,7 +1383,8 @@
     },
     h_ut2: {
       who: 'morgo',
-      text: 'Én előremegyek, és nekikezdek. Tudom, mit gondolsz. De most másképp lesz: viszek ébresztőórát. Kettőt! Hogy legyen mit lenyomnom.',
+      text: c => (c.part < 8 ? 'Én előremegyek, és nekikezdek. Tudom, mit gondolsz. De most másképp lesz: viszek ébresztőórát. Kettőt! Hogy legyen mit lenyomnom.'
+        : 'Én előremegyek, és nekikezdek. Ébresztőórát többet nem viszek, a kettő legutóbb egymást is elaltatta. Inkább kiteszek magamra egy táblát: „Nyitva. Kérem, kopogjon hangosan!”'),
       opts: [
         { t: 'Ott találkozunk. Majd felébresztelek.', to: null, mood: 1 },
         { t: 'Beszéljünk másról.', to: 'hub' }
@@ -1456,8 +1642,16 @@
       who: 'morgo',
       text: 'A csillagok az ablakból hallgatták. Géza is. …Volt a kosár alján egy huszonötödik sál. A te neved van belekötve, és háromszáz pikkely belecsavarva. Dőlj le, kincstáros! Eddig te dolgoztál, amíg én aludtam. Ma én maradok ébren.',
       opts: [
-        { t: 'Jó. De csak öt percre.', to: null, do: once('unnep8', 300, 2) },
+        { t: 'Jó. De csak öt percre.', to: 'jeg_vege6', do: once('unnep8', 300, 2) },
         { t: 'Jó éjt, Morgó.', to: null, do: once('unnep8', 300, 2) }
+      ]
+    },
+    jeg_vege6: {
+      who: 'morgo',
+      text: 'Jó reggelt! Ez az öt perc hajnalig tartott, büszke vagyok rád. Közben megjött a posta. A barátaim az egész világnak elhíresztelték, milyen kincstárosom van. Hat képeslap, mindegyiken egy kérés, és mindegyikhez egy kis kulcs.',
+      opts: [
+        { t: 'Melyikkel kezdjük?', to: 'h_ut', mood: 1 },
+        { t: 'Előbb megiszom a kakaómat.', to: null }
       ]
     },
     aj_teendo8: offerNode('teendo8',
@@ -1479,6 +1673,351 @@
     kesz_csucs: thanksNode(
       'Ez az! Minden télen kifényesítették, és visszatették a dobozába. Háromszázszor. És egyikük sem mondta, hogy ugyan, hagyjuk már. …Nem sírok, csak olvadok. Dénestől kaptam el. Tessék, a jutalmad.',
       'Idén nem kerül vissza a dobozba.')
+  });
+
+  // ===== six postcards: the friends have told the world, and six more of them send a plea and a little key.
+  // Clues for the end: Berta’s box, Kornél’s “Bol-dog”, Pihe’s special train, the table cloth for fourteen, the cake nobody tasted =====
+  Object.assign(nodes, {
+    // ===== 9: the sand castle. Berta, an old camel, always knows the way and never says it =====
+    homok_elso: {
+      who: 'morgo',
+      text: 'Víz! …Ja, te vagy az, kincstáros. Az is jó. Isten hozott a Homokvárban! Bertáé, a tevéé. Ő mindig tudja, merre kell menni, csak sosem mondja meg. Rád néz, és hosszan rágódik rajta.',
+      opts: [
+        { t: 'Micsoda vár! Tényleg mind homokból van?', to: 'homok_elso2', mood: 1 },
+        { t: 'És te hogy találtál ide?', to: 'homok_elso3' }
+      ]
+    },
+    homok_elso2: meet(9,
+      'Az utolsó toronyig. Egy óriásgyerek építette, aztán hazahívták vacsorázni. Berta azóta őrzi neki, és minden este kinéz az útra. Sosem mondta, kit vár, de a vödörhöz senki sem nyúlhat. Tessék, egy kis előleg.',
+      'Úgy rakok rendet, mintha holnap jönne.'),
+    homok_elso3: meet(9,
+      'Bertát követtem. Három napig mentünk körbe-körbe a kapu előtt. Ő végig tudta, hogy megérkeztünk, csak azt hitte, sétálni szeretek. Én! Tessék, egy kis előleg. Itt maradok a szőnyegeken, amíg a lábam megbocsát.',
+      'Szólj, ha kibékültetek.'),
+    homok_vege: {
+      who: 'morgo',
+      text: 'Berta végigment a váron, megállt előttem, és balra nézett. Nem szólt, csak nézett, és rágott. Végül elindultam balra, mert úgy éreztem, másképp sosem lesz vége. Képzeld, mi volt ott!',
+      opts: [
+        { t: 'Mi volt ott?', to: 'homok_vege2', mood: 1 },
+        { t: 'Homok. Homokra tippelek.', to: 'homok_vege2' }
+      ]
+    },
+    homok_vege2: {
+      who: 'morgo',
+      text: 'Két puha gödör a napernyő árnyékában. Az egyik sárkányméretű, a másik éppen akkora, mint te. Berta végig ide akart hozni minket. Küld egy dobozt is, de csak „odaát” szabad kinyitni. Hogy hol, azt nem mondta. És háromszázötven pikkely.',
+      opts: [
+        { t: 'Nem kérdezem. Úgysem mondaná meg.', to: null, do: once('unnep9', 350, 2) },
+        { t: 'És merre tovább?', to: 'hub', do: once('unnep9', 350, 2) }
+      ]
+    },
+    aj_teendo9: offerNode('teendo9',
+      'Huszonnégy kis torony leomlott. Az egyiknek nekidőltem, a többi követte a példámat. Berta tudja, hogy én voltam, de nem mondja, csak néz. Az oázisnál van vizes homok. Ha tizenkettő áll, talán már másfelé is néz.',
+      'Hozom a kisvödröt.', 'Huszonnégy torony, egyetlen szundítás.', 'Tizenkettő már újra áll!'),
+    kesz_teendo9: thanksNode(
+      'Állnak, és mindegyiken zászló lobog! Az egyikbe beköltözött egy gyík, és máris kifogásolja a kilátást. Berta biccentett egyet. Nála ez felér egy ünnepi beszéddel. Itt a jutalmad!',
+      'Visszabiccentek neki.'),
+    aj_nyakorv: offerNode('nyakorv',
+      'Berta sosem mondja, merre megy, ezért csengőt kötöttek a nyakörvére, és a karaván azt követte. Aztán a nyakörv elveszett. A karaván azóta körben jár, és udvariasan követi saját magát. Megkeresnéd?',
+      'Megyek a csengőszó után.', 'Senki sem kérdezte meg, merre?', 'Már ott van a tevék között!'),
+    kesz_nyakorv: thanksNode(
+      'A polcról is elcsilingel az egész váron át! A karaván megállt, megfordult, és megérkezett. Kiderült, hogy háromszáz éve a sarkon túl sétálnak. Berta tudta. Persze hogy tudta. Tessék, a jutalmad.',
+      'Legközelebb szóljunk nekik.'),
+    aj_homokora: offerNode('homokora',
+      'Itt mérték ki a világ első öt percét, homokórával. Aztán az óra elveszett, és azóta mindenki csak érzésre mondja, hogy öt perc. Én is. Lehet, hogy egy kicsit rosszul érzem. Jó volna egyszer utánanézni.',
+      'Megkeresem, és lemérjük.', 'Egy kicsit? Úgy háromszáz évvel.', 'A homokóra már a polcon van.'),
+    kesz_homokora: thanksNode(
+      'Megfordítottam, és végignéztem. Kincstáros… ez az öt perc? Hiszen ez semmi! Mire jól elhelyezkedik benne az ember, le is pereg. …Milyen sokan vártak rám ennél tovább. Tessék, a jutalmad. Látod, máris adom.',
+      'Most már ráérünk, Morgó.'),
+
+    // ===== 10: the palace under the sea. Kornél, a whale, speaks so slowly that one word lasts a whole hall =====
+    viz_elso: {
+      who: 'morgo',
+      text: 'Blubb. Vagyis isten hozott a Víz alatti palotában, kincstáros! Kornélé, a bálnáé. Akkora, mint egy hegy, és úgy beszél, ahogy a hó esik: halkan, lassan, és mire észreveszed, már egy ideje tart.',
+      opts: [
+        { t: 'Gyönyörű! Itt úszva kell takarítani?', to: 'viz_elso2', mood: 1 },
+        { t: 'És most éppen mit mond?', to: 'viz_elso3' }
+      ]
+    },
+    viz_elso2: meet(10,
+      'Nem kell, a búrák alatt száraz a padló, és levegő is van. Kornél fújja be minden reggel, egyetlen sóhajjal. Ha valamelyik ablak rád kacsint, az nem ablak, hanem ő. Tessék, egy kis előleg.',
+      'Visszakacsintok, és nekilátok.'),
+    viz_elso3: meet(10,
+      'Ma reggel kezdett bele egy szóba. Egyelőre ott tart, hogy „Booo”. Lehet belőle borsó, bodza vagy bocsánat, én bármelyiknek örülnék. Nem sürgetem, engem sem szoktak. Tessék, egy kis előleg.',
+      'Mire kimondja, rend lesz.'),
+    viz_vege: {
+      who: 'morgo',
+      text: 'Csss, hallgasd! Amióta megérkeztünk, Kornél egyetlen szót mond, és az előbb ért a végére: „Bol-dog.” Hallottad, kincstáros? Rendet raktál, és ő boldog. Rövid beszéd volt, mégis mindenki sírt. Itt lent persze nehéz megállapítani.',
+      opts: [
+        { t: 'Én is az vagyok, Kornél!', to: 'viz_vege2', mood: 1 },
+        { t: 'Biztos, hogy ez volt a vége?', to: 'viz_vege2' }
+      ]
+    },
+    viz_vege2: {
+      who: 'morgo',
+      text: 'Most mély levegőt vesz. Lehet, hogy lesz folytatása, valamikor a hónap végén. Addig is küld neked egy buborékot. A nevetése van benne: halk, de nagyon sokáig tart. És itt van háromszázötven pikkely. Rázd ki belőle a vizet!',
+      opts: [
+        { t: 'Ünnepnapra teszem el a buborékot.', to: null, do: once('unnep10', 350, 2) },
+        { t: 'És merre tovább?', to: 'hub', do: once('unnep10', 350, 2) }
+      ]
+    },
+    aj_teendo10: offerNode('teendo10',
+      'Huszonnégy kagyló unatkozik a palotában. Becsukták a szájukat, mert nem volt miről beszélniük. Egyetlen homokszem kell nekik, abból gyöngyöt csinálnak. Én is így gyűjtöttem kincset: ráfeküdtem valamire, és vártam.',
+      'Viszem a homokszemeket.', 'Akkor te egy nagyon nagy kagyló vagy.', 'Tizenkettő már gyöngyöt nevel!'),
+    kesz_teendo10: thanksNode(
+      'Kinyíltak, és mindegyik a gyöngyét mutogatja! Az egyik megkért, hogy tartsam egy percig, amíg nyújtózkodik. Visszaadtam neki. Kincstáros, sárkány vagyok, és visszaadtam! Itt a jutalmad.',
+      'Büszke vagyok rád, Morgó.'),
+    aj_fesu: offerNode('fesu',
+      'Kornélnak van egy fésűje. Haja nincs. Egyszer megkérdeztem, minek neki, és két hétig magyarázta, nagyon türelmesen: a hullámokat fésüli vele. Amióta elveszett, kócos a tenger. Megkeresnéd?',
+      'Megkeresem, és megfésüljük a tengert.', 'Két hétig? És végig ébren voltál?', 'Már ott van a fésűk között!'),
+    kesz_fesu: thanksNode(
+      'Nézd azt a vizet! Szépen elválasztva, középen. Kornél aztán az én tüskéimet is átfésülte, úgyhogy ma minden hal utánam fordul. Fogd a jutalmad, és mondd, hogy jól áll!',
+      'Nagyon jól áll, Morgó.'),
+    aj_holdgyongy: offerNode('holdgyongy',
+      'Van itt egy gyöngy, amelyik esténként úgy világít, mint a hold. Kornél csak mellette tud elaludni, és háromszáz éve nem találja. Tudom én, milyen az, ha hiányzik valami, amivel betakaróznál. Megkeresnéd neki?',
+      'Megkeresem, hogy végre alhasson.', 'Te lámpa nélkül is boldogulsz.', 'Már ott világít a polcon.'),
+    kesz_holdgyongy: thanksNode(
+      'Tudod, miből lett? Egy homokszemből, amelyik útban volt. De a kagyló nem lökte ki, hanem betakargatta, minden este egy kicsit. …Én is elég sokáig feküdtem útban, kincstáros. És te sem löktél ki. Tessék, a jutalmad.',
+      'Nézd csak, te is fénylesz.'),
+
+    // ===== 11: the cloud railway. Pihe, the stationmaster, a small nervous cloud, rains when a train is late =====
+    felho_elso: {
+      who: 'morgo',
+      text: c => 'Vigyázz, a padló is felhő! Isten hozott a Felhővasúton, kincstáros! Az állomásfőnök neve Pihe. ' +
+        (c.finished('takaro') ? 'Nem a moly, hanem egy kicsi felhő. ' : 'Kicsi, kerek felhő. ') + 'Nagyon rendes, és nagyon ideges: ha késik egy vonat, elered. Ma már háromszor törölköztem.',
+      opts: [
+        { t: 'De szép! Integetnek a vonatról.', to: 'felho_elso2', mood: 1 },
+        { t: 'És sokszor késik a vonat?', to: 'felho_elso3' }
+      ]
+    },
+    felho_elso2: meet(11,
+      'Integess vissza! Pihe minden induló vonatot megtapsol, és minden érkezőt megölel. Nedves dolog, de jólesik. Azt mondja, egy állomásfőnök igazából arra való, hogy valaki ott álljon a peronon. Tessék, egy kis előleg.',
+      'Integetek, aztán nekilátok.'),
+    felho_elso3: meet(11,
+      'Két percet, néha hármat. Pihének az már felhőszakadás. Ezért jár itt mindenki esernyővel, pedig a rendes eső jóval lejjebb lakik. Tessék, egy kis előleg. Tedd zsebre gyorsan, mert fél perc múlva jön a következő!',
+      'Sietek, nehogy miattam essen.'),
+    felho_vege: {
+      who: 'morgo',
+      text: 'Ma minden vonat percre pontosan érkezett. Mind! Pihe megnézte az óráját, aztán a menetrendet, aztán megint az óráját. És zokogni kezdett.',
+      opts: [
+        { t: 'De hát miért? Semmi sem késett!', to: 'felho_vege2', mood: 1 },
+        { t: 'Hozom az esernyőt.', to: 'felho_vege2' }
+      ]
+    },
+    felho_vege2: {
+      who: 'morgo',
+      text: 'Örömében! Az is eső, csak szivárvány a vége. Aztán kiírt egy különvonatot, úti cél: „Titok.” Kérdeztem, hová megy, és egészen rózsaszín lett. Neked a sípját adta: ha belefújsz, valaki biztosan megvár. És háromszázötven pikkely.',
+      opts: [
+        { t: 'Akkor sosem késem le semmit.', to: null, do: once('unnep11', 350, 2) },
+        { t: 'És mi merre megyünk?', to: 'hub', do: once('unnep11', 350, 2) }
+      ]
+    },
+    aj_teendo11: offerNode('teendo11',
+      'Huszonnégy felhőcske duzzog, mert valaki egyszer azt mondta, hogy borús idő lesz. Magukra vették. A szivárvány lábánál van festék, attól jobb kedvük lesz. Ha tizenkettő kiderül, az már napsütésnek számít.',
+      'Viszek nekik egy kis színt.', 'Ki volt az a valaki, Morgó?', 'Tizenkettő már mosolyog!'),
+    kesz_teendo11: thanksNode(
+      'Kiderültek! Az egyik narancssárga lett, és közölte, hogy ő mostantól naplemente. Ráhagytam. Én is háromszáz évig mondogattam, hogy mindjárt felkelek. Itt a jutalmad!',
+      'Szerintem is szép naplemente.'),
+    aj_borond: offerNode('borond',
+      'Pihe háromszáz éve el szeretne utazni. Be is csomagolt, de mindig megvárja, hogy előbb mindenki más hazaérjen. Közben elveszett a bőröndje. Megkeresnéd? Legalább a csomagja legyen nyugodt.',
+      'Megkeresem neki.', 'Ennyi idő alatt gyalog is odaért volna.', 'Már a polcon van, becsatolva!'),
+    kesz_borond: thanksNode(
+      'Véletlenül kinyílt. Hatvan zsebkendő volt benne, meg egy fürdőruha. Egy felhő, aki a tengerhez vágyik! Meghívtam Tekla öblébe. Azt mondta, jön, amint befut az utolsó vonat. Addig vele várok, abban jó vagyok. Tessék, a jutalmad.',
+      'Jobb útitársat nem is kaphatott volna.'),
+    aj_vonatjegy: offerNode('vonatjegy',
+      'Áll egy vonat a mellékvágányon. Háromszáz éve nem indul el, mert hiányzik egy utasa, és Pihe nélküle nem engedi útnak. Hogy ki az, az arany jegyen áll, de az elkallódott. Szegény, biztosan nagyon szégyelli magát.',
+      'Kiderítjük, ki az.', 'Van egy tippem, ki lehet az.', 'Megvan a jegy. Olvasd el!'),
+    kesz_vonatjegy: thanksNode(
+      '„Egy sárkány, ablak mellé.” Én voltam az. …Odavittem a jegyet Pihének. Kilyukasztotta, sípolt, és a vonat elindult, háromszáz év késéssel. És Pihe nem sírt. De valakinek muszáj volt. Tessék, a jutalmad.',
+      'Jó utat, Morgó! Integetek.'),
+
+    // ===== 12: the haunted castle. Lepedő úr, a ghost butler with perfect manners, is afraid of everything =====
+    szellem_elso: {
+      who: 'morgo',
+      text: 'Isten hozott a Kísértetkastélyban, kincstáros! Csak halkan: Lepedő úr, a komornyik kifogástalan modorú szellem, és mindentől fél. Reggel belenézett a tükörbe, nem látott benne senkit, és elájult.',
+      opts: [
+        { t: 'Jó napot, Lepedő úr! Csak rendet rakok.', to: 'szellem_elso2', mood: 1 },
+        { t: 'Látom, neked már meg is ágyaztak.', to: 'szellem_elso3' }
+      ]
+    },
+    szellem_elso2: meet(12,
+      'Láttad? Meghajolt a függöny mögött. Aztán bocsánatot kért a függönytől. Azt üzeni, végtelenül örül neked, és ha lehet, ne tüsszents. Tessék, egy kis előleg. Ne csörgesd, kérlek!',
+      'Lábujjhegyen nekilátok.'),
+    szellem_elso3: meet(12,
+      'Lepedő úr maga rázta fel a párnámat. Megijedt a tollaktól, és felugrott a csillárra. Onnan kívánt jó éjszakát, hibátlan meghajlással. Ilyen kiszolgálásban még sosem volt részem. Tessék, egy kis előleg.',
+      'Lesegítem, aztán nekilátok.'),
+    szellem_vege: {
+      who: 'morgo',
+      text: 'Lepedő úr egyedül végigjárta a kastélyt. Gyertya nélkül! Aztán halálra váltan odajött hozzám, és jelentette, hogy baj van: reggel óta nem fél semmitől. Attól fél, hogy elromlott.',
+      opts: [
+        { t: 'Mondd meg neki, hogy ez a bátorság!', to: 'szellem_vege2', mood: 1 },
+        { t: 'Huhogjak neki egyet?', to: 'szellem_vege2' }
+      ]
+    },
+    szellem_vege2: {
+      who: 'morgo',
+      text: 'Megnyugodott, és vasalni kezdett egy óriási abroszt, tizennégy személyre. Kérdeztem, kit várunk. „Félek, hogy elárulom”, felelte, és átment a falon. Neked a csengőjét küldi: csengess, és majd ő fél helyetted. És háromszázötven pikkely.',
+      opts: [
+        { t: 'Ennél udvariasabb ajándék nincs is.', to: null, do: once('unnep12', 350, 2) },
+        { t: 'Tizennégyre? Na és mi merre megyünk?', to: 'hub', do: once('unnep12', 350, 2) }
+      ]
+    },
+    aj_teendo12: offerNode('teendo12',
+      'Az nem szennyes, kincstáros, hanem huszonnégy kis szellem. Összegyűrődtek álmukban. Gyűrötten nem lehet lebegni, csak bánatosan heverni. Az üstnél felmelegítheted a vasalót. Tizenkettő már kitesz egy szép kis huzatot.',
+      'Kisimítom a gondjaikat.', 'Te is elég gyűrött vagy reggelente.', 'Tizenkettő már simán lebeg!'),
+    kesz_teendo12: thanksNode(
+      'Lebegnek, frissen, élre vasalva! Az egyik még meleg volt, azt magamra terítettem. Kuncogott. Lepedő úr meghatódva nézte őket, és a gőztől is csak kétszer ijedt meg. Itt a jutalmad!',
+      'A meleg szellem a legjobb takaró.'),
+    aj_kisszellem: offerNode('kisszellem',
+      'A legkisebb szellem írta oda. Huhogni tanul, de egyelőre csak kérdezve megy neki: „Hu?” Ha erre valaki azt feleli, hogy „Tessék?”, zavarba jön, és elbújik. Most is elbújt valahol. Megkeresnéd?',
+      'Megkeresem, és meg is ijedek.', 'Hu? Akarom mondani: hol?', 'Már ott lebeg a polcon!'),
+    kesz_kisszellem: thanksNode(
+      'Megkértük, hogy mutassa meg, mit tud. Körülnézett, meglátta a nagy rendet, és kiszaladt a száján: „Hú!” Tökéletes volt! Lepedő úr felugrott a kandallóra, és onnan tapsolt. Tessék, a jutalmad.',
+      'Én is megijedtem. Becsszó.'),
+    aj_portre: offerNode('portre',
+      'Lepedő úrnak egyetlen családi képe van, mert a festő feladta: a család átlátszó, ő maga meg végig remegett. Most a kép is elkallódott. Neked nem merte elmondani. Engem kért meg, hogy kérjelek meg. Nagyon szépen kérlek.',
+      'Nagyon szívesen megkeresem.', 'Átlátszó család? Hát, átlátok rajtuk.', 'Már ott áll a portrék között.'),
+    kesz_portre: thanksNode(
+      'Itt vannak mind, kicsit elmosódva. De ki az a nagy, piros valaki ott hátul, a kanapén? …Hiszen az én vagyok. Alszom. A hátoldalán ott vannak a nevek, az enyém mellett ez áll: „Családtag. Kérjük, ne ébresszék fel.” Tessék, a jutalmad.',
+      'Ez a legjobb képed, Morgó.'),
+
+    // ===== 13: the sweets factory. Karamella, a round bear, tastes everything before she gives it away =====
+    cukor_elso: {
+      who: 'morgo',
+      text: 'Hmm? Bocsánat, tele a szám. Isten hozott a Cukorkagyárban, kincstáros! Karamelláé, a medvéé. Olyan kerek, mint egy fánk, és mindent ő kóstol meg elsőnek. A kilincseket is. Az egyik eperízű.',
+      opts: [
+        { t: 'Mennyei illat van! Melyik kilincs az?', to: 'cukor_elso2', mood: 1 },
+        { t: 'Te egy pillecukron alszol?', to: 'cukor_elso3' }
+      ]
+    },
+    cukor_elso2: meet(13,
+      'Karamella azt mondja, keresd meg, az is a recept része! Szerinte a világot az tartja össze, hogy valaki megkóstolta, és rábólintott. Az előbb téged is megszagolt, és nagyot bólintott. Tessék, egy kis előleg. Nem ehető.',
+      'Kár. Akkor nekilátok.'),
+    cukor_elso3: meet(13,
+      'Ez már a második ágyam. Az első vattacukorból volt, és reggelre nyomtalanul eltűnt. Karamella nyomozott, és mégis talált egy nyomot. A nyelvemen, rózsaszínt. Tessék, egy kis előleg. Kicsit ragad.',
+      'Megmosom, aztán nekilátok.'),
+    cukor_vege: {
+      who: 'morgo',
+      text: 'Karamella egész éjjel sütött. Valami óriásit, nem fér ki az ajtón. És tudod, mi a legkülönösebb? Nem kóstolta meg! Ült előtte, remegett az orra, és egyetlen morzsát sem csent el belőle.',
+      opts: [
+        { t: 'Biztosan valami nagyon fontosra készül.', to: 'cukor_vege2', mood: 1 },
+        { t: 'Megkóstoljuk helyette?', to: 'cukor_vege2' }
+      ]
+    },
+    cukor_vege2: {
+      who: 'morgo',
+      text: 'Megkérdeztem, kinek süti. „Senkinek!”, mondta, és a számba nyomott egy fánkot. Mire lenyeltem, elfelejtettem a kérdést. Neked a kedvenc fakanalát küldi, mert szerinte ízlésesen raktál rendet. És háromszázötven pikkely. Porcukros.',
+      opts: [
+        { t: 'Megtisztelő. És finom.', to: null, do: once('unnep13', 350, 2) },
+        { t: 'És merre tovább?', to: 'hub', do: once('unnep13', 350, 2) }
+      ]
+    },
+    aj_teendo13: offerNode('teendo13',
+      'Huszonnégy cukorka didereg csomagolás nélkül. Tegnap nekidőltem az egyiknek, és ebédig együtt maradtunk. Kedves volt, de nagyon ragaszkodó. A nagy tekercsen van celofán. Ha tizenkettőt becsomagolsz, már elférek köztük.',
+      'Mindegyik kap masnit is.', 'Legalább nem unatkoztál egyedül.', 'Tizenkettőn már ott a masni!'),
+    kesz_teendo13: thanksNode(
+      'Hallod, hogy zizegnek? Ahányszor elmegyek mellettük, mind megigazítja a masniját. Én is kipróbáltam a celofánt. Karamella szerint ajándéknak is elmennék. Itt a jutalmad!',
+      'Csak ki ne bontson valaki!'),
+    aj_habvero: offerNode('habvero',
+      'Karamella habverője olyan gyors, hogy egyszer felhőt vert vele a tejszínből. A felhő kiszállt az ablakon, és állást kapott a vasútnál. Igen, Pihe volt az! Azóta is üzenget, hogy hiányzik neki az a hang. Megkeresnéd a habverőt?',
+      'Felverem érte az egész gyárat.', 'Vagyis Pihe tulajdonképpen ehető?', 'Már a habverők között pihen!'),
+    kesz_habvero: thanksNode(
+      'Karamella rögtön felvert egy tál habot, csak a hangja kedvéért. Kinyitottuk az ablakot, hogy odafent is hallják. Egy perc múlva eleredt az eső. Kincstáros, édes volt! Tessék, a jutalmad.',
+      'Pihe tehát meghallotta.'),
+    aj_mezessziv: offerNode('mezessziv',
+      'Karamella mindent megkóstol. Egyetlen mézeskalács szív van a világon, amelybe sosem harapott bele. Háromszáz éve sütötte valakinek, és nem árulja el, kinek. Csak azt mondja, hogy az illető még nem jött el érte. Megkeresnéd?',
+      'Megkeresem, és nem harapok bele.', 'Biztos, hogy nem te etted meg?', 'A szív a polcon van, egészben.'),
+    kesz_mezessziv: thanksNode(
+      'Egy morzsa sem hiányzik belőle. És nézd, mi áll rajta cukormázzal: „Annak, aki felébreszti Morgót.” Háromszáz éve készen vár, kincstáros. Rád. …Nem sírok, ez cukorszirup. Tessék, a jutalmad is.',
+      'Eszem ágában sincs megenni.'),
+
+    // ===== 14: the giant toy shop. Rugó, the jack-in-the-box, cannot whisper; everybody is hiding a birthday =====
+    jatek_elso: {
+      who: 'morgo',
+      text: 'Kibontottál! Vagyis isten hozott az Óriás játékboltban, kincstáros! Rugóé, aki egy dobozban lakik, és nem tud suttogni. Az előbb is felugrott, és azt kiabálta: „NINCS SEMMIFÉLE TITOK!” Pedig nem is kérdeztem.',
+      opts: [
+        { t: 'Mekkora itt minden! Vagy én mentem össze?', to: 'jatek_elso2', mood: 1 },
+        { t: 'Miért fekszel egy ajándékdobozban?', to: 'jatek_elso3' }
+      ]
+    },
+    jatek_elso2: meet(14,
+      'Rugó szerint aki játszik, az mindig pont akkora, amekkora lenni szeretne. Én egy kicsit nagyobb lettem. Bár az a fánk is lehetett. Tessék, egy kis előleg. Játékpénznek látszik, de igazi.',
+      'Akkor játsszunk rendrakósat!'),
+    jatek_elso3: meet(14,
+      'Pont az én méretem volt, és párna is van benne. Rugó azt mondta, maradjak csak itt, és ne nézzek a babaház mögé. Aztán nagyon hangosan fütyörészett. Furcsa szokásaik vannak errefelé. Tessék, egy kis előleg.',
+      'Nem kérdezek semmit. Nekilátok.'),
+    jatek_vege: {
+      who: 'morgo',
+      text: 'Gyere közelebb, kincstáros! Minden a helyén van, és mégis történik valami. Olyan csend lett, mint amikor tizenketten egyszerre nem vesznek levegőt. Rugó dobozából pedig kiszólt valaki: „NINCS ITT SENKI!”',
+      opts: [
+        { t: 'Nézzük meg együtt!', to: 'jatek_vege2', mood: 1 },
+        { t: 'Biztosan csak a szél.', to: 'jatek_vege2' }
+      ]
+    },
+    jatek_vege2: {
+      who: 'morgo',
+      text: '„MEGLEPETÉS!” Rugó ugrott fel elsőnek, jóval a „három” előtt. Aztán a babaház mögül mind: Tekla, Göröngy, Rozália, Dénes, Berta, Pihe, Karamella. Lepedő úr saját magától ijedt meg. Az ablakban Kornél kacsintott, és egy bokor tapsolt.',
+      opts: [
+        { t: 'Boldog születésnapot, Morgó!', to: 'jatek_vege3', mood: 1 },
+        { t: 'Na, sejted már, mi van ma?', to: 'jatek_vege3' }
+      ]
+    },
+    jatek_vege3: {
+      who: 'morgo',
+      text: 'A születésnapom. Háromszázszor aludtam át. És mindig eljött valaki, evett egy szeletet, halkan, és betakart. A hat képeslap is csak arra kellett, hogy ne legyek láb alatt, amíg készülődnek. Te tudtál erről, kincstáros?',
+      opts: [
+        { t: 'Egy szót sem. Becsszóra!', to: 'jatek_vege4' },
+        { t: 'Rugó elsuttogta. Mindenki hallotta.', to: 'jatek_vege4' }
+      ]
+    },
+    jatek_vege4: {
+      who: 'morgo',
+      text: 'Aztán Kornél befejezte a mondatát. Azt hittem, azt meséli, hogy boldog. Pedig csak az eleje volt: „Bol-dog szü-le-tés-na-pot, Mor-gó!” A tortán ezerháromszáz gyertya égett. Egyetlen szuszra elfújtam mindet. Meg a függönyt.',
+      opts: [
+        { t: 'A függöny nem számít. Mit kívántál?', to: 'jatek_vege5', mood: 1 },
+        { t: 'Ügyes vagy! Legközelebb kifelé.', to: 'jatek_vege5' }
+      ]
+    },
+    jatek_vege5: {
+      who: 'morgo',
+      text: 'Olyat akartam kívánni, ami hiányzik. Kerestem, kerestem, és nem találtam semmit. Aztán megkérdezték, mikor van a te születésnapod, és nem tudtam. Úgyhogy elfeleztem veled az enyémet. Ez a nap mostantól a tiéd is. Elég nagy kettőnknek.',
+      opts: [
+        { t: 'Ennél szebb ajándékot sosem kaptam.', to: 'jatek_vege6', mood: 1 },
+        { t: 'A tortát is felezzük?', to: 'jatek_vege6' }
+      ]
+    },
+    jatek_vege6: {
+      who: 'morgo',
+      text: 'Aztán kinyitottuk Berta dobozát. Egy térkép volt benne, még senkinek sem mutatta. Rajta van a világ minden útja, és mind a kincstárba vezet. Berta rám nézett, és azt mondta: „Haza.” Kimondta! Lepedő úr elájult, de nagyon udvariasan.',
+      opts: [
+        { t: 'Akkor most hazamegyünk?', to: 'jatek_vege7' },
+        { t: 'Kipukkasztom Kornél buborékját.', to: 'jatek_vege7' }
+      ]
+    },
+    jatek_vege7: {
+      who: 'morgo',
+      text: 'Haza ráérünk reggel is. Még tart a tánc, és Kornél nevetése sem ért véget. De ezt vedd el: ötszáz pikkely, masnival, és egy kulcs, a tizenkettedik. Nem nyaralóé, hanem a kincstáré. Holnap én viszem neked a kakaót. Ha felkelek.',
+      opts: [
+        { t: 'Ha nem, majd felébresztelek.', to: null, mood: 1, do: once('unnep14', 500, 3) },
+        { t: 'Táncoljunk, Morgó! Ülve is ér.', to: null, do: once('unnep14', 500, 3) }
+      ]
+    },
+    aj_teendo14: offerNode('teendo14',
+      'Huszonnégy játékegér lejárt, és oldalra dőlt. Én ezt nem tartom bajnak, de Rugó szerint nekik jólesik a szaladgálás. A kulcsos dobozban vannak a felhúzókulcsok. Engem ne húzz fel, ha kérhetem!',
+      'Csak az egereket húzom fel.', 'Rád mekkora kulcs kellene?', 'Tizenkettő már szaladgál!'),
+    kesz_teendo14: thanksNode(
+      'Szaladnak körbe-körbe, és látszik rajtuk, hogy sietnek valahová! Megkérdeztem az egyiket, hová. „Mindjárt mondom!”, felelte, és elrohant. Azóta tizenhatszor jött vissza bocsánatot kérni. Itt a jutalmad!',
+      'Elfáradtál a nézésükben, ugye?'),
+    aj_kisocs: offerNode('kisocs',
+      'Rugó diktálta. „KERESD MEG AZ ÖCSÉMET!” A kicsi is dobozban lakik, de még sosem ugrott ki belőle, mert a megfelelő pillanatra vár. Rugó meg elkapkodja előle az összeset. Megkeresnéd? Óvatosan, szégyenlős.',
+      'Megkeresem, és kivárom vele.', 'Ezt még a sivatagban is hallották.', 'Már ott ül a bábok között!'),
+    kesz_kisocs: thanksNode(
+      'Ültünk a polc előtt, csendben. Egyszer csak nyílt a doboz, és kinézett. Lassan, halkan, éppen jókor. Rugó úgy meghatódott, hogy elfelejtett felugrani. Egy egész percig! Aztán eszébe jutott. Tessék, a jutalmad.',
+      'Vannak pillanatok, amelyekre érdemes várni.'),
+    aj_kirakos: offerNode('kirakos',
+      'Van itt egy kirakós, amelyet még senki sem tudott befejezni, mert hiányzik belőle egy darab. Rugó tudja, mi van a képen, de amikor ki akarta mondani, valaki gyorsan rácsukta a dobozát. Nagyon furdal a kíváncsiság. Megkeresnéd?',
+      'Megkeresem, és kirakjuk.', 'Rácsukta? Érdekes. Vajon miért?', 'Ott van a polcon, majdnem egészben.'),
+    kesz_kirakos: thanksNode(
+      'Mind rajta vagyunk, egy nagy torta körül! Egyetlen darab hiányzik, pont mellőlem. Rugó felugrott: „AZ A KINCSTÁROS HELYE!” Tényleg olyan alakú, mint te. Tessék, a jutalmad. Vajon mit ünneplünk ott olyan nagyon?',
+      'El sem tudom képzelni, Morgó.')
   });
 
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.

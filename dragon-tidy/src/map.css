@@ -34,6 +34,9 @@ padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) cal
 #wmap .wm-balloon svg{animation:wmbob 2.6s ease-in-out infinite alternate}@keyframes wmbob{from{transform:translateY(3px) rotate(-2.500deg)}to{transform:translateY(-5px) rotate(2.500deg)}}
 #wmap .wm-deco{animation:wmdrift 7s var(--d) ease-in-out infinite alternate}@keyframes wmdrift{from{transform:translate(-3px,0)}to{transform:translate(4px,-3px)}}
 #wmap.flying .wm-card,#wmap.flying .wm-top{opacity:.6;pointer-events:none;transition:opacity .2s}
+/* a chart longer than its window: it scrolls sideways, arrows at both sides lead on */
+#wmap.long .wm-scroll{overflow:auto hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}#wmap .wm-scroll::-webkit-scrollbar{display:none}
+#wmap .wm-more{grid-column:1;grid-row:1/3;align-self:center;justify-self:end;z-index:2;width:46px;height:64px;min-height:0;margin:0;padding:0;border-radius:14px 0 0 14px;background:var(--wood-d);box-shadow:0 0 0 2px var(--bark),0 4px 8px #0007;opacity:.92}#wmap .wm-more.back{justify-self:start;margin-left:7px;border-radius:0 14px 14px 0}#wmap .wm-more svg{width:34px;height:34px;display:block;margin:auto}#wmap .wm-more[hidden]{display:none}
 /* upright: title, a chart to scroll, the card at the foot */
 #wmap.tall{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
 #wmap.tall .wm-top{grid-row:1;grid-column:1;flex-direction:row;align-items:center;justify-content:space-between;text-align:left;margin:0}#wmap.tall .wm-top button{padding:10px 14px;font-size:16px;flex:0 1 auto;margin-bottom:4px}
@@ -43,4 +46,4 @@ padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) cal
 /* a phone on its side */
 @media(orientation:landscape) and (max-height:520px){#wmap{gap:6px 12px;padding:calc(6px + var(--st)) calc(10px + var(--sr)) calc(6px + var(--sb)) calc(8px + var(--sl));grid-template-columns:minmax(0,1fr) 182px}#wmap h2{font-size:27px}#wmap .wm-top{gap:7px}#wmap .wm-top button{padding:8px;font-size:15.500px;min-height:48px}
 #wmap .wm-scroll{margin:5px 0 5px 5px;box-shadow:0 0 0 3px #7d4a2b,0 0 0 5px var(--bark);border-radius:10px}#wmap .wm-card{padding:10px 12px 14px;gap:8px;margin-bottom:5px;max-height:100%}#wmap .wm-card h3{font-size:22px}#wmap .wm-state{margin:3px 0;font-size:15px}#wmap .wm-state i{width:20px;height:20px}#wmap .wm-text{font-size:15px;line-height:1.18}#wmap .wm-go{min-height:50px;font-size:19px}#wmap .wm-go:disabled{font-size:15px}
-#wmap .wm-label{font-size:13.200px;padding:2px 6px 3px;max-width:calc(var(--lw) - 12px)}#wmap .wm-label small,#wmap .wm-big{display:none}}
+#wmap .wm-label{font-size:13.200px;padding:2px 6px 3px;max-width:calc(var(--lw) - 12px)}#wmap .wm-label small,#wmap .wm-big{display:none}#wmap .wm-more{width:30px;height:46px;opacity:.85}#wmap .wm-more.back{margin-left:5px}#wmap .wm-more svg{width:24px;height:24px}}

@@ -71,7 +71,7 @@ const again = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.class
 const counter = (box, id, n, text) => { box.className = 'count'; box.replaceChildren(icon(id), el('b', '', n), el('span', '', text)); box.firstChild.setAttribute('aria-hidden', 'true'); };
 const listed = i => G.lean() && (i.kind === 'use' || i.kind === 'once') ? Math.round(i.price * (i.kind === 'use' ? 1.6 : 1.25) / 5) * 5 : i.price, price = i => Math.round(listed(i) * (S.mood >= 7 ? .9 : 1) * (G.has('m3') ? .9 : 1) * (G.special() === i ? .75 : 1));
 const of = (...l) => i => i.kind === 'once' && !i.local && l.some(k => i.id.startsWith(k));
-const AISLES = [['Helyi fejlesztések', 'l' + G.PART + 'a', i => i.local, 'Csak itt működnek, és minden megvett darab drágítja a következőt.'], ['Zsákok és kesztyűk', 'bag1', of('bag', 'grab', 'belt', 'piggy')], ['Szerszámok és lábbelik', 'shovel1', of('shovel', 'boots', 'duster', 'clock', 'can2')], ['Segítők', 'mouse1', of('mouse', 'cart', 'whistle')], ['Főzetek és kellékek', 'bomb', i => i.kind === 'use'],
+const AISLES = [['Helyi fejlesztések', 'l' + G.PART + 'a', i => i.local, 'Csak itt kaphatók, és minden megvett darab drágítja a következőt. A zsák és a kesztyű innen mindenhová elkísér.'], ['Zsákok és kesztyűk', 'bag1', of('bag', 'grab', 'belt', 'piggy')], ['Szerszámok és lábbelik', 'shovel1', of('shovel', 'boots', 'duster', 'clock', 'can2')], ['Segítők', 'mouse1', i => i.kind === 'more' || of('mouse', 'cart', 'whistle')(i)], ['Főzetek és kellékek', 'bomb', i => i.kind === 'use'],
   ['Kalapok', 'party', i => i.kind === 'hat' && i.id !== 'stars'], ['Díszek', 'carpet1', i => i.kind === 'carpet' || i.kind === 'decor'], ['Zenedoboz', 'tune4', i => i.kind === 'tune']];
 if (window.Native && Native.showAd) AISLES.push(['Ajándékok', 'gift_scales', i => i.kind === 'gift' || i.kind === 'real' || i.id === 'stars']);
 const QUIPS = ['Nézelődj csak! Fejjel lefelé minden olcsóbbnak látszik.', 'Minden portékám használt, de csak háromszáz éve.', 'A gyertyák nem eladók. Nélkülük meglátnád a port.'];
@@ -128,7 +128,7 @@ function drawShop() {
       label = t('{0} pikkely', p); b.replaceChildren(icon('scale'), el('span', '', p)); if (p !== listed(i) && !locked) b.append(el('s', '', listed(i)));
       b.style.setProperty('--p', Math.min(100, S.scales / p * 100) + '%'); b.disabled = !!locked || poor || (i.id === 'compass' && !G.lost) || (i.id === 'dust' && !G.recharging()); b.onclick = () => buy(i);
     }
-    b.setAttribute('aria-label', t(i.name) + (i.kind === 'use' && has ? ` (${has})` : '') + ': ' + label);
+    b.setAttribute('aria-label', t(i.name) + ((i.kind === 'use' || i.kind === 'more') && has ? ` (${has})` : '') + ': ' + label);
   });
 }
 function drawTip() { // beside the purse: scales for a video, for those who are short of them
@@ -164,7 +164,7 @@ function confetti(row) {
   row.firstChild.prepend(box); bursts.push(box); setTimeout(sweep, 1000, box);
 }
 function buy(i) {
-  const p = price(i); if (S.scales < p || (i.kind !== 'use' && G.own(i.id))) return;
+  const p = price(i); if (S.scales < p || (i.kind !== 'use' && i.kind !== 'more' && G.own(i.id))) return;
   S.scales -= p; S.spent += p; Sfx.buy();
   if (i.id === 'compass') G.startCompass(); else if (i.now) G.useNow(i.id); else S.items[i.id] = G.own(i.id) + 1;
   if (i.kind === 'hat' || i.kind === 'carpet' || i.kind === 'decor' || i.kind === 'tune') wear(i, true);
@@ -293,7 +293,7 @@ addEventListener('keydown', e => {
 function openDeal() {
   G.mode = 'deal'; $('hud').hidden = true; $('deal').hidden = false; const N = window.Native, can = N && N.buySupporter && PART.exists;
   $('dtitle').textContent = t('Teljes játék'); $('dtext').textContent = t('Az első termet végigjátszottad. Szép munka! Az ajtó mögött a teljes játék folytatódik:');
-  $('dlist').replaceChildren(...['Hét új helyszín: Üvegkert, Csillagtorony, Kalózöböl, Kristálybánya, Óriások Könyvtára, Gombaerdő és Jégpalota', '384 új ereklye, 64 új gyűjtemény', 'Emeletek, csúszdák, csillevasút, ugráló gombák és hőlégballon', 'Az Égi fa és az Aranyfa 30 új képességgel és egy kissárkánnyal', '25 új feladat, új díszek, zsákok, kesztyűk, ásók és két új egér', 'Minden pályán három saját fejlesztés, és minden ajándék videó nélkül jár'].map(s => el('li', '', t(s))));
+  $('dlist').replaceChildren(...['Tizenhárom új helyszín, a napfényes Üvegkerttől a Víz alatti palotán át az Óriás játékboltig', '672 új ereklye, 112 új gyűjtemény', 'Emeletek, csúszdák, repülő szőnyeg, felhővonat, tengeralattjáró és hőlégballon', 'Az Égi fa és az Aranyfa 30 új képességgel és egy kissárkánnyal', '43 új feladat, új díszek, zsákok, kesztyűk, ásók, és annyi segítő egér, amennyit elbírsz', 'Minden pályán saját fejlesztések, és minden ajándék videó nélkül jár'].map(s => el('li', '', t(s))));
   $('dbuy').hidden = !can; $('dbuy').textContent = G.news.price ? t('Megveszem: {0}', G.news.price) : t('Megveszem'); $('dbuy').onclick = () => { Sfx.uiTap(); $('dnote').textContent = ''; N.buySupporter(); };
   $('dnote').textContent = can ? t('Egyszeri vásárlás, előfizetés nincs. A mentésed veled jön.') : t('A teljes játék az androidos alkalmazásban nyílik meg.');
   $('dback').textContent = t(can ? 'Most nem' : 'Rendben'); $('dback').onclick = closeDeal; $('deal').scrollTop = 0;

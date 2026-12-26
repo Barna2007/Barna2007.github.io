@@ -168,15 +168,115 @@ L.loading('es');
       part: 8, title: 'Una estrella para lo alto del árbol',
       hint: 'Encuentra la estrella del árbol y ponla en el estante de las Bolas de Navidad.',
       done: c => c.placedHere('csillagdisz')
+    },
+    // the sand castle: Berta, the camel
+    teendo9: {
+      part: 9, title: 'Doce torres de arena derrumbadas',
+      hint: 'Recoge arena mojada a la orilla del oasis y reconstruye doce torres de arena.',
+      done: c => c.part === 9 && c.chores >= 12
+    },
+    nyakorv: {
+      part: 9, title: 'El collar con cascabel de Berta',
+      hint: 'Encuentra el collar de Berta y ponlo en el estante de los Camellos.',
+      done: c => c.placedHere('berta_nyakorve')
+    },
+    homokora: {
+      part: 9, title: 'Los primeros cinco minutos',
+      hint: 'Encuentra el primer reloj de arena y ponlo en el estante de los Relojes de arena.',
+      done: c => c.placedHere('elso_homokora')
+    },
+    // the palace under the sea: Kornél, the whale
+    teendo10: {
+      part: 10, title: 'Doce almejas aburridas',
+      hint: 'Coge granos de arena del cuenco grande y dáselos a doce almejas aburridas.',
+      done: c => c.part === 10 && c.chores >= 12
+    },
+    fesu: {
+      part: 10, title: 'Un peine para una ballena calva',
+      hint: 'Encuentra el peine de Cornelio y ponlo en el estante de los Peines.',
+      done: c => c.placedHere('kornel_fesuje')
+    },
+    holdgyongy: {
+      part: 10, title: 'La perla a la que arroparon',
+      hint: 'Encuentra la perla de luna y ponla en el estante de las Perlas.',
+      done: c => c.placedHere('holdgyongy')
+    },
+    // the cloud railway: Pihe, the cloud
+    teendo11: {
+      part: 11, title: 'Doce nubecitas enfurruñadas',
+      hint: 'Coge pintura al pie del arcoíris y colorea doce nubecitas grises.',
+      done: c => c.part === 11 && c.chores >= 12
+    },
+    borond: {
+      part: 11, title: 'La maleta de la jefa de estación',
+      hint: 'Encuentra la maleta de Pelusa y ponla en el estante de las Maletas.',
+      done: c => c.placedHere('pihe_borondje')
+    },
+    vonatjegy: {
+      part: 11, title: 'El tren que todavía espera',
+      hint: 'Encuentra el billete dorado y ponlo en el estante de los Billetes de tren.',
+      done: c => c.placedHere('arany_vonatjegy')
+    },
+    // the haunted castle: Lepedő úr, the ghost butler
+    teendo12: {
+      part: 12, title: 'Doce fantasmitas arrugados',
+      hint: 'Calienta la plancha junto al caldero y alisa a doce fantasmitas arrugados.',
+      done: c => c.part === 12 && c.chores >= 12
+    },
+    kisszellem: {
+      part: 12, title: 'El que solo sabe ulular preguntando',
+      hint: 'Encuentra el fantasma más pequeño y ponlo en el estante de los Fantasmas.',
+      done: c => c.placedHere('legkisebb_szellem')
+    },
+    portre: {
+      part: 12, title: 'El retrato de familia borroso',
+      hint: 'Encuentra el retrato de familia y ponlo en el estante de los Retratos.',
+      done: c => c.placedHere('csaladi_portre')
+    },
+    // the sweets factory: Karamella, the baking bear
+    teendo13: {
+      part: 13, title: 'Doce caramelos con frío',
+      hint: 'Corta celofán del rollo grande y envuelve doce caramelos.',
+      done: c => c.part === 13 && c.chores >= 12
+    },
+    habvero: {
+      part: 13, title: 'El batidor que montó una nube',
+      hint: 'Encuentra el batidor de Caramela y ponlo en el estante de los Batidores.',
+      done: c => c.placedHere('karamella_habveroje')
+    },
+    mezessziv: {
+      part: 13, title: 'El corazón que nadie ha mordido',
+      hint: 'Encuentra el corazón de jengibre y ponlo en el estante de las Galletas de jengibre.',
+      done: c => c.placedHere('sziv_mezeskalacs')
+    },
+    // the giant toy shop: Rugó, the jack-in-the-box
+    teendo14: {
+      part: 14, title: 'Doce ratones sin cuerda',
+      hint: 'Coge llaves de la caja de llaves y dales cuerda a doce ratones.',
+      done: c => c.part === 14 && c.chores >= 12
+    },
+    kisocs: {
+      part: 14, title: 'El hermanito que no se atreve a saltar',
+      hint: 'Encuentra al hermanito de Resorte y ponlo en el estante de los Títeres.',
+      done: c => c.placedHere('rugo_kisocsese')
+    },
+    kirakos: {
+      part: 14, title: 'La imagen a la que le falta una pieza',
+      hint: 'Encuentra el puzle perdido y ponlo en el estante de los Puzles.',
+      done: c => c.placedHere('elveszett_kirakos')
     }
   };
   // Quests offered from the errands menu, in this order (takaro comes from its own story).
   const OFFERS = [[], ['csesze', 'erme', 'koszive', 'bolt', 'konyvek'], ['locsol', 'kanna', 'disz', 'szarka', 'flotta', 'tojasok'], ['csillagok', 'parna', 'torta', 'level'],
-    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs']];
+    ['teendo4', 'papagaj', 'palack'], ['teendo5', 'vakond', 'ostojas'], ['teendo6', 'bagoly', 'tekercs'], ['teendo7', 'suni', 'tunder'], ['teendo8', 'pingvin', 'csucs'],
+    ['teendo9', 'nyakorv', 'homokora'], ['teendo10', 'fesu', 'holdgyongy'], ['teendo11', 'borond', 'vonatjegy'],
+    ['teendo12', 'kisszellem', 'portre'], ['teendo13', 'habvero', 'mezessziv'], ['teendo14', 'kisocs', 'kirakos']];
   const REWARD = {
     csesze: 30, erme: 50, koszive: 40, bolt: 40, konyvek: 80, takaro: 80,
     locsol: 80, kanna: 60, disz: 60, szarka: 70, flotta: 90, tojasok: 120, csillagok: 100, parna: 80, torta: 100, level: 150,
-    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150
+    teendo4: 100, papagaj: 80, palack: 150, teendo5: 100, vakond: 80, ostojas: 150, teendo6: 100, bagoly: 80, tekercs: 150, teendo7: 100, suni: 80, tunder: 150, teendo8: 100, pingvin: 80, csucs: 150,
+    teendo9: 120, nyakorv: 100, homokora: 180, teendo10: 120, fesu: 100, holdgyongy: 180, teendo11: 120, borond: 100, vonatjegy: 180,
+    teendo12: 120, kisszellem: 100, portre: 180, teendo13: 120, habvero: 100, mezessziv: 180, teendo14: 120, kisocs: 100, kirakos: 180
   };
 
   const isActive = (c, id) => c.active(id) && !c.finished(id);
@@ -246,8 +346,8 @@ L.loading('es');
       : { t, to: 'tal_rossz' })).concat({ t: 'Déjame pensarlo un poco más.', to: 'hub' })
   });
 
-  // ---------- the five halls of the five keys ----------
-  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg' }; // node prefixes: <key>_elso, <key>_vege
+  // ---------- the five halls of the five keys, and the six of the postcards ----------
+  const HALLKEY = { 4: 'kal', 5: 'bany', 6: 'konyv', 7: 'gomba', 8: 'jeg', 9: 'homok', 10: 'viz', 11: 'felho', 12: 'szellem', 13: 'cukor', 14: 'jatek' }; // node prefixes: <key>_elso, <key>_vege
   // Morgó's greeting: tidy, from 75 %, from 50 %, from 25 %, before that; then the closing question
   const HUB = {
     4: ['Hay tanto orden que la marea se limpia los pies antes de entrar.',
@@ -274,12 +374,48 @@ L.loading('es');
       'Aquí cada hoja se queda donde cayó, y a todos les parece precioso. ¡En mi casa a eso lo llamaban desorden!',
       'Qué blanda es esta seta. Solo quería probarla. Llevo probándola desde anteayer.',
       ' ¿En qué puedo ayudarte? La seta rebota, pero te escucho.'],
-    8: ['¡Bajito, que duermen! Estoy de guardia. Ensayé trescientos años eso de no moverme, y por fin me sirve de algo.',
+    8: ['¡Bajito, que duermen! Estoy de guardia. Ensayé trescientos años eso de no moverme, y por fin me sirve de algo. También han llegado seis postales, pero de eso, solo en susurros.',
       'He probado el tobogán. Hacia arriba no me sale, pero hacia abajo tengo un talento enorme.',
       '¿Has visto mi aliento? Se convirtió en una nubecita. Cuando le encontré nombre, ya se había ido. Pero fue bonito.',
       'Los pingüinos me rodearon porque creían que era una estufa. No los corregí. Un poco sí que lo soy.',
       'Brrr. Mi cola ya está junto a la chimenea. El resto de mí irá llegando.',
-      ' ¿En qué puedo ayudarte? ¡Acércate más al fuego!']
+      ' ¿En qué puedo ayudarte? ¡Acércate más al fuego!'],
+    9: ['¡El desierto está en orden! Cada grano de arena, en su sitio. Les he preguntado, y ninguno se ha quejado.',
+      'Me acerqué al oasis a beber, y el oasis me esperó. ¡No lo intentes con un espejismo!',
+      'Quise montar en una alfombra voladora. Me miró de arriba abajo y dijo que desde hoy es alfombrilla de baño.',
+      'Vi un espejismo: estaba todo ordenado. Me acerqué, y seguía ordenado. Resulta que por allí habías pasado tú.',
+      'Aquí no hace falta sacudir la alfombra. Para cuando la extiendes, ya tiene otra vez la misma arena. Un sitio muy sabio.',
+      ' ¿En qué puedo ayudarte? Hace calor, pienso despacio.'],
+    10: ['Cada perla en su sitio, y los caballitos de mar, en fila. Hoy ha cruzado la sala un banco de peces entero sin chocar con nada.',
+      'Un caballito de mar me invitó a montar. Nos medimos con la mirada un buen rato y acordamos ir a pie.',
+      'Se me ha presentado un pulpo. Nos dimos la mano ocho veces, y al final ya éramos íntimos.',
+      'Aquí abajo todos hablan en burbujas. Yo también, en sueños. Dicen que con mucha fluidez.',
+      'Me metí en esta concha y enseguida quiso taparme con la otra mitad. Nunca tuve una cama tan atenta.',
+      ' ¿En qué puedo ayudarte? Si hago burbujas, es que sí.'],
+    11: ['¡Todos los trenes, puntuales! Esta mañana uno hasta me silbó. Qué le voy a hacer, la nube me favorece.',
+      'En el mirador estaban volando un dragón. De papel. Lo saludé con la mano una hora entera, y no me contestó. ¡Esta juventud!',
+      'Le pedí consejo a una veleta. Me dio la razón en todo. Luego cambió el viento.',
+      'Las nubes hacen cola para que me tumbe en ellas. Mi panza nunca había sido tan popular.',
+      '¿Te has tumbado alguna vez en una nube? Es como si te abrazara la nada. Y yo de la nada entiendo: esta es de la buena.',
+      ' ¿En qué puedo ayudarte? Con dulzura, que Pelusa llueve por nada.'],
+    12: ['Hay tanto orden en el castillo que los fantasmas se van al de al lado a pasar miedo.',
+      'A medianoche salieron todos a asustar, y me invitaron. Lo he consultado: también se puede tumbado.',
+      'Anoche me atravesó un fantasma. Pidió disculpas y comentó que por dentro también soy comodísimo.',
+      'Los gatos de aquí tienen siete vidas, y las siete se las pasan durmiendo. ¡A eso lo llamo yo organizarse!',
+      '¡Una cama con cortinas! Si las corro, nadie ve que duermo. Como mucho, lo oyen. También en el pueblo de al lado.',
+      ' ¿En qué puedo ayudarte? Bajito, que Don Sábano ya está en la lámpara.'],
+    13: ['Cada caramelo en su sitio, y solo me comí tres. Tres pequeños. Y uno grande. Y la caja del grande.',
+      'Caramela quiso ponerme un lazo en la cintura, pero se acabó la cinta. Nadie me había dicho con tanto tacto que tengo buen aspecto.',
+      'Me senté en una gominola. Cuando me levanté, ya nos levantamos dos.',
+      'Caramela ha repartido cepillos de dientes. El mío tiene palo, y hasta ayer barrían con él el pasillo.',
+      'Estoy tumbado en un malvavisco. No sé si yo me hundo o él crece. Ninguno de los dos pregunta.',
+      ' ¿En qué puedo ayudarte? Con la boca llena también escucho.'],
+    14: ['¡La fiesta duró hasta el alba, y aguanté despierto! Ahora me echo un rato. Por una vez, todos saben por qué.',
+      'Aquí se cuece algo. Si me giro, todos se ponen a silbar, y de la caja de Resorte asoma medio globo.',
+      'Los soldados de plomo me saludaron. Les devolví el saludo, y ellos a mí. Llevamos así desde mediodía, y nadie se atreve a parar.',
+      'Me subí a un cochecito. Bueno, se subió mi dedo gordo del pie. El resto de mí vino andando.',
+      'He despertado en una caja de regalo. Por lo visto, alguien va a tener mucha suerte conmigo.',
+      ' ¿En qué puedo ayudarte? Susurra, que si se entera Resorte, se enteran todos.']
   };
   const hallSay = c => HUB[c.part][c.tidy ? 0 : c.herePct >= 75 ? 1 : c.herePct >= 50 ? 2 : c.herePct >= 25 ? 3 : 4];
   const BHUB = {
@@ -287,12 +423,19 @@ L.loading('es');
     5: '¡Por fin un sitio decente! Oscuro, húmedo y con techo por todas partes. Mi madre estaría orgullosa. No mires mucho los cristales, que distraen de la mercancía. ¿Qué te pongo?',
     6: '¡Chis! Aquí hay que vender en susurros. Yo no presto nada, pero la idea de las multas por retraso me ha llegado al alma. ¿Qué deseas leer? Comprar, quiero decir.',
     7: 'Acabo de pasar media hora regateando con un arbusto. Un rival durísimo: no dijo ni una palabra, y al final ganó él. Tú por lo menos hablas. ¿Qué te pongo?',
-    8: '¡Saludos helados! Se me han empañado las gafas y ahora todo el mundo me parece clientela fija. Bufandas no vendo, aquí las regalan. Como negocio, un escándalo. Por lo demás, precioso. ¿Qué te pongo?'
+    8: '¡Saludos helados! Se me han empañado las gafas y ahora todo el mundo me parece clientela fija. Bufandas no vendo, aquí las regalan. Como negocio, un escándalo. Por lo demás, precioso. ¿Qué te pongo?',
+    9: '¡Vendo dentro de un cubo volcado! Otros dirían que he caído bajo, pero yo cuelgo boca abajo, así que he prosperado. No me pidas arena: aquí toda la clientela trae la suya en los zapatos. ¿Qué te pongo?',
+    10: '¡Glu! Perdón, se me ha pegado. Aquí abajo toda mi mercancía es impermeable; solo se me mojó el libro de cuentas. Así que hoy, borrón y cuenta nueva para todo el mundo, hasta para ti. ¿Qué te pongo?',
+    11: 'Me he mudado junto a una cama elástica. La clientela viene, va, viene, va, y ni una vez se lleva la mano al bolsillo. Y de mí creen que voy de bajada. ¿Qué te pongo antes de que rebotes?',
+    12: '¡Por fin un castillo donde el murciélago no es visita, sino familia! Tengo nueve primos colgados en el desván, y todos piden descuento. Yo a todos les digo: «Uuuh». ¿Qué te pongo?',
+    13: 'Aquí todos reparten dulces, y yo pido escamas por cosas útiles. ¡Así no hay quien compita! Eso sí, por fin me dura algo en el bolsillo del chaleco: un caramelo, pegado. ¿Qué te pongo?',
+    14: '¡He abierto una tienda en una tienda! …¿Por qué me miras así? Yo no preparo nada. Esos treinta globos los inflé por puro placer, y no preguntes más, que se me escapa. ¿Qué te pongo?',
+    party: 'Le regalé un repollo a Gruñón por su cumpleaños. ¡Entero! Me preguntó qué me debía. Le dije que nada. En boca de un comerciante eso es muy fuerte, y desde entonces guardo cama. O sea, viga. ¿Qué te pongo?'
   };
-  const meet = (n, text, a) => ({
+  const meet = (n, text, a, pay = n > 8 ? 120 : 100) => ({
     who: 'morgo', text, opts: [
-      { t: a, to: null, do: once('ismer' + n, 100) },
-      { t: 'Quisiera preguntarte algo más.', to: 'hub', do: once('ismer' + n, 100) }
+      { t: a, to: null, do: once('ismer' + n, pay) },
+      { t: 'Quisiera preguntarte algo más.', to: 'hub', do: once('ismer' + n, pay) }
     ]
   });
 
@@ -379,7 +522,7 @@ L.loading('es');
         { t: 'Me voy. ¡Dulces sueños!', to: null },
         { t: '¿Qué hay detrás de la puerta?', to: 'k_ajto', if: c => c.part === 1 && c.exists && c.won },
         { t: '¿Qué hace un globo aerostático en el jardín?', to: 't_ballon', if: c => c.part === 2 && c.tower && c.tidy },
-        { t: '¿Adónde va el globo ahora?', to: 'h_ut', if: c => c.part >= 3 && c.part < 8 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
+        { t: '¿Adónde va el globo ahora?', to: 'h_ut', if: c => c.part >= 3 && c.part < 14 && c.tidy && c.flag(c.part === 3 ? 'torony_unnep' : 'unnep' + c.part) }
       ]
     },
 
@@ -425,7 +568,25 @@ L.loading('es');
         { t: '¿Qué te ha susurrado ese arbusto?', to: 'aj_tunder', if: offer('tunder') },
         { t: '¿A quién le castañetea el pico?', to: 'aj_teendo8', if: offer('teendo8') },
         { t: '¿Quién falta entre los pingüinos?', to: 'aj_pingvin', if: offer('pingvin') },
-        { t: '¿Por qué no hay nada en lo alto del árbol?', to: 'aj_csucs', if: offer('csucs') }
+        { t: '¿Por qué no hay nada en lo alto del árbol?', to: 'aj_csucs', if: offer('csucs') },
+        { t: '¿Quién se apoyó en las torres?', to: 'aj_teendo9', if: offer('teendo9') },
+        { t: '¿Quién le puso el cascabel a tu lista?', to: 'aj_nyakorv', if: offer('nyakorv') },
+        { t: '¿Por qué has enmarcado «cinco minutos»?', to: 'aj_homokora', if: offer('homokora') },
+        { t: '¿Por qué bostezan las almejas?', to: 'aj_teendo10', if: offer('teendo10') },
+        { t: '¿Para qué quiere un peine una ballena?', to: 'aj_fesu', if: offer('fesu') },
+        { t: '¿Y esa luna dibujada en la lista?', to: 'aj_holdgyongy', if: offer('holdgyongy') },
+        { t: '¿Por qué están de morros esas nubecitas?', to: 'aj_teendo11', if: offer('teendo11') },
+        { t: '¿Quién se va aquí de gran viaje?', to: 'aj_borond', if: offer('borond') },
+        { t: '¿Qué tren lleva trescientos años de retraso?', to: 'aj_vonatjegy', if: offer('vonatjegy') },
+        { t: '¿De quién es la colada tirada por ahí?', to: 'aj_teendo12', if: offer('teendo12') },
+        { t: '¿Quién ha escrito «uh» en tu lista?', to: 'aj_kisszellem', if: offer('kisszellem') },
+        { t: '¿A quién retrata esta mancha borrosa?', to: 'aj_portre', if: offer('portre') },
+        { t: '¿Por qué se pega todo aquí?', to: 'aj_teendo13', if: offer('teendo13') },
+        { t: '¿Y esta mancha de nata en la lista?', to: 'aj_habvero', if: offer('habvero') },
+        { t: '¿Para quién es el corazón de la lista?', to: 'aj_mezessziv', if: offer('mezessziv') },
+        { t: '¿Por qué se han caído los ratones?', to: 'aj_teendo14', if: offer('teendo14') },
+        { t: '¿Quién ha llenado tu lista de gritos?', to: 'aj_kisocs', if: offer('kisocs') },
+        { t: '¿Por qué hay un agujero en tu lista?', to: 'aj_kirakos', if: offer('kirakos') }
       ]
     },
     beadas: {
@@ -463,7 +624,25 @@ L.loading('es');
         { t: 'Tengo el palacio de hadas.', to: 'kesz_tunder', if: ready('tunder'), do: handIn('tunder') },
         { t: 'Doce pingüinos ya llevan bufanda.', to: 'kesz_teendo8', if: ready('teendo8'), do: handIn('teendo8') },
         { t: 'El pingüino más pequeño está con los demás.', to: 'kesz_pingvin', if: ready('pingvin'), do: handIn('pingvin') },
-        { t: 'Tengo la estrella para lo alto del árbol.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') }
+        { t: 'Tengo la estrella para lo alto del árbol.', to: 'kesz_csucs', if: ready('csucs'), do: handIn('csucs') },
+        { t: 'Doce torres vuelven a estar en pie.', to: 'kesz_teendo9', if: ready('teendo9'), do: handIn('teendo9') },
+        { t: 'El collar de Berta tintinea en el estante.', to: 'kesz_nyakorv', if: ready('nyakorv'), do: handIn('nyakorv') },
+        { t: 'Tengo el primer reloj de arena.', to: 'kesz_homokora', if: ready('homokora'), do: handIn('homokora') },
+        { t: 'Doce almejas ya crían su perla.', to: 'kesz_teendo10', if: ready('teendo10'), do: handIn('teendo10') },
+        { t: 'El peine de Cornelio está en su sitio.', to: 'kesz_fesu', if: ready('fesu'), do: handIn('fesu') },
+        { t: 'La perla de luna brilla en el estante.', to: 'kesz_holdgyongy', if: ready('holdgyongy'), do: handIn('holdgyongy') },
+        { t: 'Doce nubecitas se han despejado.', to: 'kesz_teendo11', if: ready('teendo11'), do: handIn('teendo11') },
+        { t: 'La maleta de Pelusa espera en el estante.', to: 'kesz_borond', if: ready('borond'), do: handIn('borond') },
+        { t: 'Tengo el billete de tren dorado.', to: 'kesz_vonatjegy', if: ready('vonatjegy'), do: handIn('vonatjegy') },
+        { t: 'Doce fantasmitas flotan sin arrugas.', to: 'kesz_teendo12', if: ready('teendo12'), do: handIn('teendo12') },
+        { t: 'El fantasma más pequeño flota en su estante.', to: 'kesz_kisszellem', if: ready('kisszellem'), do: handIn('kisszellem') },
+        { t: 'Tengo el retrato de familia.', to: 'kesz_portre', if: ready('portre'), do: handIn('portre') },
+        { t: 'Doce caramelos ya llevan lazo.', to: 'kesz_teendo13', if: ready('teendo13'), do: handIn('teendo13') },
+        { t: 'El batidor de Caramela está en el estante.', to: 'kesz_habvero', if: ready('habvero'), do: handIn('habvero') },
+        { t: 'Tengo el corazón de jengibre. Entero.', to: 'kesz_mezessziv', if: ready('mezessziv'), do: handIn('mezessziv') },
+        { t: 'Doce ratones vuelven a corretear.', to: 'kesz_teendo14', if: ready('teendo14'), do: handIn('teendo14') },
+        { t: 'El hermanito de Resorte está con los títeres.', to: 'kesz_kisocs', if: ready('kisocs'), do: handIn('kisocs') },
+        { t: 'Tengo el puzle perdido.', to: 'kesz_kirakos', if: ready('kirakos'), do: handIn('kirakos') }
       ]
     },
     elfogadva: {
@@ -883,7 +1062,7 @@ L.loading('es');
     },
     b_hub: {
       who: 'bogyo',
-      text: c => (BHUB[c.part] ? BHUB[c.part] : c.part === 3 ? '¡Me he mudado a lo más alto! La altura no me molesta, cuelgo cabeza abajo: para mí esto es el sótano. Mis precios son astronómicos, pero todos caben en tu bolsillo. ¿Qué te pongo?'
+      text: c => (BHUB[c.part] ? (c.part === 14 && c.tidy ? BHUB.party : BHUB[c.part]) : c.part === 3 ? '¡Me he mudado a lo más alto! La altura no me molesta, cuelgo cabeza abajo: para mí esto es el sótano. Mis precios son astronómicos, pero todos caben en tu bolsillo. ¿Qué te pongo?'
         : c.part === 2 ? '¡Me he traído la tienda entera! La viga también, ¿de qué iba a colgarme si no? Aquí la luz del sol es más cara, pero va incluida en el precio. ¿Qué te pongo?'
         : c.won ? '¡Está despierto! ¿Lo viste? Cruzó la sala y me compró un repollo. Por una moneda de oro. No tuve corazón para regatear.'
         : c.pct >= 50 ? '¡Desde que ordenas, se ve la entrada! Yo creía que vendía en un sótano. ¿Qué se te ofrece, distinguida clientela?'
@@ -1191,7 +1370,13 @@ L.loading('es');
         : c.part === 4 ? 'La segunda llave está llena de tierra. Lleva a la mina de Terrón, a las profundidades, en globo. ¡No preguntes cómo! El globo tampoco lo sabe, pero le hace ilusión.'
         : c.part === 5 ? 'La tercera llave es tan grande como mi pie izquierdo. Abre la Biblioteca de los Gigantes. ¡Trae un plumero! Allí una mota de polvo se lleva entre dos.'
         : c.part === 6 ? 'La cuarta llave ha amanecido con brotes: ya tiene dos hojas. ¡Nos vamos al Bosque de las Setas! Dicen que allí las setas son comodísimas. Como experto, tendré que comprobarlo.'
-        : 'La última llave es de hielo, así que por una vez tenemos prisa. ¡Nos vamos al Palacio de Hielo! Dionisio avisa de que ha encendido la chimenea y de que tengamos cuidado con la escalera. También la hizo él.'),
+        : c.part === 7 ? 'La quinta llave es de hielo, así que por una vez tenemos prisa. ¡Nos vamos al Palacio de Hielo! Dionisio avisa: la chimenea está encendida, y ojo con la escalera. También la hizo él.'
+        : c.part === 8 ? 'Seis postales, seis llavecitas, y todas preguntan si la Tesorería tiene un rato. Dije que claro. La primera es de Berta, la camella. Solo pone: «Arena. Por todas partes». Eso es un grito de socorro. ¡Rumbo al Castillo de Arena! Trae crema solar, ¡también para mí!'
+        : c.part === 9 ? 'La segunda postal todavía gotea. Es de Cornelio, la ballena. Solo pone: «Por favor». Según la fecha, tardó una semana en escribirlo. Nos vamos al Palacio Submarino, en globo. El globo, desde lo de la mina, ya no pregunta nada.'
+        : c.part === 10 ? 'La tercera postal está borrosa, porque la escribieron llorando. Solo se lee «retraso» y «ay». ¡Nos vamos al Tren de las Nubes! Yo pago medio billete, porque medio viaje me lo paso durmiendo.'
+        : c.part === 11 ? 'La cuarta postal tiene una letra preciosa, solo que tiembla de principio a fin. «Con el debido respeto, informo de que hay fantasmas en el castillo. Yo mismo lo soy». Nos vamos al Castillo Encantado. Yo no tengo miedo. Pero puedes cogerme la zarpa.'
+        : c.part === 12 ? 'A la quinta postal le falta una esquina, porque Caramela la probó antes de enviarla. Luego llegó, y la probé yo. Sabe a miel. ¡Nos vamos a la Fábrica de Caramelos, Tesorería! Hoy no hace falta llevar cena.'
+        : 'De la última postal saltó un muelle, directo a mi nariz. En mayúsculas pone: «¡NADA EN ESPECIAL, SOLO VENID!». Nos vamos a la Juguetería Gigante. ¿Tú entiendes algo, Tesorería? Porque yo, nada.'),
       opts: [
         { t: '¡En marcha!', to: null },
         { t: '¿Tú también vienes en el globo?', to: 'h_ut2' }
@@ -1199,7 +1384,8 @@ L.loading('es');
     },
     h_ut2: {
       who: 'morgo',
-      text: 'Yo me adelanto y voy empezando. Sé lo que estás pensando. Pero esta vez será distinto: me llevo un despertador. ¡Dos! Para tener algo que apagar.',
+      text: c => (c.part < 8 ? 'Yo me adelanto y voy empezando. Sé lo que estás pensando. Pero esta vez será distinto: me llevo un despertador. ¡Dos! Para tener algo que apagar.'
+        : 'Yo me adelanto y voy empezando. Despertadores no llevo más: los dos de la última vez se durmieron el uno al otro. Mejor me cuelgo un cartel: «Abierto. ¡Llamen fuerte, por favor!».'),
       opts: [
         { t: 'Allí nos vemos. Ya te despertaré.', to: null, mood: 1 },
         { t: 'Hablemos de otra cosa.', to: 'hub' }
@@ -1457,8 +1643,16 @@ L.loading('es');
       who: 'morgo',
       text: 'Las estrellas lo escucharon desde la ventana. Paco también. …En el fondo de la cesta quedaba una bufanda más, la veinticinco. Lleva tu nombre tejido, y trescientas escamas envueltas. ¡Échate, Tesorería! Hasta hoy tú trabajabas mientras yo dormía. Esta noche me quedo despierto yo.',
       opts: [
-        { t: 'Vale. Pero solo cinco minutos.', to: null, do: once('unnep8', 300, 2) },
+        { t: 'Vale. Pero solo cinco minutos.', to: 'jeg_vege6', do: once('unnep8', 300, 2) },
         { t: 'Buenas noches, Gruñón.', to: null, do: once('unnep8', 300, 2) }
+      ]
+    },
+    jeg_vege6: {
+      who: 'morgo',
+      text: '¡Buenos días! Esos cinco minutos duraron hasta el alba, qué orgullo. Y ha llegado el correo. Mis amigos han contado por todo el mundo qué tesorería tengo. Seis postales, cada una con una petición y una llavecita.',
+      opts: [
+        { t: '¿Por cuál empezamos?', to: 'h_ut', mood: 1 },
+        { t: 'Antes me termino el cacao.', to: null }
       ]
     },
     aj_teendo8: offerNode('teendo8',
@@ -1480,6 +1674,351 @@ L.loading('es');
     kesz_csucs: thanksNode(
       '¡Es ella! Cada invierno le sacaban brillo y la volvían a guardar en su caja. Trescientas veces. Y nadie dijo nunca: bah, dejémoslo ya. …No lloro, me derrito. Me lo ha pegado Dionisio. Toma, tu recompensa.',
       'Este año no vuelve a la caja.')
+  });
+
+  // ===== six postcards: the friends have told the world, and six more of them send a plea and a little key.
+  // Clues for the end: Berta’s box, Kornél’s “Bol-dog”, Pihe’s special train, the table cloth for fourteen, the cake nobody tasted =====
+  Object.assign(nodes, {
+    // ===== 9: the sand castle. Berta, an old camel, always knows the way and never says it =====
+    homok_elso: {
+      who: 'morgo',
+      text: '¡Agua! …Ah, eres tú, Tesorería. También me vale. ¡Te doy la bienvenida al Castillo de Arena! Es de Berta, la camella. Siempre sabe por dónde se va, pero nunca lo dice. Te mira y lo rumia un buen rato.',
+      opts: [
+        { t: '¡Menudo castillo! ¿De verdad es todo de arena?', to: 'homok_elso2', mood: 1 },
+        { t: '¿Y tú cómo llegaste hasta aquí?', to: 'homok_elso3' }
+      ]
+    },
+    homok_elso2: meet(9,
+      'Hasta la última torre. Lo hizo un niño gigante, y luego lo llamaron a cenar. Berta se lo cuida desde entonces, y cada tarde mira hacia el camino. Nunca ha dicho a quién espera, pero el cubo no lo toca nadie. Toma, un pequeño anticipo.',
+      'Ordenaré como si volviera mañana.'),
+    homok_elso3: meet(9,
+      'Seguí a Berta. Tres días dando vueltas delante de la puerta. Ella sabía que ya habíamos llegado, pero creyó que me gustaba pasear. ¡A mí! Toma, un pequeño anticipo. Me quedo en las alfombras hasta que mis pies me perdonen.',
+      'Avísame cuando hagáis las paces.'),
+    homok_vege: {
+      who: 'morgo',
+      text: 'Berta recorrió el castillo, se paró delante de mí y miró a la izquierda. No dijo nada: miraba y rumiaba. Al final eché a andar hacia allí, porque si no, aquello no acababa nunca. ¡Adivina qué había!',
+      opts: [
+        { t: '¿Qué había?', to: 'homok_vege2', mood: 1 },
+        { t: 'Arena. Yo apuesto por arena.', to: 'homok_vege2' }
+      ]
+    },
+    homok_vege2: {
+      who: 'morgo',
+      text: 'Dos hoyos mullidos a la sombra del parasol. Uno, talla dragón; el otro, justo de la tuya. Berta quería traernos aquí desde el principio. Manda una caja, pero solo se puede abrir «allí». Dónde es allí, no lo dijo. Y trescientas cincuenta escamas.',
+      opts: [
+        { t: 'No pregunto. Total, no lo va a decir.', to: null, do: once('unnep9', 350, 2) },
+        { t: '¿Y ahora adónde vamos?', to: 'hub', do: once('unnep9', 350, 2) }
+      ]
+    },
+    aj_teendo9: offerNode('teendo9',
+      'Se han derrumbado veinticuatro torrecitas. En una me apoyé yo, y las demás siguieron mi ejemplo. Berta sabe que fui yo, pero no lo dice, solo mira. En el oasis hay arena mojada. Con doce en pie, quizá ya mire hacia otro lado.',
+      'Voy a por el cubito.', 'Veinticuatro torres, una sola siesta.', '¡Doce ya están en pie!'),
+    kesz_teendo9: thanksNode(
+      '¡Están en pie, y todas con bandera! En una se ha instalado una lagartija, que ya se queja de las vistas. Berta asintió una vez. Viniendo de ella, es todo un discurso. ¡Aquí tienes tu recompensa!',
+      'Yo también le asiento.'),
+    aj_nyakorv: offerNode('nyakorv',
+      'Berta nunca dice adónde va, así que le pusieron un cascabel en el collar, y la caravana lo seguía. Luego el collar se perdió. Desde entonces la caravana anda en círculos, siguiéndose a sí misma con mucha educación. ¿Lo buscarías?',
+      'Voy tras el cascabel.', '¿Y nadie le preguntó adónde iba?', '¡Ya está entre los camellos!'),
+    kesz_nyakorv: thanksNode(
+      '¡Desde el estante se oye en todo el castillo! La caravana se paró, dio media vuelta y llegó. Resulta que llevaba trescientos años a la vuelta de la esquina. Berta lo sabía. Claro que lo sabía. Toma, tu recompensa.',
+      'La próxima vez les avisamos.'),
+    aj_homokora: offerNode('homokora',
+      'Aquí se midieron los primeros cinco minutos del mundo, con un reloj de arena. Luego el reloj se perdió, y desde entonces todos calculan los cinco minutos a ojo. Yo también. Puede que mi ojo falle un poco. Convendría comprobarlo.',
+      'Lo encuentro y los medimos.', '¿Un poco? Unos trescientos años.', 'El reloj de arena ya está en el estante.'),
+    kesz_homokora: thanksNode(
+      'Le di la vuelta y lo miré hasta el final. Tesorería… ¿esto son cinco minutos? ¡Pero si no es nada! Apenas te acomodas, y ya ha caído todo. …Cuántos me esperaron más que esto. Toma, tu recompensa. ¿Ves? Te la doy ya mismo.',
+      'Ahora ya no hay prisa, Gruñón.'),
+
+    // ===== 10: the palace under the sea. Kornél, a whale, speaks so slowly that one word lasts a whole hall =====
+    viz_elso: {
+      who: 'morgo',
+      text: 'Glu. Digo: ¡te doy la bienvenida al Palacio Submarino, Tesorería! Es de Cornelio, la ballena. Es como una montaña de grande, y habla como cae la nieve: bajito, despacio, y cuando te das cuenta, ya lleva un rato.',
+      opts: [
+        { t: '¡Precioso! ¿Aquí se limpia nadando?', to: 'viz_elso2', mood: 1 },
+        { t: '¿Y qué está diciendo ahora mismo?', to: 'viz_elso3' }
+      ]
+    },
+    viz_elso2: meet(10,
+      'No hace falta: bajo las cúpulas el suelo está seco, y hay aire. Lo sopla Cornelio cada mañana, de un solo suspiro. Si una ventana te guiña el ojo, no es una ventana: es él. Toma, un pequeño anticipo.',
+      'Le devuelvo el guiño y me pongo a ello.'),
+    viz_elso3: meet(10,
+      'Esta mañana empezó una palabra. De momento va por «Feeee». Puede salir feria, fecha o felpudo; a mí cualquiera me haría ilusión. No le meto prisa, a mí tampoco me la meten. Toma, un pequeño anticipo.',
+      'Cuando la termine, habrá orden.'),
+    viz_vege: {
+      who: 'morgo',
+      text: '¡Chis, escucha! Desde que llegamos, Cornelio ha estado diciendo una sola palabra, y acaba de terminarla: «Fe-liz». ¿Lo has oído, Tesorería? Has puesto orden, y está feliz. Un discurso corto, pero lloraron todos. Aquí abajo, claro, cuesta notarlo.',
+      opts: [
+        { t: '¡Yo también, Cornelio!', to: 'viz_vege2', mood: 1 },
+        { t: '¿Seguro que eso era el final?', to: 'viz_vege2' }
+      ]
+    },
+    viz_vege2: {
+      who: 'morgo',
+      text: 'Ahora está cogiendo mucho aire. Puede que haya continuación, hacia fin de mes. Mientras tanto te manda una burbuja. Lleva dentro su risa: bajita, pero larguísima. Y aquí tienes trescientas cincuenta escamas. ¡Sacúdeles el agua!',
+      opts: [
+        { t: 'Guardo la burbuja para un día de fiesta.', to: null, do: once('unnep10', 350, 2) },
+        { t: '¿Y ahora adónde vamos?', to: 'hub', do: once('unnep10', 350, 2) }
+      ]
+    },
+    aj_teendo10: offerNode('teendo10',
+      'En el palacio se aburren veinticuatro almejas. Cerraron la boca porque no tenían de qué hablar. Con un solo grano de arena hacen una perla. Así reuní yo mi tesoro: me tumbé encima de algo y esperé.',
+      'Yo llevo los granos de arena.', 'O sea, que eres una almeja enorme.', '¡Doce ya crían su perla!'),
+    kesz_teendo10: thanksNode(
+      '¡Se han abierto, y todas presumen de perla! Una me pidió que se la sujetara un minuto mientras se estiraba. Se la devolví. Tesorería, soy un dragón, ¡y se la devolví! Aquí tienes tu recompensa.',
+      'Qué orgullo, Gruñón.'),
+    aj_fesu: offerNode('fesu',
+      'Cornelio tiene un peine. Pelo, no. Una vez le pregunté para qué lo quería, y me lo explicó durante dos semanas, con mucha paciencia: peina las olas. Desde que se perdió, el mar va despeinado. ¿Lo buscarías?',
+      'Lo encuentro y peinamos el mar.', '¿Dos semanas? ¿Y seguiste despierto?', '¡Ya está entre los peines!'),
+    kesz_fesu: thanksNode(
+      '¡Mira qué agua! Con la raya en medio, bien derecha. Luego Cornelio me peinó también las púas, y hoy todos los peces se giran a mi paso. Toma tu recompensa, ¡y dime que me queda bien!',
+      'Te queda muy bien, Gruñón.'),
+    aj_holdgyongy: offerNode('holdgyongy',
+      'Hay aquí una perla que de noche brilla como la luna. Cornelio solo se duerme a su lado, y hace trescientos años que no la encuentra. Yo sé lo que es echar de menos algo con lo que arroparte. ¿Se la buscarías?',
+      'La encontraré, para que por fin duerma.', 'Tú duermes bien hasta sin lamparita.', 'Ya brilla en el estante.'),
+    kesz_holdgyongy: thanksNode(
+      '¿Sabes de qué salió? De un grano de arena que estorbaba. Pero la almeja no lo echó: lo fue arropando, un poquito cada noche. …Yo también llevaba mucho tiempo tumbado y estorbando, Tesorería. Y tú tampoco me echaste. Toma, tu recompensa.',
+      'Mira, tú también brillas.'),
+
+    // ===== 11: the cloud railway. Pihe, the stationmaster, a small nervous cloud, rains when a train is late =====
+    felho_elso: {
+      who: 'morgo',
+      text: c => '¡Cuidado, el suelo también es nube! Te doy la bienvenida al Tren de las Nubes, Tesorería. La jefa de estación es Pelusa. ' +
+        (c.finished('takaro') ? 'No la polilla, sino una nubecita. ' : 'Una nubecita redonda. ') + 'Es muy maja, y muy nerviosa: si un tren se retrasa, llueve. Hoy ya me he secado tres veces.',
+      opts: [
+        { t: '¡Qué bonito! Saludan desde el tren.', to: 'felho_elso2', mood: 1 },
+        { t: '¿Y se retrasan mucho los trenes?', to: 'felho_elso3' }
+      ]
+    },
+    felho_elso2: meet(11,
+      '¡Devuélveles el saludo! Pelusa aplaude a cada tren que sale y abraza a cada tren que llega. Es húmedo, pero sienta bien. Dice que una jefa de estación está para eso: para que haya alguien en el andén. Toma, un pequeño anticipo.',
+      'Saludo y me pongo a ello.'),
+    felho_elso3: meet(11,
+      'Dos minutos, a veces tres. Para Pelusa eso ya es motivo de diluvio. Por eso aquí todos llevan paraguas, y eso que la lluvia normal vive mucho más abajo. Toma, un pequeño anticipo. ¡Guárdalo rápido, que en medio minuto llega el siguiente!',
+      'Me doy prisa, no vaya a llover por mí.'),
+    felho_vege: {
+      who: 'morgo',
+      text: 'Hoy todos los trenes han llegado en punto. ¡Todos! Pelusa miró su reloj, luego el horario, luego otra vez el reloj. Y rompió a llorar.',
+      opts: [
+        { t: '¿Por qué? ¡Si no hubo retrasos!', to: 'felho_vege2', mood: 1 },
+        { t: 'Voy a por el paraguas.', to: 'felho_vege2' }
+      ]
+    },
+    felho_vege2: {
+      who: 'morgo',
+      text: '¡De alegría! También es lluvia, pero acaba en arcoíris. Luego anunció un tren especial, destino: «Secreto». Le pregunté adónde iba y se puso toda rosa. A ti te da su silbato: si lo soplas, seguro que alguien te espera. Y trescientas cincuenta escamas.',
+      opts: [
+        { t: 'Así ya no pierdo ningún tren.', to: null, do: once('unnep11', 350, 2) },
+        { t: '¿Y ahora adónde vamos?', to: 'hub', do: once('unnep11', 350, 2) }
+      ]
+    },
+    aj_teendo11: offerNode('teendo11',
+      'Hay veinticuatro nubecitas de morros, porque alguien dijo una vez que hacía un día gris. Se lo tomaron a pecho. Al pie del arcoíris hay pintura, eso las anima. Si se despejan doce, ya cuenta como sol.',
+      'Les llevo un poco de color.', '¿Y quién fue ese alguien, Gruñón?', '¡Doce ya sonríen!'),
+    kesz_teendo11: thanksNode(
+      '¡Se han despejado! Una se puso naranja y anunció que desde hoy es una puesta de sol. No le llevé la contraria. Yo también me pasé trescientos años diciendo que ya me levantaba. ¡Aquí tienes tu recompensa!',
+      'Y es una puesta de sol preciosa.'),
+    aj_borond: offerNode('borond',
+      'Pelusa lleva trescientos años queriendo viajar. Hasta hizo la maleta, pero siempre espera a que los demás lleguen a casa. Entretanto, la maleta se perdió. ¿La buscarías? Que al menos el equipaje descanse.',
+      'Se la encontraré.', 'En ese tiempo habría llegado a pie.', '¡Ya está en el estante, bien cerrada!'),
+    kesz_borond: thanksNode(
+      'Se abrió sin querer. Llevaba sesenta pañuelos y un bañador. ¡Una nube que sueña con el mar! La invité a la cala de Tecla. Dijo que irá en cuanto llegue el último tren. Hasta entonces espero con ella, que eso se me da bien. Toma, tu recompensa.',
+      'No hay mejor compañía de viaje.'),
+    aj_vonatjegy: offerNode('vonatjegy',
+      'Hay un tren en vía muerta. Lleva trescientos años sin salir porque le falta un pasajero, y Pelusa no lo deja irse sin él. Quién es, lo dice el billete dorado, pero se extravió. Pobre, debe de estar muerto de vergüenza.',
+      'Averigüemos quién es.', 'Creo que ya sé quién puede ser.', 'Tengo el billete. ¡Léelo!'),
+    kesz_vonatjegy: thanksNode(
+      '«Un dragón, ventanilla». Era yo. …Le llevé el billete a Pelusa. Lo picó, silbó, y el tren salió, con trescientos años de retraso. Y Pelusa no lloró. Pero alguien tenía que hacerlo. Toma, tu recompensa.',
+      '¡Buen viaje, Gruñón! Yo te despido.'),
+
+    // ===== 12: the haunted castle. Lepedő úr, a ghost butler with perfect manners, is afraid of everything =====
+    szellem_elso: {
+      who: 'morgo',
+      text: 'Te doy la bienvenida al Castillo Encantado, Tesorería. Pero bajito: Don Sábano, el mayordomo, es un fantasma de modales impecables, y le da miedo todo. Esta mañana se miró al espejo, no vio a nadie y se desmayó.',
+      opts: [
+        { t: '¡Buenos días, Don Sábano! Solo vengo a ordenar.', to: 'szellem_elso2', mood: 1 },
+        { t: 'Veo que a ti ya te han hecho la cama.', to: 'szellem_elso3' }
+      ]
+    },
+    szellem_elso2: meet(12,
+      '¿Lo has visto? Hizo una reverencia detrás de la cortina. Luego le pidió perdón a la cortina. Dice que se alegra infinitamente de verte y que, a ser posible, no estornudes. Toma, un pequeño anticipo. ¡Que no tintinee, por favor!',
+      'Empiezo de puntillas.'),
+    szellem_elso3: meet(12,
+      'Don Sábano en persona me ahuecó la almohada. Se asustó de las plumas y saltó a la lámpara. Desde allí me dio las buenas noches, con una reverencia perfecta. Nunca me habían atendido así. Toma, un pequeño anticipo.',
+      'Lo ayudo a bajar y me pongo a ello.'),
+    szellem_vege: {
+      who: 'morgo',
+      text: 'Don Sábano recorrió el castillo él solo. ¡Sin vela! Luego vino a verme, pálido de angustia, a informar de un problema: desde la mañana no le da miedo nada. Teme haberse estropeado.',
+      opts: [
+        { t: '¡Dile que eso se llama valentía!', to: 'szellem_vege2', mood: 1 },
+        { t: '¿Y si le hago «uuuh»?', to: 'szellem_vege2' }
+      ]
+    },
+    szellem_vege2: {
+      who: 'morgo',
+      text: 'Se calmó y se puso a planchar un mantel enorme, para catorce. Le pregunté a quién esperamos. «Temo que se me escape», contestó, y se fue por la pared. Te manda su campanilla: tócala, y él pasará el miedo por ti. Y trescientas cincuenta escamas.',
+      opts: [
+        { t: 'No hay regalo más cortés.', to: null, do: once('unnep12', 350, 2) },
+        { t: '¿Para catorce? ¿Y ahora adónde vamos?', to: 'hub', do: once('unnep12', 350, 2) }
+      ]
+    },
+    aj_teendo12: offerNode('teendo12',
+      'Eso no es ropa sucia, Tesorería, son veinticuatro fantasmitas. Se arrugaron durmiendo. Con arrugas no se puede flotar, solo yacer con pena. En el caldero se calienta la plancha. Con doce ya se levanta una buena corriente.',
+      'Les plancharé las penas.', 'Tú también amaneces bastante arrugado.', '¡Doce ya flotan sin arrugas!'),
+    kesz_teendo12: thanksNode(
+      '¡Flotan, recién planchados y con raya! Uno aún estaba calentito, y me lo eché por encima. Soltó una risita. Don Sábano los miraba conmovido, y el vapor solo lo asustó dos veces. ¡Aquí tienes tu recompensa!',
+      'Un fantasma tibio es la mejor manta.'),
+    aj_kisszellem: offerNode('kisszellem',
+      'Lo escribió el fantasma más pequeño. Aprende a ulular, pero de momento solo le sale preguntando: «¿Uh?». Si alguien contesta «¿Cómo dices?», se apura y se esconde. Se ha vuelto a esconder. ¿Lo buscarías?',
+      'Lo busco, y hasta me asusto.', '¿Uh? Digo: ¿dónde?', '¡Ya flota en el estante!'),
+    kesz_kisszellem: thanksNode(
+      'Le pedimos que enseñara lo que sabe. Miró a su alrededor, vio tanto orden y se le escapó: «¡Uuuh!». ¡Perfecto! Don Sábano saltó a la repisa de la chimenea y aplaudió desde allí. Toma, tu recompensa.',
+      'Yo también me asusté. Palabra.'),
+    aj_portre: offerNode('portre',
+      'Don Sábano tiene un solo retrato de familia, porque el pintor se rindió: la familia es transparente, y él no paró de temblar. Ahora se ha extraviado. A ti no se atrevió a decírtelo. Me pidió que te lo pidiera. Te lo pido, por favor.',
+      'Lo buscaré con mucho gusto.', '¿Familia transparente? La tengo calada.', 'Ya está entre los retratos.'),
+    kesz_portre: thanksNode(
+      'Aquí están todos, un poco borrosos. Pero ¿quién es ese grandullón rojo del fondo, en el sofá? …Pero si soy yo. Dormido. Detrás vienen los nombres, y junto al mío pone: «De la familia. Se ruega no despertar». Toma, tu recompensa.',
+      'Es tu mejor retrato, Gruñón.'),
+
+    // ===== 13: the sweets factory. Karamella, a round bear, tastes everything before she gives it away =====
+    cukor_elso: {
+      who: 'morgo',
+      text: '¿Mmm? Perdón, tengo la boca llena. ¡Te doy la bienvenida a la Fábrica de Caramelos, Tesorería! Es de Caramela, la osa. Es redonda como un dónut y todo lo prueba antes que nadie. Hasta los picaportes. Uno sabe a fresa.',
+      opts: [
+        { t: '¡Huele a gloria! ¿Qué picaporte es?', to: 'cukor_elso2', mood: 1 },
+        { t: '¿Duermes en un malvavisco?', to: 'cukor_elso3' }
+      ]
+    },
+    cukor_elso2: meet(13,
+      'Dice Caramela que lo busques, ¡que es parte de la receta! Según ella, el mundo se sostiene porque alguien lo probó y asintió. Hace un rato te olisqueó a ti, y asintió con ganas. Toma, un pequeño anticipo. No es comestible.',
+      'Lástima. Pues me pongo a ello.'),
+    cukor_elso3: meet(13,
+      'Esta ya es mi segunda cama. La primera era de algodón de azúcar y desapareció por la noche sin dejar rastro. Caramela investigó y encontró uno. En mi lengua, rosa. Toma, un pequeño anticipo. Se pega un poco.',
+      'Lo lavo y me pongo a ello.'),
+    cukor_vege: {
+      who: 'morgo',
+      text: 'Caramela ha horneado toda la noche. Algo gigantesco, no cabe por la puerta. ¿Y sabes qué es lo más raro? ¡No lo ha probado! Se sentó delante, le temblaba la nariz, y no birló ni una miga.',
+      opts: [
+        { t: 'Seguro que es para algo muy importante.', to: 'cukor_vege2', mood: 1 },
+        { t: '¿Lo probamos por ella?', to: 'cukor_vege2' }
+      ]
+    },
+    cukor_vege2: {
+      who: 'morgo',
+      text: 'Le pregunté para quién era. «¡Para nadie!», dijo, y me metió un dónut en la boca. Al tragármelo, ya no recordaba la pregunta. Te manda su cuchara favorita, porque dice que ordenas con muy buen gusto. Y trescientas cincuenta escamas. Con azúcar glas.',
+      opts: [
+        { t: 'Qué honor. Y qué rico.', to: null, do: once('unnep13', 350, 2) },
+        { t: '¿Y ahora adónde vamos?', to: 'hub', do: once('unnep13', 350, 2) }
+      ]
+    },
+    aj_teendo13: offerNode('teendo13',
+      'Veinticuatro caramelos tiritan sin envoltorio. Ayer me apoyé en uno y seguimos juntos hasta la comida. Majo, pero muy apegado. En el rollo grande hay celofán. Con doce envueltos ya podré pasar entre ellos.',
+      'Y a cada uno, su lazo.', 'Al menos no te aburriste a solas.', '¡Doce ya llevan lazo!'),
+    kesz_teendo13: thanksNode(
+      '¿Oyes cómo crujen? Cada vez que paso a su lado, todos se arreglan el lazo. Yo también me probé el celofán. Dice Caramela que daría el pego como regalo. ¡Aquí tienes tu recompensa!',
+      '¡Pero que nadie te desenvuelva!'),
+    aj_habvero: offerNode('habvero',
+      'El batidor de Caramela es tan rápido que una vez montó la nata hasta hacerla nube. La nube salió por la ventana y encontró trabajo en el tren. ¡Sí, era Pelusa! Todavía manda decir que echa de menos ese sonido. ¿Buscarías el batidor?',
+      'Removeré cielo y nata.', 'O sea, ¿que Pelusa es comestible?', '¡Ya descansa entre los batidores!'),
+    kesz_habvero: thanksNode(
+      'Caramela montó enseguida un bol de nata, solo por oírlo. Abrimos la ventana para que se oyera también allá arriba. Al minuto empezó a llover. Tesorería, ¡era dulce! Toma, tu recompensa.',
+      'Entonces Pelusa lo oyó.'),
+    aj_mezessziv: offerNode('mezessziv',
+      'Caramela lo prueba todo. Solo hay un corazón de jengibre en el mundo al que nunca le dio un mordisco. Lo hizo hace trescientos años para alguien, y no dice para quién. Solo que aún no ha venido a recogerlo. ¿Lo buscarías?',
+      'Lo encontraré, y sin morderlo.', '¿Seguro que no te lo comiste tú?', 'El corazón está en el estante, entero.'),
+    kesz_mezessziv: thanksNode(
+      'No le falta ni una miga. Y mira lo que pone en letras de azúcar: «Para quien despierte a Gruñón». Lleva trescientos años esperando, Tesorería. A ti. …No lloro, es sirope. Toma, tu recompensa también.',
+      'Ni en sueños me lo como.'),
+
+    // ===== 14: the giant toy shop. Rugó, the jack-in-the-box, cannot whisper; everybody is hiding a birthday =====
+    jatek_elso: {
+      who: 'morgo',
+      text: '¡Me has desenvuelto! Digo: ¡te doy la bienvenida a la Juguetería Gigante, Tesorería! Es de Resorte, que vive en una caja y no sabe susurrar. Hace un momento saltó y gritó: «¡NO HAY NINGÚN SECRETO!». Y eso que no pregunté.',
+      opts: [
+        { t: '¡Qué grande es todo! ¿O he encogido yo?', to: 'jatek_elso2', mood: 1 },
+        { t: '¿Qué haces en una caja de regalo?', to: 'jatek_elso3' }
+      ]
+    },
+    jatek_elso2: meet(14,
+      'Dice Resorte que quien juega tiene siempre justo el tamaño que le gustaría. Yo he crecido un poco. Aunque puede que fuera el dónut. Toma, un pequeño anticipo. Parece dinero de juguete, pero es de verdad.',
+      '¡Pues juguemos a ordenar!'),
+    jatek_elso3: meet(14,
+      'Era justo de mi talla, y hasta trae almohada. Resorte me dijo que no me moviera de aquí y que no mirara detrás de la casa de muñecas. Luego se puso a silbar muy fuerte. Qué costumbres tan raras. Toma, un pequeño anticipo.',
+      'No pregunto nada. Me pongo a ello.'),
+    jatek_vege: {
+      who: 'morgo',
+      text: '¡Acércate, Tesorería! Todo está en su sitio, y aun así pasa algo. Hay un silencio como cuando doce aguantan la respiración a la vez. Y de la caja de Resorte ha salido una voz: «¡AQUÍ NO HAY NADIE!».',
+      opts: [
+        { t: '¡Vamos a verlo!', to: 'jatek_vege2', mood: 1 },
+        { t: 'Seguro que solo es el viento.', to: 'jatek_vege2' }
+      ]
+    },
+    jatek_vege2: {
+      who: 'morgo',
+      text: '«¡SORPRESA!» Resorte saltó antes que nadie, mucho antes del «tres». Luego, de detrás de la casa de muñecas, todos: Tecla, Terrón, Rosalía, Dionisio, Berta, Pelusa, Caramela. Don Sábano se asustó de sí mismo. En la ventana guiñó un ojo Cornelio, y un arbusto aplaudió.',
+      opts: [
+        { t: '¡Feliz cumpleaños, Gruñón!', to: 'jatek_vege3', mood: 1 },
+        { t: '¿Qué, ya adivinas qué día es hoy?', to: 'jatek_vege3' }
+      ]
+    },
+    jatek_vege3: {
+      who: 'morgo',
+      text: 'Mi cumpleaños. Trescientos me pasé durmiendo. Y siempre vino alguien, comió un trozo de tarta sin hacer ruido y me arropó. Las seis postales eran solo para que no estorbara mientras lo preparaban. ¿Tú lo sabías, Tesorería?',
+      opts: [
+        { t: 'Ni una palabra. ¡Lo juro!', to: 'jatek_vege4' },
+        { t: 'Resorte lo susurró. Se enteró todo el mundo.', to: 'jatek_vege4' }
+      ]
+    },
+    jatek_vege4: {
+      who: 'morgo',
+      text: 'Luego Cornelio acabó su frase. Yo creía que contaba que estaba feliz. Y era solo el principio: «¡Fe-liz cum-ple-a-ños, Gru-ñón!». En la tarta ardían mil trescientas velas. De un soplido acabé con todas. Y con la cortina.',
+      opts: [
+        { t: 'La cortina no cuenta. ¿Qué pediste?', to: 'jatek_vege5', mood: 1 },
+        { t: '¡Muy bien! La próxima, hacia fuera.', to: 'jatek_vege5' }
+      ]
+    },
+    jatek_vege5: {
+      who: 'morgo',
+      text: 'Quise pedir algo que me faltara. Busqué y busqué, y no encontré nada. Luego me preguntaron cuándo es tu cumpleaños, y no lo sabía. Así que parto el mío contigo. Desde hoy, este día también es tuyo. Da de sobra para dos.',
+      opts: [
+        { t: 'Es el mejor regalo que me han hecho.', to: 'jatek_vege6', mood: 1 },
+        { t: '¿La tarta también va a medias?', to: 'jatek_vege6' }
+      ]
+    },
+    jatek_vege6: {
+      who: 'morgo',
+      text: 'Luego abrimos la caja de Berta. Había un mapa que nunca le había enseñado a nadie. Salen todos los caminos del mundo, y todos llevan a la sala del tesoro. Berta me miró y dijo: «A casa». ¡Lo dijo! Don Sábano se desmayó, pero con mucha cortesía.',
+      opts: [
+        { t: '¿Entonces nos vamos a casa?', to: 'jatek_vege7' },
+        { t: 'Voy a reventar la burbuja de Cornelio.', to: 'jatek_vege7' }
+      ]
+    },
+    jatek_vege7: {
+      who: 'morgo',
+      text: 'A casa ya iremos mañana. Aún sigue el baile, y la risa de Cornelio no ha terminado. Pero toma esto: quinientas escamas, con lazo, y una llave, la duodécima. No es de vacaciones: es la del tesoro. Mañana te llevo yo el cacao. Si me levanto.',
+      opts: [
+        { t: 'Y si no, ya te despertaré yo.', to: null, mood: 1, do: once('unnep14', 500, 3) },
+        { t: '¡A bailar, Gruñón! Sentado también vale.', to: null, do: once('unnep14', 500, 3) }
+      ]
+    },
+    aj_teendo14: offerNode('teendo14',
+      'A veinticuatro ratones se les acabó la cuerda y se cayeron de lado. A mí no me parece grave, pero Resorte dice que corretear les sienta bien. En la caja de llaves están las de cuerda. ¡A mí no me des cuerda, por favor!',
+      'Solo les daré cuerda a los ratones.', '¿De qué tamaño sería tu llave?', '¡Doce ya corretean!'),
+    kesz_teendo14: thanksNode(
+      '¡Corren en círculos, y se nota que tienen prisa por llegar! Le pregunté a uno adónde. «¡Ahora te lo digo!», contestó, y salió disparado. Desde entonces ha vuelto dieciséis veces a disculparse. ¡Aquí tienes tu recompensa!',
+      'Te has cansado de mirarlos, ¿verdad?'),
+    aj_kisocs: offerNode('kisocs',
+      'Lo dictó Resorte. «¡BUSCA A MI HERMANITO!» El pequeño también vive en una caja, pero nunca ha saltado, porque espera el momento adecuado. Y Resorte se los quita todos. ¿Lo buscarías? Con cuidado, es tímido.',
+      'Lo busco y espero con él.', 'Eso lo oyeron hasta en el desierto.', '¡Ya está entre los títeres!'),
+    kesz_kisocs: thanksNode(
+      'Nos sentamos ante el estante, en silencio. De pronto se abrió la caja, y se asomó. Despacio, sin ruido, justo a tiempo. Resorte se emocionó tanto que se olvidó de saltar. ¡Un minuto entero! Luego se acordó. Toma, tu recompensa.',
+      'Hay momentos que merecen la espera.'),
+    aj_kirakos: offerNode('kirakos',
+      'Hay aquí un puzle que nadie ha podido terminar, porque le falta una pieza. Resorte sabe qué sale en él, pero cuando iba a decirlo, alguien le cerró la caja a toda prisa. Me pica mucho la curiosidad. ¿Lo buscarías?',
+      'Lo encuentro y lo montamos.', '¿Se la cerró? Interesante. ¿Por qué será?', 'Está en el estante, casi entero.'),
+    kesz_kirakos: thanksNode(
+      '¡Salimos todos, alrededor de una tarta enorme! Falta una sola pieza, justo a mi lado. Resorte saltó: «¡ES EL SITIO DE LA TESORERÍA!». Y es verdad que tiene tu forma. Toma, tu recompensa. ¿Qué estaremos celebrando con tantas ganas?',
+      'Ni me lo imagino, Gruñón.')
   });
 
   // Friendship: "mood" on an option counts only for the first such choice in a node, so it cannot be farmed.
