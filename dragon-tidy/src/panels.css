@@ -85,8 +85,7 @@ background:repeating-linear-gradient(90deg,#0004 0 2px,#0000 2px 9px,#ffffff06 9
 #tabs{flex-direction:column;order:4}#keeper .bar{order:3;display:flex;flex-direction:column;gap:14px}#keeper .count{justify-content:center;padding:8px 10px;border-radius:12px;background:#0005;box-shadow:inset 0 0 0 2px #ffc64a44}
 #goods{padding-top:30px}.rows{--n:3}
 }
-@media(min-width:1000px){.rows{--n:4}.r1{--n:5}.r1 .deco{display:none}.niche,.deco{height:124px}.niche>i{width:94px;height:94px}}
-@media(max-width:479px),(min-width:1000px){.r0 .deco{display:none}}
+@media(min-width:1000px){.rows{--n:4}.r2{--n:5}.niche,.deco{height:124px}.niche>i{width:94px;height:94px}}
 @media(min-width:700px) and (max-height:560px){
 #shop{--aw:calc(38px + var(--st))}#keeper{gap:8px;padding-top:0}#quip{display:none}#berry{width:88px;margin-top:-2px}#purse span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#shop h2{font-size:27px}
 #tabs{flex-direction:row}#tabs button{flex:1;justify-content:center;padding:4px}#tabs span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -153,10 +152,36 @@ background:radial-gradient(120% 90% at 50% 0,#fff6df,#ecd3a0);box-shadow:0 0 0 3
 #sky{display:flex;gap:6px 14px}#grove .top #sky button{padding:2px 4px 4px;min-height:44px;background:none;box-shadow:none;border-radius:0;font:700 clamp(24px,3.4vw,40px) "Grenze Gotisch",serif;color:#b9a77f;border-bottom:4px solid #0000}#grove .top #sky button.here{color:var(--gold);border-color:var(--gold);text-shadow:0 3px 0 #4a1f0c}
 #tree.sky{background:radial-gradient(70vw 60vh at 50% 8%,#f0a5c855,transparent 75%),radial-gradient(90vw 60vh at 40% 105%,#5fb8d866,transparent 75%),#1a1f4d}#tree.sky #grove .top{background:linear-gradient(#1a1f4d 86%,#1a1f4d00)}#tree.sky #branches>svg{filter:hue-rotate(62deg) saturate(1.15) brightness(1.12)}
 #tree.sky button.leaf.b0{--c:rgb(var(--glt))}#tree.sky button.leaf.b1{--c:#ff9ec4}#tree.sky button.leaf.b2{--c:#ffd76a}#tree.sky .leaf .nm{background:#1a1f4dd0}#tree.sky .leaf.sel .nm{background:var(--cream)}
-#sky button{white-space:nowrap}#purse{flex:none}#purse span{white-space:nowrap}
-@media(max-width:699px){#sky{flex:1 0 100%}#tree.sky .sign{font-size:15px;padding:3px 8px 5px}}
+#purse{flex:none}#purse span{white-space:nowrap}
+@media(max-width:699px){#sky{flex:1 0 100%}#tree:is(.sky,.gold) .sign{font-size:15px;padding:3px 8px 5px}}
 @media(max-height:560px) and (min-width:700px){#grove .top #sky button{font-size:26px;min-height:44px}}
 @media(min-width:700px) and (max-width:900px) and (max-height:560px){#sky{gap:6px 10px}#grove .top{gap:10px 14px}#grove .top #sky button{font-size:23px}#pts span{max-width:130px}}
-@media(min-width:700px) and (max-width:900px) and (max-height:560px){.sign{font-size:18px;padding:3px 10px 5px}#tree.sky .sign{font-size:15px;padding:3px 8px 5px}}
+@media(min-width:700px) and (max-width:900px) and (max-height:560px){.sign{font-size:18px;padding:3px 10px 5px}#tree:is(.sky,.gold) .sign{font-size:15px;padding:3px 8px 5px}}
 @media(min-width:700px) and (max-height:350px){#detail{padding:7px 12px 9px;gap:3px 10px}#stext{font-size:15px;line-height:1.2;margin-bottom:3px}}@media(pointer:coarse){#tabs button{min-height:44px}}
 @media(min-width:700px) and (max-height:560px){#stall{grid-template-columns:clamp(210px,25vw,300px) minmax(0,1fr)}#tabs{gap:5px}#tabs button,#keeper .bar button,#tipb{min-height:44px}}
+
+/* ---------- the third tree: all of gold, at dusk ---------- */
+#tree.gold{--d0:#2c1226;--glow:#ffe08a;--lf1:#e2a02a;--lf0:#7a4a24;--fr1:#7a5634;--fr2:#3f2219;--fr3:#94713f;--fr4:#8a6a2a;
+background:radial-gradient(64vw 58vh at 40% 100%,#ffa63e8c,transparent 72%),radial-gradient(90vw 70vh at 38% 40%,#b4502f8c,transparent 76%),linear-gradient(#2c122600 40%,#7a2f2a88),var(--d0)}
+#tree.gold #grove .top{background:linear-gradient(var(--d0) 86%,transparent)}
+#tree.gold button.leaf.b0{--c:#ffcf4d}#tree.gold button.leaf.b1{--c:#ffb27a}#tree.gold button.leaf.b2{--c:#fff0b0}
+#tree.gold .leaf .nm{background:rgb(44 18 38/.82)}#tree.gold .leaf.no .nm{color:#e2cdb4}#tree.gold .leaf.sel .nm{background:var(--cream);color:#2b1503}
+#tree.gold .leaf.has .pip{color:#3b1710}#tree.gold .sign{color:#3b1710;background:linear-gradient(#ffe08a,#dd9a26);box-shadow:0 0 0 2px #3b1710,inset 0 2px 0 #fff6,0 5px 9px #0007}
+/* three pages in one line; a name too long for its share breaks between its words */
+#grove .top #sky{min-width:0}#grove .top #sky button{flex:0 1 auto;min-width:0;line-height:1;overflow-wrap:normal;hyphens:none}
+@media(max-width:699px){#grove .top #sky{justify-content:space-between}#grove .top #sky button{font-size:clamp(17px,5.4vw,26px)}}
+@media(min-width:700px) and (max-width:1000px){#pts span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#treex{flex:none}}
+@media(min-width:1001px){#grove .top #sky button{font-size:clamp(24px,2.7vw,40px)}#pts span{max-width:190px}#treex{flex:none}}
+
+/* ---------- what only this hall sells ---------- */
+.shelf.own h3,#tabs button.own{color:#fff3cf;background:linear-gradient(#2c8476,#1c5a52)}.shelf.own{box-shadow:0 0 0 3px var(--bark),0 0 0 6px var(--gold),0 14px 30px #000a}
+#tabs button.own{box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 #1c0d08}#tabs button.own:hover{background:#2c8476}#tabs button.own[aria-current=true]{background:var(--gold);color:#2b1503}
+.under{position:relative;z-index:2;margin:0 -12px;padding:9px 26px 10px;font-size:16px;line-height:1.25;color:#ffe9bd;background:#1c5a5266}
+.shelf.own .deco{display:flex}@media(min-width:480px) and (max-width:999px){.shelf.own .deco{display:none}}
+@media(max-width:699px){.under{margin:0 -7px;padding:8px 18px 9px;font-size:15px}#tabs button.own{grid-column:1/-1;flex-direction:row;justify-content:center;align-items:center;font-size:16px}}
+@media(min-width:700px) and (max-height:560px){#tabs button.own{grid-column:1/-1}#tabs button.own span{position:static;width:auto;height:auto;clip-path:none;font-size:15px}#tabs button.own i{width:26px;height:26px}.under{font-size:15px;padding-top:7px;padding-bottom:7px}}
+/* the smallest phones, lying down: the head of the tree is one line, not two */
+@media(min-width:560px) and (max-width:699px) and (max-height:480px){#grove .top{flex-wrap:nowrap;padding-top:calc(7px + var(--st));padding-bottom:8px}#grove .top #sky{flex:1 1 auto;justify-content:flex-start}#grove .top #sky button{font-size:22px}#grove .top .count{flex:none}#pts span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#treex{flex:none}}
+/* nine tabs on a computer: two by two, so that all of them stay in view beside the shelves */
+@media(min-width:1000px) and (min-height:561px) and (max-height:900px){#tabs{grid-template-columns:1fr 1fr}#tabs button{padding:4px 7px 5px 6px;gap:6px;font-size:14.5px;min-width:0}#tabs button.own{grid-column:1/-1;font-size:16px}#tabs i{width:28px;height:28px}#berry{width:min(80%,15dvh)}#keeper,#keeper .bar{gap:10px}}
+@media(min-width:1000px) and (min-height:561px) and (max-height:680px){#quip{display:none}}
