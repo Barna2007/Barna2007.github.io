@@ -2044,6 +2044,7 @@ L.loading('es');
       return 'hub';
     },
     nodes,
-    quests
+    quests,
+    offers: OFFERS
   };
 })();

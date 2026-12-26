@@ -683,7 +683,7 @@ function openMap() {
   $('panel').hidden = $('hud').hidden = true; if (from === 'menu') $('menu').hidden = true; Sfx.map && Sfx.map();
   let gone = false; WorldMap.onclose = () => { if (!gone) closeMap(from); };
   WorldMap.open(ALLHALLS.filter(n => PART.has(n)).map(n => { const r = n === PART.n ? null : S.rooms[n], done = r ? tidyIn(r) : n === PART.n ? given() / TOTAL : 0, won = r ? !!r.won : n === PART.n && S.won;
-    return { n, name: t(HALLS[n].name), text: t(PLACES[n]), open: hallOpen(n), percent: won ? 100 : Math.min(99, Math.floor(done * 100)), won, hint: hallOpen(n) ? '' : n < 4 ? t('Előbb rakj rendet itt: {0}', t(HALLS[n - 1].name)) : t('Előbb rakd rendbe a felét itt: {0}', t(HALLS[n - 1].name)) }; }),
+    return { n, name: t(HALLS[n].name), text: t(PLACES[n]), open: hallOpen(n), percent: won ? 100 : Math.min(99, Math.floor(done * 100)), won, side: window.Tasks && hallOpen(n) && (r || n === PART.n) ? Tasks.far(n, r) : '', hint: hallOpen(n) ? '' : n < 4 ? t('Előbb rakj rendet itt: {0}', t(HALLS[n - 1].name)) : t('Előbb rakd rendbe a felét itt: {0}', t(HALLS[n - 1].name)) }; }),
     PART.n, n => { gone = n !== PART.n; WorldMap.close(); if (gone) { if (from === 'menu') return travel(n); mode = 'play'; fly1(n); } });
 }
 function closeMap(from) { if (from === 'menu') { mode = 'menu'; $('menu').hidden = false; } else if (from === 'pause') openPanel(false); else startPlay(); }
@@ -1135,7 +1135,7 @@ function refresh() {
   put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (!p ? '' : ' · ' + (S.skills.length < ALL ? t('{0} tudáspont', p) : t('Mester: +{0}% bér', master())))); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
   $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tH').hidden = !has('v5'); $('tC').hidden = !has('g8'); $('tV').hidden = !has('v8'); label('tV', t(wasAt ? 'Vissza' : 'Ládák')); $('tG').hidden = !own('bomb'); $('tB').hidden = !has('d4'); label('tG', t('Bomba {0}', own('bomb')));
   $('tX').hidden = !S.held.length; if (touch) $('hud').style.setProperty('--mag', Math.min(4, 1 + $('magic').querySelectorAll('button:not([hidden])').length)); // how wide the magic buttons are: the toast fits in beside them
-  const q = window.UI && UI.questLine(); const j = jobLine(); $('quest').hidden = !q && !j && !$('q3').textContent; put('q1', q || ''); put('q2', j);
+  const q = window.UI && UI.questLine(); const j = jobLine(); const some = window.Tasks && Tasks.hud($('q4'), !!(q && j)); $('quest').hidden = !q && !j && !some && !$('q3').textContent; put('q1', q || ''); put('q2', j);
 }
 function hints() {
   let a = '', b = '', cls = '';
@@ -1185,6 +1185,7 @@ function openPanel(win) {
   put('ptext', win && TALE ? t(TALE.win) + ' ' + t('{0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}.', TOTAL, relics.length, clock(S.time)) + mouseLine() : win && P3 ? t('A Csillagtorony ragyog! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó azt mondja, innen már csak a Hold rendetlen.', TOTAL, relics.length, clock(S.time)) : win && P2 ? t('Az Üvegkert megint kert! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó meghatódott, és ezt a pollenre fogja.', TOTAL, relics.length, clock(S.time)) : win ? t('Morgó felébredt, körülnézett, és háromszáz év óta először látja a saját padlóját. {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Menj oda hozzá, van mondanivalója!', TOTAL, relics.length, clock(S.time)) : N ? t('Eddigi játékidő: {0}. A játék automatikusan ment a telefonodra.', clock(S.time)) : t('Eddigi játékidő: {0}. A játék automatikusan ment ebben a böngészőben.', clock(S.time)));
   $('again').hidden = !S.won; put('again', t('Hapci! Új kör'));
   put('resume', win ? t('Körülnézek') : t('Folytatás')); put('reset', t('Új játék'));
+  if (window.Tasks) Tasks.page($('todo'), $('todon'));
   $('cat').replaceChildren(...CATS.map((c, i) => {
     const d = document.createElement('div'), h = document.createElement('h4'), u = document.createElement('ul'), mine = relics.filter(r => r.data.cat === i);
     h.textContent = `${t(c)} ${mine.filter(r => r.where === 'shelf').length}/6`;
@@ -1245,6 +1246,7 @@ $('again').onclick = e => {
 };
 let resetting = false;
 window.Carry && Carry.start({ save: () => snapshot(), put(d) { const j = JSON.stringify(d); resetting = true; if (N) N.save(j); try { localStorage.setItem(KEY, j); localStorage.removeItem(OLD); } catch (x) { } window.claude?.hot?.snapshot?.(() => d); location.reload(); } }); // the save as a line of text, for another device
+try { $('o_tasks').checked = pref('tasks') !== '0'; } catch (e) { } window.Tasks && Tasks.show($('o_tasks').checked); $('o_tasks').onchange = e => { keepPref('tasks', e.target.checked ? '1' : '0'); Tasks.show(e.target.checked); refresh(); };
 $('buzzl').hidden = !N; $('iosmute').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || /^MacIntel/.test(navigator.platform) && navigator.maxTouchPoints > 1); $('about').hidden = !N; if (N && N.version) try { $('ver').textContent = N.version() + (PCAPP ? ' · PC' : ''); } catch (e) { }
 try { $('buzz').checked = localStorage.getItem('sarkanyrend-buzz') !== '0'; } catch (e) { }
 $('buzz').onchange = e => { try { localStorage.setItem('sarkanyrend-buzz', e.target.checked ? '1' : '0'); } catch (x) { } buzz('click'); };
@@ -1447,7 +1449,7 @@ function step(dt) {
   }
   if (dirty.size) { redrawChunks(); shadeDirty = true; }
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
-    lodIn = .25; const c = camera.position, sharp = touch ? 6 : 11;
+    lodIn = .25; if (mode === 'play' && window.Tasks) Tasks.hud($('q4'), !!($('q1').textContent && $('q2').textContent)); const c = camera.position, sharp = touch ? 6 : 11;
     for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on && !touch ? liteCoins[d < 8 ? 2 : d < 14 ? 1 : LV && d > 15 ? 4 : 0] : Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : TOTAL > 30000 ? 6 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > (TOTAL > 30000 ? 10.5 : 15) ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
     if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? PAINTED ? .5 : 1 : .25; redrawShade(); }
     if (Lite.on && (liteIn -= .25) < 0) { liteIn = 1; Lite.apply(); }

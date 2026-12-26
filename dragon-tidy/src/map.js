@@ -249,7 +249,7 @@ function frame() {
   ui.more = [-1, 1].map(d => { const b = el('button', 'wm-more ' + (d < 0 ? 'back' : 'on')); b.type = 'button'; b.tabIndex = -1; b.hidden = true; b.setAttribute('aria-hidden', 'true'); b.innerHTML = pic(P(d < 0 ? 'M40 12L18 32l22 20' : 'M24 12l22 20-22 20', 'none', S('#ffc64a', 9)), '0 0 64 64'); b.onclick = () => { tap(); ui.scroll.scrollBy({ left: d * Math.max(G.col, ui.scroll.clientWidth - G.col), behavior: calm() ? 'auto' : 'smooth' }); }; return b; });
   ui.scroll.addEventListener('scroll', edges, { passive: true }); ui.scroll.addEventListener('wheel', e => { if (!root.classList.contains('long') || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); ui.scroll.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); }, { passive: false });
   ui.card = el('div', 'wm-card'); ui.name = el('h3'); ui.art = el('i', 'wm-big'); ui.state = el('p', 'wm-state'); ui.text = el('p', 'wm-text'); ui.fly = el('button', 'wm-go'); ui.fly.type = 'button'; ui.fly.onclick = () => fly(sel);
-  const words = el('div', 'wm-words'); words.setAttribute('aria-live', 'polite'); words.append(ui.name, ui.state, ui.text); ui.card.append(ui.art, words, ui.fly); root.append(top, ui.scroll, ...ui.more, ui.card);
+  const words = el('div', 'wm-words'); words.setAttribute('aria-live', 'polite'); ui.side = el('p', 'wm-side'); words.append(ui.name, ui.state, ui.text, ui.side); ui.card.append(ui.art, words, ui.fly); root.append(top, ui.scroll, ...ui.more, ui.card);
   root.addEventListener('keydown', key); for (const e of ['keyup', 'pointerdown', 'pointerup', 'click', 'wheel', 'touchstart', 'touchmove']) root.addEventListener(e, v => v.stopPropagation(), { passive: true });
   document.body.append(root); seen = new ResizeObserver(() => { if (root && !busy) lay(); }); seen.observe(ui.scroll);
 }
@@ -283,7 +283,7 @@ function pick(n, quiet) {
   for (const s of ui.map.querySelectorAll('.wm-shoal')) s.classList.toggle('sel', +s.dataset.n === sel);
   ui.name.textContent = nameOf(p); ui.art.innerHTML = pic(ART[p.n] || '', '0 0 120 104'); ui.art.classList.toggle('shut', !p.open); ui.state.className = 'wm-state' + (p.won ? ' won' : p.open ? '' : ' shut'); ui.state.style.setProperty('--p', pctOf(p) + '%'); ui.state.replaceChildren();
   const i = el('i'); if (!p.open) i.innerHTML = LOCK; else if (p.won) i.innerHTML = STAR; else i.className = 'pie'; ui.state.append(i, el('span', '', !p.open ? t('Még zárva') : p.won ? t('Ragyog a rend!') : t('{0}% rendben', pctOf(p))));
-  ui.text.textContent = !p.open && p.hint ? t(p.hint) : t(p.text || TEXT[p.n] || ''); ui.fly.hidden = !p.open; ui.fly.disabled = p.n === here; ui.fly.textContent = p.n === here ? t('Itt vagy most') : t('Odautazom');
+  ui.text.textContent = !p.open && p.hint ? t(p.hint) : t(p.text || TEXT[p.n] || ''); ui.side.textContent = p.side || ''; ui.fly.hidden = !p.open; ui.fly.disabled = p.n === here; ui.fly.textContent = p.n === here ? t('Itt vagy most') : t('Odautazom');
   if (!quiet) show(p.n, true);
 }
 function show(n, soft) { // brings a place into the middle of the window

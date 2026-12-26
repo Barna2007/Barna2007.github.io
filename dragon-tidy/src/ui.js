@@ -60,8 +60,8 @@ function questLine() {
   if (!ctx.relics && !S.round) return t('Vidd az ereklyét a polcára');
   if (!S.flags[[0, 'morgo_ismer', 'kert_ismer', 'torony_ismer'][G.PART] || 'ismer' + G.PART]) return t('Beszélj Morgóval, a sárkánnyal');
   if (!G.has('g1') && G.points()) return t('Tanuld meg a Tudásfánál: {0}', t('Fürge ujjak'));
-  const mine = Object.keys(S.quests).filter(q => S.quests[q] === 'on' && DIALOG.quests[q] && ((DIALOG.quests[q].part || 1) === G.PART || DIALOG.quests[q].done(ctx))), id = mine.find(q => DIALOG.quests[q].done(ctx)) || mine[0]; if (!id) return '';
-  const q = DIALOG.quests[id]; return q.done(ctx) ? t('Kész: {0}. Szólj Morgónak!', q.title) : t('Feladat: {0}', q.title);
+  const mine = Object.keys(S.quests).filter(q => S.quests[q] === 'on' && DIALOG.quests[q] && ((DIALOG.quests[q].part || 1) === G.PART || DIALOG.quests[q].done(ctx))), id = mine.find(q => DIALOG.quests[q].done(ctx)) ; if (!id) return Tasks.asks() ? t('Morgónak van számodra feladata') : '';
+  return t('Kész: {0}. Szólj Morgónak!', DIALOG.quests[id].title); // what is still to be done stands in the list below
 }
 
 // ---------- shop ----------
@@ -314,6 +314,6 @@ function closeLooks() {
   if (G.mode !== 'looks') return; $('looks').hidden = true; G.mode = looksFrom; const pause = looksFrom === 'pause'; $(pause ? 'panel' : 'menu').hidden = false; if (pause) $('panel').scrollTop = looksAt; (pause ? $('tolooks') : $('halls').lastChild).focus({ preventScroll: true });
 }
 $('tolooks').onclick = () => { Sfx.uiTap(); openLooks(); }; $('lookx').onclick = () => { Sfx.uiTap(); closeLooks(); }; $('lookgo').onclick = () => G.setLook(wish, looksFrom === 'menu');
-window.UI = { openLooks, closeLooks, lookName, gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
+window.UI = { ctx, openLooks, closeLooks, lookName, gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
 G.boot();
 })();

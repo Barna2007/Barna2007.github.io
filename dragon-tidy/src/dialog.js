@@ -2043,6 +2043,7 @@
       return 'hub';
     },
     nodes,
-    quests
+    quests,
+    offers: OFFERS
   };
 })();
