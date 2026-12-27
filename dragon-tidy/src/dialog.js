@@ -443,7 +443,7 @@
     // ===== Morgó: first meeting =====
     elso: {
       who: 'morgo',
-      text: 'Hrrr… ki az? Ha rabló vagy, a kijárat mögötted van. Ha a számlát hoztad, nem vagyok itthon. Ha viszont te vagy az új kincstáros, akkor lábujjhegyen, kérlek. Éppen rendkívül fontos semmittevést végzek.',
+      text: 'Hrrr… ki az? Ha te vagy az új kincstáros, akkor lábujjhegyen, kérlek. Éppen rendkívül fontos semmittevést végzek.',
       opts: [
         { t: 'Én vagyok az új kincstáros. Örülök, hogy itt lehetek!', to: 'elso_kedves', mood: 1 },
         { t: 'Ez itt kincstár, vagy felborult egy szekér?', to: 'elso_pimasz', mood: -1 },
@@ -453,37 +453,28 @@
     },
     elso_kedves: {
       who: 'morgo',
-      text: 'Milyen jól nevelt! Morgó vagyok, e csarnok ura, éke és legnagyobb bútordarabja. Háromszáz éve nem köszönt rám senki ilyen szépen. Igaz, csúnyán sem.',
-      opts: [
-        { t: 'Mi lenne a dolgom?', to: 'elso_kozos' },
-        { t: 'Akkor éppen ideje volt.', to: 'elso_kozos' }
-      ]
-    },
-    elso_pimasz: {
-      who: 'morgo',
-      text: 'Felborult szekér! Tudd meg, hogy itt szigorú rendszer uralkodik: minden ott van, ahová leesett. Morgó vagyok, és nagyra becsülöm a bátorságot. Ebéd után. Ebéd előtt kevésbé.',
-      opts: [
-        { t: 'Akkor ebéd után is pimasz leszek. Mi a dolgom?', to: 'elso_kozos' },
-        { t: 'Bocsánat, kicsúszott. Miben segíthetek?', to: 'elso_kozos', mood: 1 }
-      ]
-    },
-    elso_uzlet: {
-      who: 'morgo',
-      text: 'Egyenes beszéd, ezt szeretem. Morgó vagyok, a munkaadód. Pikkelyben fizetek: rólam hullik, neked terem. Minden elrakott holmiért jár, és garantáltan friss.',
-      opts: [
-        { t: 'Megegyeztünk. Mi a teendő?', to: 'elso_kozos' },
-        { t: 'Vedlett pikkely? Láttam már rosszabb bért is.', to: 'elso_kozos' }
-      ]
-    },
-    elso_kozos: {
-      who: 'morgo',
-      text: 'Egyszerű: az érme a színéhez illő ládába való, az ereklye a maga polcára. Én felügyelek. Csukott szemmel, mert úgy alaposabb. Nesze, húsz pikkely előleg. Vigyázz, még meleg.',
+      text: 'Milyen jól nevelt! Morgó vagyok, e csarnok legnagyobb bútordarabja. Nesze, húsz pikkely előleg. Vigyázz, még meleg.',
       opts: [
         { t: 'Köszönöm, neki is látok!', to: null, do: once('morgo_ismer', 20) },
         { t: 'Előbb kérdeznék még valamit.', to: 'hub', do: once('morgo_ismer', 20) }
       ]
     },
-
+    elso_pimasz: {
+      who: 'morgo',
+      text: 'Felborult szekér! Itt szigorú rend van: minden ott hever, ahová leesett. Morgó vagyok. Nesze, húsz pikkely előleg, a bátorságodért.',
+      opts: [
+        { t: 'Köszönöm, neki is látok!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'Előbb kérdeznék még valamit.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
+    elso_uzlet: {
+      who: 'morgo',
+      text: 'Egyenes beszéd, ezt szeretem. Morgó vagyok, a munkaadód. Pikkelyben fizetek: rólam hullik, neked terem. Nesze, húsz pikkely előleg.',
+      opts: [
+        { t: 'Köszönöm, neki is látok!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'Előbb kérdeznék még valamit.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
     // ===== Morgó: hub =====
     hub: {
       who: 'morgo',
@@ -1052,7 +1043,7 @@
     // ===== Bogyó =====
     b_elso: {
       who: 'bogyo',
-      text: 'Jó napot, jó estét, nálam mindegy! Bogyó vagyok, vándorkereskedő. A vándorlást abbahagytam, mert itt jó a gerenda. Ne tekergesd a nyakad, kedves vevő, a portéka a te kedvedért talpon áll!',
+      text: 'Jó napot, jó estét, nálam mindegy! Bogyó vagyok, a kereskedő. Pikkelyért bármit!',
       opts: [
         { t: 'Örvendek! Lássuk a portékát!', to: null, do: openShop },
         { t: 'Miért lógsz fejjel lefelé?', to: 'b_log', do: set('bogyo_ismer') },

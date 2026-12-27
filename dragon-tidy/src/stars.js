@@ -5,7 +5,7 @@
 const T3 = window.THREE, t = (...a) => window.L ? L.t(...a) : a[0], $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const defs = {}, NEED = [0, .4, 1]; let G, I, S, N, now = null, hunt = null, touches = [], plats = [], ready = false, told = null, tick1 = 0;
 const list = n => defs[n] || [], got = (n, i) => !!((S.stars || {})[n] || [])[i], count = n => n ? list(n).filter((_, i) => got(n, i)).length : Object.keys(S.stars || {}).reduce((a, k) => a + (S.stars[k] || []).filter(Boolean).length, 0);
-const open = i => i === 0 ? N > 1 || !!S.round || G.given() > 0 : S.won || i === 1 && G.given() / G.TOTAL >= NEED[1];
+const open = i => i === 0 ? N > 1 || !!S.round || S.won || G.given() >= 250 || S.skills.length > 2 || got(N, 0) || !!((S.starbits || {})[N] || []).length : S.won || i === 1 && G.given() / G.TOTAL >= NEED[1];
 
 // ---------- what a challenge may use ----------
 function kit(def, i, run) {

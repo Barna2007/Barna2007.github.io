@@ -22,6 +22,8 @@ const ctx = {
 };
 function note(s) { const n = el('span', '', s); $('gain').append(n); setTimeout(() => n.remove(), 3200); }
 function talk(w) {
+  if (w === 'bogyo' && !S.flags.bogyo_ismer && window.Guide && Guide.step === 'buy') { S.flags.bogyo_ismer = 1; who = null; return openShop(); } // the first time straight to the goods
+  if (window.Guide && Guide.step === 'meet') S.flags.kezdo = 2;
   G.mode = 'talk'; who = w; $('hud').hidden = true; $('talk').hidden = false; $('gain').replaceChildren(); $('who').textContent = t(NAME[w]);
   if (w === 'morgo' && !S.won) G.room.dragon.setMode('drowsy');
   go(DIALOG.start(w, ctx));
@@ -48,19 +50,21 @@ function tick(dt) {
   if (G.mode === 'shop' && drawn !== S.scales) drawShop(); if (G.mode === 'tree' && drawnPts !== G.points()) drawTree();
   if (!speaking || G.mode !== 'talk') return;
   wait -= dt; let n = shown;
-  while (wait <= 0 && n < full.length) { const c = full[n++]; wait += /[.!?…]/.test(c) ? .2 : /[,:;–]/.test(c) ? .1 : .026; Sfx.voice(node.who || who, c); }
+  while (wait <= 0 && n < full.length) { const c = full[n++]; wait += /[.!?…]/.test(c) ? .11 : /[,:;–]/.test(c) ? .05 : .013; Sfx.voice(node.who || who, c); }
   if (n !== shown) { shown = n; $('say').textContent = full.slice(0, n); }
   if (shown >= full.length) options();
 }
 $('talk').addEventListener('click', e => { if (speaking && !e.target.closest('button')) options(); });
 function questLine() {
+  if (window.Guide && Guide.on) return '';
   // the first few minutes: one next step at a time
-  if (!G.given() && G.PART === 1 && !S.round) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket, egyenként ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
+  if (!G.given() && G.PART === 1 && !S.round) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
   if (!ctx.relics && !S.round && !S.held.length) return t('Vegyél fel egy ereklyét');
   if (!ctx.relics && !S.round) return t('Vidd az ereklyét a polcára');
   if (G.PART === 1 && !S.flags.morgo_ismer) return t('Beszélj Morgóval, a sárkánnyal');
   if (!G.has('g1') && G.points()) return t('Tanuld meg a Tudásfánál: {0}', t('Fürge ujjak'));
-  const mine = Object.keys(S.quests).filter(q => S.quests[q] === 'on' && DIALOG.quests[q] && ((DIALOG.quests[q].part || 1) === G.PART || DIALOG.quests[q].done(ctx))), id = mine.find(q => DIALOG.quests[q].done(ctx)) ; if (!id) return Tasks.asks() ? t('Morgónak van számodra feladata') : '';
+  const mine = Object.keys(S.quests).filter(q => S.quests[q] === 'on' && DIALOG.quests[q] && ((DIALOG.quests[q].part || 1) === G.PART || DIALOG.quests[q].done(ctx))), id = mine.find(q => q === 'takaro' && DIALOG.quests[q].done(ctx)) ; // the others pay by themselves
+   if (!id) return Tasks.asks() ? t('Morgónak van számodra feladata') : '';
   return t('Kész: {0}. Szólj Morgónak!', DIALOG.quests[id].title); // what is still to be done stands in the list below
 }
 
@@ -81,7 +85,7 @@ const say = s => { $('quip').textContent = t(s); };
 const gifts = AISLES.findIndex(a => a[0] === 'Ajándékok');
 function openShop(n) {
   if (n === 'gifts') n = gifts;
-  hush(); $('hud').hidden = true; G.mode = 'shop'; $('shop').hidden = false; drawShop(); $('shop').scrollTop = 0; if (n > 0 && $('aisle' + n)) $('aisle' + n).scrollIntoView({ block: 'start' }); aisle();
+  hush(); $('hud').hidden = true; G.mode = 'shop'; $('shop').hidden = false; drawShop(); $('shop').scrollTop = 0; if (n === undefined && G.PART === 1 && !G.own('bag1')) { $('good-bag1').scrollIntoView({ block: 'center' }); again($('good-bag1'), 'look'); } else if (n > 0 && $('aisle' + n)) $('aisle' + n).scrollIntoView({ block: 'start' }); aisle();
   say(S.scales < 27 ? 'Kevés a pikkely? Morgó érméi nem rendezik el magukat.' : QUIPS[quips++ % QUIPS.length]);
 }
 // The shelves are built once per language and then only updated, so scroll and focus stay put while wages trickle in.
@@ -102,7 +106,7 @@ function drawShop() {
   if (stallLang !== L.lang) buildShop(); drawTip();
   drawn = S.scales; const off = S.mood >= 7;
   counter($('purse'), 'scale', S.scales, off ? t('Morgó barátainak tíz százalék engedmény jár.') : t('pikkely')); $('purse').lastChild.className = off ? 'off' : '';
-  const sale = G.special(), sp = $('special'); sp.hidden = !sale; // the slate with the offer of the day
+  const sale = G.special(), sp = $('special'); sp.hidden = !sale || G.PART === 1 && !G.own('bag1'); // the slate with the offer of the day
   if (sale) { const p = price(sale); sp.replaceChildren(icon(sale.id), el('b', '', t('Mai akció')), el('span', '', t(sale.name)), el('s', '', listed(sale)), el('strong', '', p)); sp.lastChild.append(icon('scale')); sp.onclick = () => { Sfx.uiTap(); const q = $('good-' + sale.id); q.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); again(q, 'look'); }; }
   G.SHOP.forEach(i => {
     const row = $('good-' + i.id), b = $('buy-' + i.id), flag = row.querySelector('.flag'), em = row.querySelector('em');
@@ -184,7 +188,7 @@ const before = k => !ajar(leafy(k)) ? shut(leafy(k)) : t('Előbb: {0}', (k.need 
 const onPage = n => Object.values(G.SKILL).filter(k => leafy(k) === n);
 function openTree() { // with points to spend: the first page where they can be spent, else the first where something could be learned
   hush(); $('hud').hidden = true; G.mode = 'tree'; opened = performance.now(); $('tree').hidden = false; drawTree();
-  const find = f => [0, 1, 2].find(n => onPage(n).some(f)), n = G.points() ? find(pays) ?? find(can) ?? page : page; if (n !== page) turnTo(n); reveal();
+  const find = f => [0, 1, 2].find(n => onPage(n).some(f)), n = G.points() ? find(pays) ?? find(can) ?? page : page; if (n !== page || G.points() && !pays(onPage(n).find(s => s.id === chosen))) turnTo(n); reveal();
 }
 function turnTo(n) { page = n; const l = onPage(n); chosen = (l.find(pays) || l.find(can) || l[0]).id; $('tree').classList.toggle('sky', n === 1); $('tree').classList.toggle('gold', n === 2); drawTree(); reveal(); }
 [0, 1, 2].forEach(n => { $('page' + n).onclick = () => { Sfx.uiTap(); turnTo(n); }; });
@@ -256,7 +260,7 @@ function drawTree() {
     e.setAttribute('aria-pressed', id === chosen); e.setAttribute('aria-label', `${t(n)}, ${has ? t('megtanulva') : t('{0} pont', cost) + (ok ? '' : ', ' + before(k))}`); e.classList.toggle('heart', id === 'v9');
   }));
   const k = G.SKILL[chosen], has = G.has(k.id), meta = $('smeta'), line = (ic, s) => { const e = el('span'); e.append(icon(ic), s); return e; };
-  $('sicon').innerHTML = drawing(k.id); $('sname').textContent = t(k.name); $('stext').textContent = t(k.text);
+  $('sicon').innerHTML = drawing(k.id); $('sname').textContent = t(k.name); $('stext').textContent = !G.TOUCH ? t(k.text) : k.id === 'v1' ? t('Majdnem kétszer olyan gyorsan jársz.') : t(k.text).replace(/^[A-Z]: ?(.)/, (m, c) => c.toUpperCase()); // no keys on a phone
   meta.replaceChildren(has ? line('check', t('megtanulva')) : line('point', t('{0} pont', k.cost)));
   if (!has && !ajar(page)) meta.append(line('lock', shut(page))); else if (!has && (k.after || k.need)) meta.append(line(can(k) ? 'check' : 'lock', before(k)));
   { const e = G.effect(k.id); if (e) meta.append(line('up', e)); }
@@ -314,6 +318,6 @@ function closeLooks() {
   if (G.mode !== 'looks') return; $('looks').hidden = true; G.mode = looksFrom; const pause = looksFrom === 'pause'; $(pause ? 'panel' : 'menu').hidden = false; if (pause) $('panel').scrollTop = looksAt; (pause ? $('tolooks') : $('halls').lastChild).focus({ preventScroll: true });
 }
 $('tolooks').onclick = () => { Sfx.uiTap(); openLooks(); }; $('lookx').onclick = () => { Sfx.uiTap(); closeLooks(); }; $('lookgo').onclick = () => G.setLook(wish, looksFrom === 'menu');
-window.UI = { ctx, openLooks, closeLooks, lookName, gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
+window.UI = { price, ctx, openLooks, closeLooks, lookName, gift, redrawShop, back, talk, openShop, openTree, close, tick, questLine, focus: () => G.focusOn(who), openDeal, closeDeal, dealDone, options, get speaking() { return speaking; } };
 G.boot();
 })();

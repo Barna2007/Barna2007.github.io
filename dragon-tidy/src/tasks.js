@@ -36,7 +36,7 @@ function rows() {
 }
 let sig = '', shown = true;
 function hud(box, busy) { // busy: a message and an errand stand above it already
-  const G = window.Game, S = G.S, early = G.PART === 1 && !S.round && (!G.given() || !G.placedCount()), list = shown && !early ? rows() : [], most = innerHeight < 480 ? busy ? 1 : 2 : innerWidth < 520 ? 2 : 3, s = JSON.stringify([list, most, L.lang]);
+  const G = window.Game, S = G.S, early = G.PART === 1 && !S.round && (!G.given() || !G.placedCount()), list = shown && !early ? rows() : [], most = G.PART === 1 && !S.round && G.level() < 5 ? 1 : innerHeight < 480 ? busy ? 1 : 2 : innerWidth < 520 ? 2 : 3, s = JSON.stringify([list, most, L.lang]);
   if (s !== sig) { sig = s; box.replaceChildren(...list.slice(0, most).map(([a, b]) => { const d = el('div', 'tk'); d.append(el('b', '', a), el('span', '', b)); return d; }), ...(list.length > most ? [el('div', 'tkm', t('Még {0} feladat: lásd a Szünet menüben', list.length - most))] : [])); }
   return list.length > 0;
 }
@@ -66,5 +66,8 @@ function page(box, head) {
 }
 // for the world map: what is done of a hall, from its save
 function far(n, r) { const S = window.Game.S, ids = offers(n), q = ids.filter(id => S.quests[id] === 'done').length, c = n === window.Game.PART ? window.Game.tended() : Object.keys((r || {}).chores || {}).length; return t('Feladatok: {0}/{1}', q, ids.length) + (n > 1 ? ' · ' + t('Apró munka: {0}/{1}', c, 24) : ''); }
-window.Tasks = { auto, hud, page, far, rows, asks, show(v) { shown = v; } };
+function settle() { // the first quests start; what is done already is paid without a word → [scales, points]
+  const G = window.Game, S = G.S, out = [0, 0]; for (const id of offers(G.PART)) if (!S.quests[id]) { S.quests[id] = 'on'; if (id !== 'takaro' && quests()[id] && quests()[id].done(UI.ctx)) { S.quests[id] = 'done'; out[0] += window.DIALOG.reward[id] || 0; out[1]++; } } G.earn(out[0]); S.extra += out[1]; return out;
+}
+window.Tasks = { settle, auto, hud, page, far, rows, asks, show(v) { shown = v; } };
 })();

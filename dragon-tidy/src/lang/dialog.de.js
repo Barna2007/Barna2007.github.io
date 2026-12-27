@@ -444,7 +444,7 @@ L.loading('de');
     // ===== Morgó: first meeting =====
     elso: {
       who: 'morgo',
-      text: 'Hrrr… wer da? Falls du mich ausrauben willst: Der Ausgang ist hinter dir. Falls du die Rechnung bringst: Ich bin nicht da. Falls du aber die neue Schatzmeisterei bist: bitte auf Zehenspitzen. Ich betreibe gerade äußerst wichtiges Nichtstun.',
+      text: 'Hrrr… wer ist da? Wenn du hier jetzt die Schätze hütest, dann bitte auf Zehenspitzen. Ich erledige gerade äußerst wichtiges Nichtstun.',
       opts: [
         { t: 'Ich bin die neue Schatzmeisterei. Schön, hier zu sein!', to: 'elso_kedves', mood: 1 },
         { t: 'Ist das eine Schatzkammer oder ein umgekippter Karren?', to: 'elso_pimasz', mood: -1 },
@@ -454,37 +454,28 @@ L.loading('de');
     },
     elso_kedves: {
       who: 'morgo',
-      text: 'So gute Manieren! Ich bin Brummel, Herr dieser Halle, ihre Zierde und ihr größtes Möbelstück. Seit dreihundert Jahren hat mich niemand so nett gegrüßt. Unfreundlich allerdings auch nicht.',
-      opts: [
-        { t: 'Was wäre denn meine Aufgabe?', to: 'elso_kozos' },
-        { t: 'Dann wurde es ja höchste Zeit.', to: 'elso_kozos' }
-      ]
-    },
-    elso_pimasz: {
-      who: 'morgo',
-      text: 'Umgekippter Karren! Hier herrscht strengste Ordnung: Alles liegt genau da, wo es hingefallen ist. Ich bin Brummel, und ich schätze Mut. Nach dem Mittagessen. Davor eher als Beilage.',
-      opts: [
-        { t: 'Dann bin ich eben nach dem Essen frech. Was ist zu tun?', to: 'elso_kozos' },
-        { t: 'Verzeihung, ist mir rausgerutscht. Wie kann ich helfen?', to: 'elso_kozos', mood: 1 }
-      ]
-    },
-    elso_uzlet: {
-      who: 'morgo',
-      text: 'Klare Worte, das mag ich. Ich bin Brummel und zahle deinen Lohn. In Schuppen: Mir rieseln sie von den Schultern, dir in die Tasche. Es gibt welche für jedes aufgeräumte Stück, garantiert frisch.',
-      opts: [
-        { t: 'Abgemacht. Was ist zu tun?', to: 'elso_kozos' },
-        { t: 'Lohn in Schuppen? Ich hatte schon schlechtere Verträge.', to: 'elso_kozos' }
-      ]
-    },
-    elso_kozos: {
-      who: 'morgo',
-      text: 'Ganz einfach: Münzen in die Truhe ihrer Farbe, Relikte in ihr Regal. Ich führe die Aufsicht. Mit geschlossenen Augen, das ist gründlicher. Hier, zwanzig Schuppen Vorschuss. Vorsicht, noch warm.',
+      text: 'So gut erzogen! Ich bin Brummel, das größte Möbelstück in diesem Saal. Hier, zwanzig Schuppen Vorschuss. Vorsicht, noch warm.',
       opts: [
         { t: 'Danke, ich lege gleich los!', to: null, do: once('morgo_ismer', 20) },
         { t: 'Vorher hätte ich noch eine Frage.', to: 'hub', do: once('morgo_ismer', 20) }
       ]
     },
-
+    elso_pimasz: {
+      who: 'morgo',
+      text: 'Ein umgekippter Karren! Hier herrscht strenge Ordnung: Alles liegt genau da, wo es hingefallen ist. Ich bin Brummel. Hier, zwanzig Schuppen Vorschuss, für deinen Mut.',
+      opts: [
+        { t: 'Danke, ich lege gleich los!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'Vorher hätte ich noch eine Frage.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
+    elso_uzlet: {
+      who: 'morgo',
+      text: 'Klare Worte, das mag ich. Ich bin Brummel, dein Arbeitgeber. Ich zahle in Schuppen: Mir fallen sie ab, dir fallen sie zu. Hier, zwanzig Vorschuss.',
+      opts: [
+        { t: 'Danke, ich lege gleich los!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'Vorher hätte ich noch eine Frage.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
     // ===== Morgó: hub =====
     hub: {
       who: 'morgo',
@@ -1053,7 +1044,7 @@ L.loading('de');
     // ===== Bogyó =====
     b_elso: {
       who: 'bogyo',
-      text: 'Guten Tag, guten Abend, mir ist beides recht! Ich bin Beere, fliegender Handel. Das Fliegen habe ich aufgegeben, der Balken hier ist zu gut. Verrenk dir nicht den Hals, werte Kundschaft, die Ware steht extra für dich richtig herum!',
+      text: 'Guten Tag, gute Nacht, mir ist das gleich! Ich bin Beere, der Händler. Für Schuppen gibt’s hier alles!',
       opts: [
         { t: 'Sehr erfreut! Dann zeig mal deine Ware!', to: null, do: openShop },
         { t: 'Warum hängst du kopfüber?', to: 'b_log', do: set('bogyo_ismer') },

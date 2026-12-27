@@ -444,7 +444,7 @@ L.loading('es');
     // ===== Morgó: first meeting =====
     elso: {
       who: 'morgo',
-      text: 'Hrrr… ¿quién anda ahí? Si vienes a robar, la salida está detrás de ti. Si traes la factura, no estoy en casa. Y si eres la nueva tesorería, de puntillas, por favor. Estoy ocupadísimo no haciendo nada.',
+      text: 'Hrrr… ¿quién anda ahí? Si vienes a cuidar el tesoro, de puntillas, por favor. Estoy ocupadísimo no haciendo nada.',
       opts: [
         { t: 'Soy la nueva tesorería. ¡Qué alegría estar aquí!', to: 'elso_kedves', mood: 1 },
         { t: '¿Esto es un tesoro o es que volcó un carro?', to: 'elso_pimasz', mood: -1 },
@@ -454,37 +454,28 @@ L.loading('es');
     },
     elso_kedves: {
       who: 'morgo',
-      text: '¡Qué modales! Soy Gruñón, señor de esta sala, su joya y su mueble más grande. Hacía trescientos años que nadie me saludaba tan bien. Ni tan mal, la verdad.',
-      opts: [
-        { t: '¿Y qué tengo que hacer?', to: 'elso_kozos' },
-        { t: 'Entonces ya iba siendo hora.', to: 'elso_kozos' }
-      ]
-    },
-    elso_pimasz: {
-      who: 'morgo',
-      text: '¡Un carro volcado! Para que lo sepas, aquí rige un orden estricto: cada cosa está donde cayó. Soy Gruñón, y admiro mucho la valentía. Después de comer. Antes de comer, algo menos.',
-      opts: [
-        { t: 'Pues seguiré con el descaro tras el postre. ¿Qué hago?', to: 'elso_kozos' },
-        { t: 'Perdón, se me escapó. ¿En qué te ayudo?', to: 'elso_kozos', mood: 1 }
-      ]
-    },
-    elso_uzlet: {
-      who: 'morgo',
-      text: 'Directo al grano, así me gusta. Soy Gruñón, y quien paga aquí. Pago en escamas: a mí se me caen y a ti te caen del cielo. Cobras por cada trasto guardado, y la mercancía es siempre fresca.',
-      opts: [
-        { t: 'Trato hecho. ¿Por dónde empiezo?', to: 'elso_kozos' },
-        { t: '¿Escamas de muda? He visto sueldos peores.', to: 'elso_kozos' }
-      ]
-    },
-    elso_kozos: {
-      who: 'morgo',
-      text: 'Es fácil: cada moneda, al cofre de su color; cada reliquia, a su estante. Yo superviso. Con los ojos cerrados, que así me concentro. Toma, veinte escamas de anticipo. Cuidado, aún están calientes.',
+      text: '¡Qué buenos modales! Soy Gruñón, el mueble más grande de esta sala. Toma, veinte escamas de adelanto. Cuidado, aún están calientes.',
       opts: [
         { t: '¡Gracias, manos a la obra!', to: null, do: once('morgo_ismer', 20) },
         { t: 'Antes quería preguntarte algo.', to: 'hub', do: once('morgo_ismer', 20) }
       ]
     },
-
+    elso_pimasz: {
+      who: 'morgo',
+      text: '¡Un carro volcado! Aquí hay un orden estricto: todo está justo donde cayó. Soy Gruñón. Toma, veinte escamas de adelanto, por tu valor.',
+      opts: [
+        { t: '¡Gracias, manos a la obra!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'Antes quería preguntarte algo.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
+    elso_uzlet: {
+      who: 'morgo',
+      text: 'Sin rodeos, así me gusta. Soy Gruñón, quien te paga. Pago en escamas: a mí se me caen y tú las ganas. Toma, veinte de adelanto.',
+      opts: [
+        { t: '¡Gracias, manos a la obra!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'Antes quería preguntarte algo.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
     // ===== Morgó: hub =====
     hub: {
       who: 'morgo',
@@ -1053,7 +1044,7 @@ L.loading('es');
     // ===== Bogyó =====
     b_elso: {
       who: 'bogyo',
-      text: '¡Buenos días o buenas noches, a mí me da igual! Soy Baya, comercio ambulante. Lo de ambulante lo dejé, porque aquí hay buena viga. No tuerzas el cuello: ¡la mercancía está del derecho en tu honor!',
+      text: '¡Buenos días, buenas noches, a mí me da igual! Soy Baya, el de la tienda. ¡Por escamas, lo que quieras!',
       opts: [
         { t: '¡Mucho gusto! ¡Veamos la mercancía!', to: null, do: openShop },
         { t: '¿Por qué cuelgas boca abajo?', to: 'b_log', do: set('bogyo_ismer') },

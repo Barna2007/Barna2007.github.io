@@ -444,7 +444,7 @@ L.loading('en');
     // ===== Morgó: first meeting =====
     elso: {
       who: 'morgo',
-      text: 'Hrrr… who’s there? If you’re a robber, the exit’s behind you. If you’ve brought the bill, I’m not home. But if you’re the new treasurer, tiptoe, please. I’m in the middle of some extremely important nothing.',
+      text: 'Hrrr… who’s there? If you’re the new treasurer, tiptoe, please. I’m in the middle of some extremely important doing nothing.',
       opts: [
         { t: 'I’m the new treasurer. Delighted to be here!', to: 'elso_kedves', mood: 1 },
         { t: 'Is this a treasury, or did a cart tip over?', to: 'elso_pimasz', mood: -1 },
@@ -454,37 +454,28 @@ L.loading('en');
     },
     elso_kedves: {
       who: 'morgo',
-      text: 'Such manners! I am Grumble: lord of this hall, its crowning glory and its largest piece of furniture. Nobody has greeted me that nicely in three hundred years. Or at all, to be fair.',
-      opts: [
-        { t: 'So what’s the job?', to: 'elso_kozos' },
-        { t: 'Then it was about time.', to: 'elso_kozos' }
-      ]
-    },
-    elso_pimasz: {
-      who: 'morgo',
-      text: 'A tipped cart! I’ll have you know there’s a strict system here: everything is exactly where it fell. I’m Grumble, and I greatly admire courage. After lunch. Before lunch, less so.',
-      opts: [
-        { t: 'I’ll be cheeky after lunch too, then. What’s the job?', to: 'elso_kozos' },
-        { t: 'Sorry, that slipped out. How can I help?', to: 'elso_kozos', mood: 1 }
-      ]
-    },
-    elso_uzlet: {
-      who: 'morgo',
-      text: 'Straight to business, I like that. I’m Grumble, your employer. I pay in scales: they fall off me and land on you. You get some for everything you put away, and freshness is guaranteed.',
-      opts: [
-        { t: 'Deal. What needs doing?', to: 'elso_kozos' },
-        { t: 'Shed scales? I’ve had worse wages.', to: 'elso_kozos' }
-      ]
-    },
-    elso_kozos: {
-      who: 'morgo',
-      text: 'Simple: coins go in the chest of their own colour, relics go on their own shelf. I supervise. With my eyes shut, it’s more thorough that way. Here, twenty scales in advance. Careful, they’re still warm.',
+      text: 'Such good manners! I’m Grumble, the largest piece of furniture in this hall. Here, twenty scales in advance. Careful, they’re still warm.',
       opts: [
         { t: 'Thank you, I’ll get started!', to: null, do: once('morgo_ismer', 20) },
         { t: 'First, I have a question.', to: 'hub', do: once('morgo_ismer', 20) }
       ]
     },
-
+    elso_pimasz: {
+      who: 'morgo',
+      text: 'An overturned cart! There’s strict order here: everything lies exactly where it fell. I’m Grumble. Here, twenty scales in advance, for your nerve.',
+      opts: [
+        { t: 'Thank you, I’ll get started!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'First, I have a question.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
+    elso_uzlet: {
+      who: 'morgo',
+      text: 'Straight talk, I like that. I’m Grumble, your employer. I pay in scales: I shed them, you collect them. Here, twenty in advance.',
+      opts: [
+        { t: 'Thank you, I’ll get started!', to: null, do: once('morgo_ismer', 20) },
+        { t: 'First, I have a question.', to: 'hub', do: once('morgo_ismer', 20) }
+      ]
+    },
     // ===== Morgó: hub =====
     hub: {
       who: 'morgo',
@@ -1053,7 +1044,7 @@ L.loading('en');
     // ===== Bogyó =====
     b_elso: {
       who: 'bogyo',
-      text: 'Good morning, good evening, it’s all the same to me! I’m Berry, travelling merchant. I gave up the travelling, the beam here is too good. No need to twist your neck, dear customer, the goods are right way up, just for you!',
+      text: 'Good day, good night, it’s all the same to me! I’m Berry, the merchant. Anything for scales!',
       opts: [
         { t: 'Pleased to meet you! Let’s see the goods!', to: null, do: openShop },
         { t: 'Why are you hanging upside down?', to: 'b_log', do: set('bogyo_ismer') },
