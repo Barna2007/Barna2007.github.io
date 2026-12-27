@@ -1377,7 +1377,13 @@
     "Előbb meríts festéket a szivárvány lábánál.": "First scoop paint at the foot of the rainbow.",
     "Előbb melegítsd fel a vasalót az üstnél.": "First heat the iron at the cauldron.",
     "Előbb tépj celofánt a nagy tekercsről.": "First tear cellophane off the big roll.",
-    "Előbb vegyél ki kulcsokat a kulcsos dobozból.": "First take some keys from the box of keys."
+    "Előbb vegyél ki kulcsokat a kulcsos dobozból.": "First take some keys from the box of keys.",
+    "Jutalmad: {0} pikkely és {1} tudáspont.": "Your reward: {0} scales, skill points: {1}.",
+    "Régi feladataid is készen vannak": "Your older quests are done, too",
+    "Feladat kész: {0}": "Quest done: {0}",
+    "Nem kötelező: köszönj be Morgónak": "Optional: say hello to Grumble",
+    "Ő meséli el a hely történetét, és pikkelyt is ad érte.": "He tells the story of this place, and gives you scales for listening.",
+    "Borús felhőcske": "Gloomy Little Cloud"
   },
   relics: {
     hetfo_korona: ["King Monday’s Crown","Nobody dared wake the king underneath it until Tuesday."],

@@ -58,7 +58,7 @@ function questLine() {
   if (!G.given() && G.PART === 1 && !S.round) { const n = S.bag[0] + S.bag[1] + S.bag[2]; return n < 12 && n < G.capacity() ? t('Szedj fel érméket, egyenként ({0}/12)', n) : t('Öntsd az érméket a három ládába, a terem végében mögötted'); }
   if (!ctx.relics && !S.round && !S.held.length) return t('Vegyél fel egy ereklyét');
   if (!ctx.relics && !S.round) return t('Vidd az ereklyét a polcára');
-  if (!S.flags[[0, 'morgo_ismer', 'kert_ismer', 'torony_ismer'][G.PART] || 'ismer' + G.PART]) return t('Beszélj Morgóval, a sárkánnyal');
+  if (G.PART === 1 && !S.flags.morgo_ismer) return t('Beszélj Morgóval, a sárkánnyal');
   if (!G.has('g1') && G.points()) return t('Tanuld meg a Tudásfánál: {0}', t('Fürge ujjak'));
   const mine = Object.keys(S.quests).filter(q => S.quests[q] === 'on' && DIALOG.quests[q] && ((DIALOG.quests[q].part || 1) === G.PART || DIALOG.quests[q].done(ctx))), id = mine.find(q => DIALOG.quests[q].done(ctx)) ; if (!id) return Tasks.asks() ? t('Morgónak van számodra feladata') : '';
   return t('Kész: {0}. Szólj Morgónak!', DIALOG.quests[id].title); // what is still to be done stands in the list below

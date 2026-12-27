@@ -2137,8 +2137,8 @@
       });
       // the passage: stairs, side walls, vault, and the light of the other hall at its end
       LB.push(P2 ? [0, 2.8, WZ + 2.4, 6, 3, 1, 40] : [0, 4.6, WZ - 4.6, 5, 5, 3.6, 46]); s = new Batch('grain'); var len = 5.2, up = NSTEP * RISE;
-      for (k = 0; k < NSTEP; k++) on(s, cbox(DOOR.w, 0.3 + k * RISE, TREAD + 0.02, 0.03), k % 2 ? STONE : STONE_L, mat4(0, y0 - 0.3 + (0.3 + (k + 1) * RISE) / 2 + 0.06, -0.55 - (k + 0.5) * TREAD), 0.1);
-      on(s, cbox(DOOR.w, 0.2, len, 0.02), STONE_D, mat4(0, y0 - 0.1, -len / 2)); if (NSTEP) on(s, cbox(DOOR.w, 0.3, len - 0.5 - NSTEP * TREAD, 0.02), STONE_L, mat4(0, y0 + up - 0.12, -(len + 0.5 + NSTEP * TREAD) / 2));
+      for (k = 0; k < NSTEP; k++) on(s, cbox(DOOR.w + 0.3, 0.3 + k * RISE, TREAD + 0.02, 0.03), k % 2 ? STONE : STONE_L, mat4(0, y0 - 0.3 + (0.3 + (k + 1) * RISE) / 2 + 0.06, -0.55 - (k + 0.5) * TREAD), 0.1);
+      on(s, cbox(DOOR.w + 0.3, 0.2, len, 0.02), STONE_D, mat4(0, y0 - 0.108, -len / 2)); if (NSTEP) on(s, cbox(DOOR.w + 0.3, 0.3, len - 0.5 - NSTEP * TREAD, 0.02), STONE_L, mat4(0, y0 + up - 0.12, -(len + 0.5 + NSTEP * TREAD) / 2));
       [-1, 1].forEach(function (q) { for (var a = 0; a < 6; a++) for (var b = 0; b < 7; b++) on(s, slab(len / 6 - 0.02, 0.76, 0.2, 0.04), (a + b) % 3 ? STONE : STONE_D, mat4(q * (D0 + 0.1), y0 + 0.38 + b * 0.78, -(a + 0.5) * len / 6, 0, -q * Math.PI / 2), 0.14); });
       on(s, cbox(DOOR.w + 0.4, 0.2, len, 0.02), STONE_D, mat4(0, y0 + up + 3.6, -len / 2));
       var pm = s.mesh(mStone, false); bake(pm.geometry); passage.add(pm); LB.pop();

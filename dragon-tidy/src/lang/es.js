@@ -1377,7 +1377,13 @@
     "Előbb meríts festéket a szivárvány lábánál.": "Primero coge pintura al pie del arcoíris.",
     "Előbb melegítsd fel a vasalót az üstnél.": "Primero calienta la plancha junto al caldero.",
     "Előbb tépj celofánt a nagy tekercsről.": "Primero corta celofán del rollo grande.",
-    "Előbb vegyél ki kulcsokat a kulcsos dobozból.": "Primero coge llaves de la caja de llaves."
+    "Előbb vegyél ki kulcsokat a kulcsos dobozból.": "Primero coge llaves de la caja de llaves.",
+    "Jutalmad: {0} pikkely és {1} tudáspont.": "Tu recompensa: {0} escamas y puntos de saber: {1}.",
+    "Régi feladataid is készen vannak": "Tus encargos antiguos también están hechos",
+    "Feladat kész: {0}": "Encargo hecho: {0}",
+    "Nem kötelező: köszönj be Morgónak": "Opcional: saluda a Gruñón",
+    "Ő meséli el a hely történetét, és pikkelyt is ad érte.": "Él cuenta la historia de este lugar y te da escamas por escucharla.",
+    "Borús felhőcske": "Nubecita triste"
   },
   relics: {
     hetfo_korona: ["Corona del Rey Lunes","Hasta el martes, nadie se atrevía a despertar al rey que había debajo."],

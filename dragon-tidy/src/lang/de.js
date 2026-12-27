@@ -1377,7 +1377,13 @@
     "Előbb meríts festéket a szivárvány lábánál.": "Schöpf zuerst Farbe am Fuß des Regenbogens.",
     "Előbb melegítsd fel a vasalót az üstnél.": "Heiz zuerst das Bügeleisen am Kessel auf.",
     "Előbb tépj celofánt a nagy tekercsről.": "Reiß zuerst Zellophan von der großen Rolle.",
-    "Előbb vegyél ki kulcsokat a kulcsos dobozból.": "Nimm zuerst Schlüssel aus dem Schlüsselkasten."
+    "Előbb vegyél ki kulcsokat a kulcsos dobozból.": "Nimm zuerst Schlüssel aus dem Schlüsselkasten.",
+    "Jutalmad: {0} pikkely és {1} tudáspont.": "Deine Belohnung: {0} Schuppen, Wissenspunkte: {1}.",
+    "Régi feladataid is készen vannak": "Auch deine alten Aufgaben sind erledigt",
+    "Feladat kész: {0}": "Aufgabe erledigt: {0}",
+    "Nem kötelező: köszönj be Morgónak": "Freiwillig: Begrüße Brummel",
+    "Ő meséli el a hely történetét, és pikkelyt is ad érte.": "Er erzählt die Geschichte dieses Ortes und gibt dir Schuppen dafür.",
+    "Borús felhőcske": "Trübes Wölkchen"
   },
   relics: {
     hetfo_korona: ["Krone des Montagskönigs","Bis Dienstag traute sich niemand, den König darunter zu wecken."],

@@ -98,6 +98,7 @@ function bake(K, into, boxes = []) {
   const im = new THREE.Matrix4(), M = new THREE.Matrix4(), jobs = [];
   K.root.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); let tint = null; if (o.instanceColor) { tint = new THREE.Color(); o.getColorAt(i, tint); } jobs.push([o, new THREE.Matrix4().multiplyMatrices(o.matrixWorld, im), tint]); } else jobs.push([o, o.matrixWorld, null]); });
   const light = shade(K, jobs, boxes), hasWicks = K.lamps.some(l => l.length > 6), code = hasWicks && wickCode(K);
+  let nth = 0; const swell = V(), hs = V();
   for (const [o, mw, tint] of jobs) {
     const m = o.material; let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(mw).getCenter(ctr); const near = K.lamps.filter(l => b.distanceToPoint(V(l[0], l[1], l[2])) < l[4]); // only the lamps within reach
     if (near.length && !(m.emissiveIntensity > 0 && m.emissive && m.emissive.getHex() > 0)) g = finer(K, g, mw);
@@ -105,10 +106,14 @@ function bake(K, into, boxes = []) {
     const lit = m.isMeshStandardMaterial, shines = lit && m.emissiveIntensity > 0 && m.emissive.getHex() > 0 && !m.emissiveMap, own = m.map || m.transparent || !lit, kind = own ? m.uuid : shines ? 'glow' : (m.metalness > .3 ? 'metal' : 'solid') + (m.side === THREE.DoubleSide ? '2' : '');
     const span = b.max.x - b.min.x > 26 || b.max.z - b.min.z > 26, zone = K.zone && K.zone(o, ctr, kind), key = kind + (zone ? zone : span ? 'all' : Math.floor(ctr.x / BLOCK) + '|' + Math.floor(ctr.z / BLOCK));
     let k = kinds.get(key); if (!k) kinds.set(key, k = { kind, m, own, flat: !!zone && zone[0] === '-', P: [], N: [], C: [], U: [], I: [], W: null });
+    // No two pieces end in the very same plane (they would flicker): each grows by its own hair's breadth, what was added later mostly a little more. Whole floors stay as they are.
+    const hair = o.userData.exact || Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 14 ? 0 : .001 * (1 + nth++ % 7); b.getSize(hs).multiplyScalar(.5); swell.set(hs.x > .02 ? hair / hs.x : 0, hs.y > .02 ? hair / hs.y : 0, hs.z > .02 ? hair / hs.z : 0); const slab = hair && (hs.x < .02 || hs.y < .02 || hs.z < .02);
     const p = g.attributes.position, na = g.attributes.normal, u = g.attributes.uv, vc = g.attributes.color, from = k.P.length / 3; nm.getNormalMatrix(mw);
     c.copy(m.color); if (tint) c.multiply(tint); if (kind === 'glow') { c2.copy(m.emissive).multiplyScalar(Math.min(2.4, m.emissiveIntensity)); c.multiplyScalar(.35).add(c2); }
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(mw); k.P.push(v.x, v.y, v.z); if (na) n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); else n.set(0, 1, 0); k.N.push(n.x, n.y, n.z);
+      v.fromBufferAttribute(p, i).applyMatrix4(mw); if (na) n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); else n.set(0, 1, 0);
+      if (hair) { v.x += (v.x - ctr.x) * swell.x; v.y += (v.y - ctr.y) * swell.y; v.z += (v.z - ctr.z) * swell.z; if (slab) { if (hs.x < .02) v.x += n.x * hair; if (hs.y < .02) v.y += n.y * hair; if (hs.z < .02) v.z += n.z * hair; } }
+      k.P.push(v.x, v.y, v.z); k.N.push(n.x, n.y, n.z);
       let r = own ? 1 : c.r, e = own ? 1 : c.g, a = own ? 1 : c.b; if (vc && (m.vertexColors || !own)) { r *= vc.getX(i); e *= vc.getY(i); a *= vc.getZ(i); }
       if (kind !== 'glow' && near.length) {
         let sr = 0, sg = 0, sb = 0, wi = 0, wv = 0; for (const l of near) { const f = light(l, v.x, v.y, v.z, n.x, n.y, n.z); if (!f) continue; if (l.length > 6) { if (f > wv) { wv = f; wi = l[6]; } } else { sr += l[3].r * f; sg += l[3].g * f; sb += l[3].b * f; } }

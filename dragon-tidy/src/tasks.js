@@ -41,6 +41,18 @@ function hud(box, busy) { // busy: a message and an errand stand above it alread
   return list.length > 0;
 }
 const asks = () => { const S = window.Game.S; return !mine().length && offers(window.Game.PART).some(id => !S.quests[id]); };
+// Quests start by themselves and pay the moment they are fulfilled: nobody has to walk to the dragon for them. (takaro is part of his story and stays with him.)
+let calm = 0, old = false;
+function pay(ids, title) {
+  const G = window.Game, S = G.S, sum = ids.reduce((a, id) => a + (window.DIALOG.reward[id] || 0), 0); for (const id of ids) S.quests[id] = 'done';
+  G.earn(sum); S.extra += ids.length; if (window.Sfx) Sfx.shelfDone(); if (window.FX) FX.pulse('gold', 1); G.toast(title, t('Jutalmad: {0} pikkely és {1} tudáspont.', sum, ids.length), 3600); G.refresh(); calm = Date.now() + 3800;
+}
+function auto() {
+  const G = window.Game, S = G.S; if (Date.now() < calm || !window.DIALOG) return;
+  if (!old) { old = true; const late = []; for (const n in S.rooms) { const r = S.rooms[n]; if (+n === G.PART || !r || !r.won) continue; for (const id of offers(+n)) if (S.quests[id] !== 'done' && id !== 'disz' && id !== 'szarka' && (!CHORES.test(id) || Object.keys(r.chores || {}).length >= 12)) late.push(id); } if (late.length) return pay(late, t('Régi feladataid is készen vannak')); } // halls tidied before this rule
+  if (G.PART > 1 || S.round || G.given() && G.placedCount()) for (const id of offers(G.PART)) if (!S.quests[id]) S.quests[id] = 'on';
+  const id = Object.keys(S.quests).find(q => S.quests[q] === 'on' && q !== 'takaro' && quests()[q] && quests()[q].done(UI.ctx)); if (id) pay([id], t('Feladat kész: {0}', quests()[id].title));
+}
 // the page in the pause menu
 function page(box, head) {
   const G = window.Game, S = G.S, item = (title, state, n, m, text, unit = '') => {
@@ -49,9 +61,10 @@ function page(box, head) {
   const ids = [...offers(G.PART), ...mine().filter(id => !offers(G.PART).includes(id))], list = [], c = G.chores;
   if (c && c.count) { const n = G.tended(); list.push(item(t('Apró munka: {0}', t(G.CHORE.name)), n >= c.count ? 'done' : 'on', n, c.count, n >= c.count ? t(G.CHORE.all) : chore() + ' ' + t('Minden hatodik után tudáspont jár.'))); }
   for (const id of ids) { const st = S.quests[id], q = quests()[id]; if (st === 'done') list.push(item(q.title, 'done')); else if (st !== 'on') list.push(item(t('Még ismeretlen feladat'), 'wait', 0, 0, t('Morgó tud róla. Kérdezd meg, miben segíthetsz.'))); else if (q.done(UI.ctx)) list.push(item(q.title, 'ready')); else { const l = look(id); list.push(item(q.title, 'on', l.n, l.m, q.hint + (RELIC[id] && l.step ? ' ' + l.step : ''), l.unit)); } }
+  if (G.PART > 1 && !S.flags[['', '', 'kert_ismer', 'torony_ismer'][G.PART] || 'ismer' + G.PART]) list.push(item(t('Nem kötelező: köszönj be Morgónak'), 'wait', 0, 0, t('Ő meséli el a hely történetét, és pikkelyt is ad érte.')));
   head.textContent = t('Feladatok itt: {0}', t(window.HALLS[G.PART].name)); box.replaceChildren(...list);
 }
 // for the world map: what is done of a hall, from its save
 function far(n, r) { const S = window.Game.S, ids = offers(n), q = ids.filter(id => S.quests[id] === 'done').length, c = n === window.Game.PART ? window.Game.tended() : Object.keys((r || {}).chores || {}).length; return t('Feladatok: {0}/{1}', q, ids.length) + (n > 1 ? ' · ' + t('Apró munka: {0}/{1}', c, 24) : ''); }
-window.Tasks = { hud, page, far, rows, asks, show(v) { shown = v; } };
+window.Tasks = { auto, hud, page, far, rows, asks, show(v) { shown = v; } };
 })();

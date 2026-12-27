@@ -284,7 +284,8 @@
   const activeIds = c => Object.keys(quests).filter(id => isActive(c, id) && ((quests[id].part || 1) === c.part || isReady(c, id))); // those of another hall wait there
   const offered = c => { const here = OFFERS[c.part]; return here.filter(id => isActive(c, id)).length >= 3 ? [] : here.filter(id => isNew(c, id)).slice(0, 2); };
 
-  const offer = id => c => offered(c).includes(id);
+  const running = c => OFFERS[c.part].filter(id => isActive(c, id) && !quests[id].done(c)).slice(0, 3); // quests start by themselves: he tells the story behind those under way
+  const offer = id => c => offered(c).includes(id) || running(c).includes(id);
   const ready = id => c => isReady(c, id);
   const accept = id => c => { if (isNew(c, id)) c.quest(id); };
   const handIn = id => c => {
@@ -2044,6 +2045,7 @@
     },
     nodes,
     quests,
-    offers: OFFERS
+    offers: OFFERS,
+    reward: REWARD
   };
 })();
