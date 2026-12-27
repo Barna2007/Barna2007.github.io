@@ -1,5 +1,5 @@
 // Sárkányrend – the world map: up to fourteen islands on an old chart and a balloon that flies between them.
-// WorldMap.open(list, here, go) · list = [{ n, name, open, percent, won, hint, text? }] · go(n) is called after the flight.
+// WorldMap.open(list, here, go) · list = [{ n, name, open, percent, won, hint, text?, stars?: [won, all] }] · go(n) is called after the flight.
 (() => {
 'use strict';
 const t = (...a) => window.L ? L.t(...a) : a[0], NS = 'http://www.w3.org/2000/svg', INK = '#2b1420';
@@ -241,10 +241,11 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 let root = null, list = [], order = [], here = 1, go = null, sel = 1, G = null, busy = 0, flights = 0, before = null, seen = null, size = '', ui = {};
 const placeOf = n => G.at[order.indexOf(n)]; // islands 1 to 8 are always on the chart, the others once they exist
+const starry = (p, tag, cls) => { const e = p.stars && p.stars[1] ? el(tag, cls, '★'.repeat(p.stars[0])) : null; if (e && p.stars[0] < p.stars[1]) e.append(el('s', '', '★'.repeat(p.stars[1] - p.stars[0]))); return e; }, sumOf = k => list.reduce((a, p) => a + (p.stars ? p.stars[k] : 0), 0);
 const find = n => list.find(p => p.n === n), nameOf = p => t(p.name), pctOf = p => Math.max(0, Math.min(100, Math.floor(p.percent || 0)));
 function frame() {
   root = el('section', 'over'); root.id = 'wmap'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'wmtitle');
-  const top = el('div', 'wm-top'); ui.title = el('h2', '', t('Világtérkép')); ui.title.id = 'wmtitle'; ui.back = el('button', 'q', t(window.HALL && HALL.floors ? 'Vissza a játékba' : 'Vissza a terembe')); ui.back.type = 'button'; ui.back.onclick = () => { if (!busy) { tap(); close(); } }; top.append(ui.title, ui.back);
+  const top = el('div', 'wm-top'); ui.title = el('h2', '', t('Világtérkép')); ui.title.id = 'wmtitle'; ui.back = el('button', 'q', t(window.HALL && HALL.floors ? 'Vissza a játékba' : 'Vissza a terembe')); ui.back.type = 'button'; ui.back.onclick = () => { if (!busy) { tap(); close(); } }; top.append(ui.title, ...(sumOf(1) ? [el('p', 'wm-sum', `★ ${sumOf(0)}/${sumOf(1)}`)] : []), ui.back);
   ui.scroll = el('div', 'wm-scroll'); ui.map = el('div', 'wm-map'); ui.scroll.append(ui.map);
   ui.more = [-1, 1].map(d => { const b = el('button', 'wm-more ' + (d < 0 ? 'back' : 'on')); b.type = 'button'; b.tabIndex = -1; b.hidden = true; b.setAttribute('aria-hidden', 'true'); b.innerHTML = pic(P(d < 0 ? 'M40 12L18 32l22 20' : 'M24 12l22 20-22 20', 'none', S('#ffc64a', 9)), '0 0 64 64'); b.onclick = () => { tap(); ui.scroll.scrollBy({ left: d * Math.max(G.col, ui.scroll.clientWidth - G.col), behavior: calm() ? 'auto' : 'smooth' }); }; return b; });
   ui.scroll.addEventListener('scroll', edges, { passive: true }); ui.scroll.addEventListener('wheel', e => { if (!root.classList.contains('long') || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); ui.scroll.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); }, { passive: false });
@@ -265,11 +266,11 @@ function lay(force) {
     if (!placeOf(p.n)) continue; const [x, y] = placeOf(p.n), b = el('button', 'wm-place' + (p.open ? '' : ' shut') + (p.won ? ' won' : ''));
     b.type = 'button'; b.dataset.n = p.n; b.style.left = x + 'px'; b.style.top = y - G.s * .435 + 'px'; const art = el('i', 'wm-art'); art.innerHTML = pic(ART[p.n], '0 0 120 104'); b.append(art);
     if (p.open) { const m = el('span', 'wm-ring'); m.style.setProperty('--p', pctOf(p) + '%'); if (p.won) m.innerHTML = STAR; else m.append(el('b', '', pctOf(p) + '%')); b.append(m); } else { const m = el('i', 'wm-lock'); m.innerHTML = LOCK; b.append(m); }
-    const l = el('span', 'wm-label'); l.append(el('b', '', nameOf(p))); if (!p.open && p.hint) l.append(el('small', '', t(p.hint))); b.append(l);
-    b.setAttribute('aria-label', [nameOf(p), p.open ? (p.won ? t('Ragyog a rend!') : t('{0}% rendben', pctOf(p))) : t('Még zárva'), !p.open && p.hint ? t(p.hint) : '', p.n === here ? t('Itt vagy most') : ''].filter(Boolean).join('. '));
+    const l = el('span', 'wm-label'); l.append(el('b', '', nameOf(p))); if (!p.open && p.hint) l.append(el('small', '', t(p.hint))); { const s = starry(p, 'i', 'wm-stars'); if (s) l.append(s); } b.append(l);
+    b.setAttribute('aria-label', [nameOf(p), p.open ? (p.won ? t('Ragyog a rend!') : t('{0}% rendben', pctOf(p))) : t('Még zárva'), !p.open && p.hint ? t(p.hint) : '', p.stars && p.stars[1] ? t('Csillagok: {0}/{1}', ...p.stars) : '', p.n === here ? t('Itt vagy most') : ''].filter(Boolean).join('. '));
     b.onclick = () => { if (busy) return; tap(); pick(p.n); }; ui.map.append(b); ui.spots.push(b);
   }
-  const span = document.createRange(), wrap = ui.spots.map(b => { const l = b.querySelector('.wm-label'); return [l, Math.max(...[...l.children].map(c => { span.selectNodeContents(c); return c.offsetHeight && span.getBoundingClientRect().width; }))]; }); // a label no wider than its longest line
+  const span = document.createRange(), wrap = ui.spots.map(b => { const l = b.querySelector('.wm-label'); return [l, Math.max(...[...l.children].filter(c => c.tagName !== 'I').map(c => { span.selectNodeContents(c); return c.offsetHeight && span.getBoundingClientRect().width; }))]; }); // a label no wider than its longest line
   for (const [l, n] of wrap) l.style.width = Math.ceil(n) + 1 + 'px';
   ui.balloon = el('div', 'wm-balloon'); ui.balloon.innerHTML = `<i>${BALLOON}</i>`; ui.balloon.setAttribute('aria-hidden', 'true'); ui.map.append(ui.balloon); park(here); pick(sel, true); show(sel); edges();
   if (focus) { const b = ui.spots.find(q => q.dataset.n === focus); if (b) b.focus({ preventScroll: true }); }
@@ -282,7 +283,7 @@ function pick(n, quiet) {
   for (const b of ui.spots) { const on = +b.dataset.n === sel; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); }
   for (const s of ui.map.querySelectorAll('.wm-shoal')) s.classList.toggle('sel', +s.dataset.n === sel);
   ui.name.textContent = nameOf(p); ui.art.innerHTML = pic(ART[p.n] || '', '0 0 120 104'); ui.art.classList.toggle('shut', !p.open); ui.state.className = 'wm-state' + (p.won ? ' won' : p.open ? '' : ' shut'); ui.state.style.setProperty('--p', pctOf(p) + '%'); ui.state.replaceChildren();
-  const i = el('i'); if (!p.open) i.innerHTML = LOCK; else if (p.won) i.innerHTML = STAR; else i.className = 'pie'; ui.state.append(i, el('span', '', !p.open ? t('Még zárva') : p.won ? t('Ragyog a rend!') : t('{0}% rendben', pctOf(p))));
+  const i = el('i'); if (!p.open) i.innerHTML = LOCK; else if (p.won) i.innerHTML = STAR; else i.className = 'pie'; ui.state.append(i, el('span', '', !p.open ? t('Még zárva') : p.won ? t('Ragyog a rend!') : t('{0}% rendben', pctOf(p)))); { const s = starry(p, 'b', 'wm-st'); if (s) s.setAttribute('aria-label', t('Csillagok: {0}/{1}', ...p.stars)), ui.state.append(s); }
   ui.text.textContent = !p.open && p.hint ? t(p.hint) : t(p.text || TEXT[p.n] || ''); ui.side.textContent = p.side || ''; ui.fly.hidden = !p.open; ui.fly.disabled = p.n === here; ui.fly.textContent = p.n === here ? t('Itt vagy most') : t('Odautazom');
   if (!quiet) show(p.n, true);
 }

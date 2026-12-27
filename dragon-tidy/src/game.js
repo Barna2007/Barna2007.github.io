@@ -431,7 +431,8 @@ if (PAD && room.balloon) room.balloon.settle(); // only now may its mast stand i
 
 // ---------- state and saving ----------
 const S = { bag: [0, 0, 0], given: [0, 0, 0], time: 0, won: false, held: [], left: TOTAL,
-  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, haul: 0, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {}, chores: {}, can: 0, decor: {}, tea: 0, magnet: 0, cheese: 0, deal: {}, best: 1, bubbles: 0, look: PART.look };
+  scales: 0, wage: 0, spent: 0, extra: 0, mood: 3, skills: [], items: {}, hat: '', carpet: 0, flags: {}, quests: {}, once: {}, pos: {}, ach: {}, haul: 0, lucky: 0, jobs: 0, drops: 0, job: {}, gifts: {}, dream: 0, zest: 0, webs: {}, birds: 0, past: 0, round: 0, rooms: {}, chores: {}, can: 0, decor: {}, tea: 0, magnet: 0, cheese: 0, deal: {}, best: 1, bubbles: 0, look: PART.look, stars: {}, starbits: {}, starbest: {}, starset: {} };
+const Star = window.Stars || { run: false, frozen: false, slip: 0, pace: 1, glide: false, plats: [], init() { }, step() { }, aim() { }, use() { }, press() { }, key: () => false }, Prize = window.StarPrize || { boarding: false, waiting: false, has: () => false, waits: {}, init() { }, dress() { }, mend: q => q, ready() { }, lasso() { }, board() { }, shower() { }, closing() { }, rank() { }, total: () => 0, sumLine: () => '' }; // what the stars bring
 const goldOpen = () => PART.full && S.skills.filter(id => SKILL[id].sky === 1).length >= 8, skyOpen = () => PART.full && S.skills.filter(id => !SKILL[id].sky).length >= 8; // the tree above the clouds
 const CHORE = HALL.chore || (P2 ? { src: 'Szökőkút', fill: 'Megtöltöm a kannát ({0}/{1})', full: 'Tele a kanna: {0} virágra elég.', name: 'Szomjas virág', verb: 'Meglocsolom', none: 'Üres a kanna', noneToast: 'Üres a kanna. Merítsd meg a szökőkútnál!', done: 'Kivirágzott! {0}/{1}', all: 'Az egész kert virágzik.', tag: 'Kanna: {0}', a: 'Merít', b: 'Locsol' }
   : { src: 'Nagy távcső', fill: 'Csillagport gyűjtök ({0}/{1})', full: 'Csillagpor a zsebedben: {0} csillagra elég.', name: 'Alvó csillag', verb: 'Meggyújtom', none: 'Nincs csillagporod', noneToast: 'Elfogyott a csillagpor. A nagy távcsőnél találsz.', done: 'Ragyog! {0}/{1}', all: 'Minden csillag ég.', tag: 'Csillagpor: {0}', a: 'Merít', b: 'Gyújt' });
@@ -468,7 +469,7 @@ const level = () => { let n = 1; while (xp() >= xpFor(n + 1)) n++; return n; };
 const points = () => Math.max(0, level() - 1 + shelfCount() + shelvesElsewhere + S.extra - S.skills.reduce((a, id) => a + SKILL[id].cost, 0));
 const typeTotal = [0, 0, 0]; coins.forEach(c => typeTotal[c.type]++);
 
-const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles', 'look', 'haul'];
+const KEEP = ['scales', 'wage', 'spent', 'extra', 'mood', 'skills', 'items', 'hat', 'carpet', 'flags', 'quests', 'once', 'pos', 'ach', 'lucky', 'jobs', 'drops', 'job', 'gifts', 'dream', 'zest', 'webs', 'birds', 'past', 'round', 'rooms', 'chores', 'can', 'decor', 'tea', 'magnet', 'cheese', 'deal', 'best', 'bubbles', 'look', 'haul', 'stars', 'starbits', 'starbest', 'starset'];
 const DIGIT = Array.from({ length: 36 }, (_, i) => i.toString(36)); // no pile is higher than 35 coins
 const snapshot = () => { const d = { v: 2, part: PART.n, stacks: stacks.map(s => DIGIT[s.length]).join(''), bag: S.bag, time: Math.round(S.time), won: S.won,
   total: TOTAL, placed: relics.filter(r => r.where === 'shelf').map(r => r.data.id) }; KEEP.forEach(k => d[k] = S[k]);
@@ -485,7 +486,7 @@ function mend(d) {
   if (!d || d.v !== 2) return null; const q = { ...d }, box = x => !!x && typeof x === 'object' && !Array.isArray(x);
   for (const k of KEEP) { const a = S[k], b = q[k]; if (b === null || typeof b !== typeof a || Array.isArray(b) !== Array.isArray(a) || typeof b === 'number' && !(b >= 0)) delete q[k]; }
   if (!Array.isArray(q.placed)) q.placed = []; if (!Array.isArray(q.bag)) q.bag = [0, 0, 0]; if (typeof q.stacks !== 'string') q.stacks = '';
-  if (q.pos) q.pos = Object.fromEntries(Object.entries(q.pos).filter(([, p]) => Array.isArray(p) && p.length > 1 && p.every(Number.isFinite)));
+  Prize.mend(q); if (q.pos) q.pos = Object.fromEntries(Object.entries(q.pos).filter(([, p]) => Array.isArray(p) && p.length > 1 && p.every(Number.isFinite)));
   if (q.job && q.job.kind && !(/^(relic|coin[012])$/.test(q.job.kind) && q.job.n > 0 && q.job.got >= 0 && q.job.pay >= 0)) q.job = {};
   if (q.rooms) q.rooms = Object.fromEntries(Object.entries(q.rooms).filter(([, r]) => box(r)).map(([n, r]) => [n, { ...r, xp: +r.xp || 0, shelves: +r.shelves || 0 }]));
   if (q.stacks && q.stacks.length !== stacks.length) { const all = q.total > 0 ? q.total : TOTAL; q.stacks = without(Math.round(clamp(1 - onFloorIn(q.stacks) / all, 0, 1) * TOTAL)); q.total = TOTAL; } // the floor plan has changed: as large a part of it stays tidy
@@ -520,7 +521,7 @@ function setup(d) {
   }
   webs.load(S.webs); if (chores) chores.load(S.chores); for (const i of DECOR) decor.set(i.id, !!(own(i.id) && S.decor[i.id]));
   CATS.forEach((_, i) => { if (shelfFull(i)) { doneLamp[i] = true; room.setShelfDone(i); } });
-  room.dragon.setMode(S.won ? 'awake' : 'sleep'); if (S.hat) room.dragon.setHat(S.hat); if (S.carpet) room.setCarpet(S.carpet);
+  room.dragon.setMode(S.won ? 'awake' : 'sleep'); if (S.hat) room.dragon.setHat(S.hat); Prize.dress(); if (S.carpet) room.setCarpet(S.carpet);
   if (N && N.showAd) supporterNow(shopNews.supporter);
   earned = {}; for (const n of ALLHALLS) { const q = S.rooms[n]; if (S.ach[WON[n]] || q && n !== PART.n && (q.won || n > 2 && tidyIn(q) >= .5)) earned[n + 1] = 1; }
   growTree(); syncMice(); lastLevel = level();
@@ -563,10 +564,11 @@ function letGo() { // whatever is still held when the hall is left for a menu is
 function movePlayer(dt) {
   let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick.x, mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y;
   yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * dt * 2;
+  if (Star.frozen) mx = mz = 0;
   const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
   const ground = smoothHeight(player.x, player.z, level0()), gate = room.gate;
-  const speed = (!has('v1') || touch || keys.ShiftLeft || keys.ShiftRight ? pace() : pace() * .6) * (ground > .25 && !has('v2') ? .72 : 1);
-  const s = Math.sin(yaw), c = Math.cos(yaw), k = 1 - Math.exp(-dt * 12);
+  const speed = Star.pace * (!has('v1') || touch || Star.run || keys.ShiftLeft || keys.ShiftRight ? pace() : pace() * .6) * (Prize.boarding ? 1.6 : ground > .25 && !has('v2') ? .72 : 1);
+  const s = Math.sin(yaw), c = Math.cos(yaw), k = 1 - Math.exp(-dt * (Star.slip || 12));
   vel.x += ((mx * c + mz * s) * speed - vel.x) * k; vel.z += ((mz * c - mx * s) * speed - vel.z) * k;
   if (LV) return walkFloors(dt);
   player.x = clamp(player.x + vel.x * dt, -HALF_X + .4, HALF_X - .4); player.z += vel.z * dt;
@@ -579,10 +581,10 @@ function movePlayer(dt) {
     const m = Math.min(a, e, f, h);
     if (m === a) player.x -= a; else if (m === e) player.x += e; else if (m === f) player.z -= f; else player.z += h;
   }
-  if (air > 0 || vy > 0) { vy -= 14 * dt; if ((has('x1') || power[0] > 0) && holdJump && vy < -1.6) vy = -1.6; air = Math.max(0, air + vy * dt); if (!air) { landed(-vy); vy = second = 0; } }
+  if (air > 0 || vy > 0) { vy -= 14 * dt; if ((has('x1') || power[0] > 0 || Star.glide) && holdJump && vy < -1.6) vy = -1.6; air = Math.max(0, air + vy * dt); if (!air) { landed(-vy); vy = second = 0; } }
   player.y += (ground + room.stepAt(player.x, player.z) - player.y) * (1 - Math.exp(-dt * 9));
   const v = Math.hypot(vel.x, vel.z);
-  if (!air) { bob += v * dt * 2.1; stride += v * dt; if (stride > 1.7) { stride = 0; Sfx.step(ground > .04); } }
+  if (!air) { bob += v * dt * 2.1; stride += v * dt; if (stride > 1.7) { stride = 0; if (!Prize.boarding) Sfx.step(ground > .04); } }
   eye = 1.6 + (calm ? 0 : Math.sin(bob * 2) * .018 * Math.min(1, v / 3));
   camera.position.set(player.x, player.y + air + eye, player.z);
   camera.rotation.set(pitch, yaw, 0);
@@ -606,11 +608,11 @@ function walkFloors(dt) {
   let h = try1(x, z); if (h === null) { x = ox; z = oz; h = HALL.ground(x, z, feet); if (h === null) h = floorHere; if (!up && (wedged += dt) > .4) { wedged = 0; if (unstick()) return; } } else wedged = 0; player.x = x; player.z = z; floorHere = h;
   const top = h + smoothHeight(x, z, h);
   if (up) {
-    vy -= 14 * dt; if ((has('x1') || power[0] > 0) && holdJump && vy < -1.6) vy = -1.6; feet += vy * dt; const roof = HALL.above(x, z, feet - .4); if (vy > 0 && roof !== null && feet + 1.75 > roof) { feet = Math.max(top, roof - 1.75); vy = 0; }
+    vy -= 14 * dt; if ((has('x1') || power[0] > 0 || Star.glide) && holdJump && vy < -1.6) vy = -1.6; feet += vy * dt; const roof = HALL.above(x, z, feet - .4); if (vy > 0 && roof !== null && feet + 1.75 > roof) { feet = Math.max(top, roof - 1.75); vy = 0; }
     if (feet <= top) { const v = -vy; feet = top; vy = air = 0; second = 0; player.y = top; landed(v); if (unstick()) return; } else air = feet - top; player.y = top;
   } else { player.y += (top - player.y) * (1 - Math.exp(-dt * 12)); feet = player.y; }
   for (const p of HALL.pads || []) if (vy <= 0 && air < .15 && Math.abs(feet - p.y) < .5 && Math.hypot(x - p.x, z - p.z) < p.r) { vy = p.v; air = Math.max(air, .02); feet = player.y + air; second = 0; if (Sfx.boing) Sfx.boing(); else Sfx.jump(); buzz('click'); if (room.made.pad) room.made.pad(p); break; }
-  const v = Math.hypot(vel.x, vel.z); if (!air) { bob += v * dt * 2.1; stride += v * dt; if (stride > 1.7) { stride = 0; Sfx.step(top > h + .04); } }
+  const v = Math.hypot(vel.x, vel.z); if (!air) { bob += v * dt * 2.1; stride += v * dt; if (stride > 1.7) { stride = 0; if (!Prize.boarding) Sfx.step(top > h + .04); } }
   eye = 1.6 + (calm ? 0 : Math.sin(bob * 2) * .018 * Math.min(1, v / 3)); camera.position.set(player.x, player.y + air + eye, player.z); camera.rotation.set(pitch, yaw, 0);
 }
 // Whoever falls down behind or into the furniture, where no way leads out, is set on the nearest open spot.
@@ -624,6 +626,7 @@ function roomy(x, z, y) { // is there a way on from here?
   return q.length >= 120;
 }
 function unstick() {
+  if (Star.run && Star.plats.length) return false; // on a barrel in the water there is no way on, and that is as it should be
   if (roomy(player.x, player.z, floorHere)) return false;
   for (const [lift, drop] of [[0, .75], [0, 99], [5, 99]]) for (let r = .3; r < 5; r += .3) for (let k = 0; k < 16; k++) { const x = player.x + Math.sin(k * Math.PI / 8) * r, z = player.z + Math.cos(k * Math.PI / 8) * r, h = HALL.ground(x, z, floorHere + lift); if (h === null || floorHere - h > drop || !roomy(x, z, h)) continue; // on the same storey, if there is room
     feet = h + smoothHeight(x, z, h); floorHere = h; player.set(x, feet, z); vel.set(0, 0, 0); return true; }
@@ -631,7 +634,7 @@ function unstick() {
 }
 let sweepIn = 0;
 function landed(v) {
-  if (has('x4') && dropFrom - player.y - air > .9 && clockT > sweepIn && takeCoins(player.x, player.z, 2.6, Math.min(60, 14 + Math.round((dropFrom - player.y) * 10)))) { sweepIn = clockT + 2.5; FX.pulse('magic', .7); Sfx.boing && Sfx.boing(); } dropFrom = -1e9;
+  if (!Star.run && has('x4') && dropFrom - player.y - air > .9 && clockT > sweepIn && takeCoins(player.x, player.z, 2.6, Math.min(60, 14 + Math.round((dropFrom - player.y) * 10)))) { sweepIn = clockT + 2.5; FX.pulse('magic', .7); Sfx.boing && Sfx.boing(); } dropFrom = -1e9;
   if (v > 5) { Sfx.step(true); buzz('click'); } }
 // Rides: down the ice slide, along the rails… The path carries the player, who sweeps up what lies beside it.
 let ride = null; const footing = () => { const e = ride && ride.q.path[ride.q.path.length - 1]; return e ? { x: e[0], y: e[1] + .4, z: e[2] } : player; }; // where a relic goes that is let go of: from a ride, to where it ends
@@ -646,7 +649,7 @@ function runRide(dt) {
 }
 let holdJump = false; // while Jump is held, the dragon wings glide
 let second = 0; // the jump within a jump
-const jump = () => { if (mode !== 'play' || ride || air && second >= (has('v6') ? 1 : 0) + (has('x5') ? 1 : 0)) return; if (air) second++; vy = (has('v2') ? 7.6 : 5.2) * (power[0] > 0 ? 1.2 : 1) * (own('boots2') ? 1.12 : 1) * (air ? .85 : 1); air = air || .001; Sfx.jump(); };
+const jump = () => { if (mode !== 'play' || ride || Star.frozen || air && second >= (has('v6') ? 1 : 0) + (has('x5') ? 1 : 0)) return; if (air) second++; vy = (has('v2') ? 7.6 : 5.2) * (power[0] > 0 ? 1.2 : 1) * (own('boots2') ? 1.12 : 1) * (air ? .85 : 1); air = air || .001; Sfx.jump(); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- what the crosshair points at ----------
@@ -683,7 +686,7 @@ function openMap() {
   $('panel').hidden = $('hud').hidden = true; if (from === 'menu') $('menu').hidden = true; Sfx.map && Sfx.map();
   let gone = false; WorldMap.onclose = () => { if (!gone) closeMap(from); };
   WorldMap.open(ALLHALLS.filter(n => PART.has(n)).map(n => { const r = n === PART.n ? null : S.rooms[n], done = r ? tidyIn(r) : n === PART.n ? given() / TOTAL : 0, won = r ? !!r.won : n === PART.n && S.won;
-    return { n, name: t(HALLS[n].name), text: t(PLACES[n]), open: hallOpen(n), percent: won ? 100 : Math.min(99, Math.floor(done * 100)), won, side: window.Tasks && hallOpen(n) && (r || n === PART.n) ? Tasks.far(n, r) : '', hint: hallOpen(n) ? '' : n < 4 ? t('Előbb rakj rendet itt: {0}', t(HALLS[n - 1].name)) : t('Előbb rakd rendbe a felét itt: {0}', t(HALLS[n - 1].name)) }; }),
+    return { n, name: t(HALLS[n].name), text: t(PLACES[n]), open: hallOpen(n), percent: won ? 100 : Math.min(99, Math.floor(done * 100)), won, stars: window.Stars ? [Stars.count(n), Stars.of(n).length] : null, side: window.Tasks && hallOpen(n) && (r || n === PART.n) ? Tasks.far(n, r) : '', hint: hallOpen(n) ? '' : n < 4 ? t('Előbb rakj rendet itt: {0}', t(HALLS[n - 1].name)) : t('Előbb rakd rendbe a felét itt: {0}', t(HALLS[n - 1].name)) }; }),
     PART.n, n => { gone = n !== PART.n; WorldMap.close(); if (gone) { if (from === 'menu') return travel(n); mode = 'play'; fly1(n); } });
 }
 function closeMap(from) { if (from === 'menu') { mode = 'menu'; $('menu').hidden = false; } else if (from === 'pause') openPanel(false); else startPlay(); }
@@ -699,8 +702,9 @@ function knock() { // a hand on the door
 }
 function look(nx, ny) { // the crosshair, or a point tapped on the screen
   if (nx === undefined) camera.getWorldDirection(dir); else dir.set(nx, ny, .5).unproject(camera).sub(camera.position).normalize(); eyeP.copy(camera.position); ray.set(eyeP, dir);
-  const far = range(); let best = far; target = null;
-    for (let t = .3; t < far - .3; t += .05) {
+  const far = Star.run ? Math.max(3.2, range()) : range(); let best = far; target = null; const starNear = (p, room, slack, o, more = .6) => { tmp.copy(p).sub(eyeP); const t = tmp.dot(dir); if (t > 0 && t < far + more && tmp.lengthSq() - t * t < room && t - slack < best) { best = t - slack; target = o; } };
+  if (Star.run) return Star.aim(starNear);
+  for (let t = .3; t < far - .3; t += .05) {
     tmp.copy(dir).multiplyScalar(t).add(eyeP);
     if (LV) { // coins first, then any floor the look goes through
       const c = cellAt(tmp.x, tmp.z); if (c >= 0 && stacks[c].length && tmp.y <= base[c] + stacks[c].length * STEP && tmp.y > base[c] - .2) { target = { kind: 'coins', x: tmp.x, z: tmp.z, y: base[c] }; best = t; break; }
@@ -732,7 +736,7 @@ function look(nx, ny) { // the crosshair, or a point tapped on the screen
   if (room.balloon && room.balloon.ready) hit(room.balloon.box, { kind: 'balloon' });
   if (chores) { hit(chores.source, { kind: 'source' }); if (clear) chores.at.forEach((p, i) => { if (!S.chores[i]) near(p, .16, .5, { kind: 'chore', i }); }); }
   if (HALL.rides) HALL.rides.forEach((q, i) => free && target && target.kind === 'relic' && Math.hypot(target.r.pos.x - q.at[0], target.r.pos.z - q.at[2]) < 1 || near(tmp2.set(q.at[0], q.at[1] + .8, q.at[2]), .5, .4, { kind: 'ride', i }));
-  if (bird.here) near(bird.center, .2, .8, { kind: 'bird' });
+  if (bird.here) near(bird.center, .2, .8, { kind: 'bird' }); Star.aim(starNear);
 }
 function nearCoin(p, y) { const r = reach(); for (let x = -r; x <= r; x += CELL) for (let z = -r; z <= r; z += CELL) if (heightAt(p.x + x, p.z + z, y)) return true; return false; }
 
@@ -805,7 +809,7 @@ function tend(i) {
 }
 function shoo() { const n = 15 + level() * 2; S.birds++; bird.leave(true); earn(n); Sfx.ability(); Sfx.buy(); buzz('heavy'); toast(t('Megvan a tolvaj!'), t('A szarka elejtett {0} pikkelyt.', n), 2600); progress(); }
 function act(dt) {
-  const first = pressed; pressed = false;
+  const first = pressed; pressed = false; if (Star.run) { if (first) { if (target && target.kind === 'star') Star.use(target.o); else Star.press(); } return; }
   if (target && target.kind === 'coins') {
     if (slide <= 0 && bagged() >= capacity()) { if (first || (streakFull += dt) > 2.5) { streakFull = 0; toast(t('Tele a zsák'), t(P4 ? 'Ürítsd ki a három ládánál.' : P3 ? 'Ürítsd ki a három ládánál, a hőlégballon közelében.' : P2 ? 'Ürítsd ki a három ládánál, a bejárat mellett.' : 'Ürítsd ki a három ládánál, a sárkánnyal szemben.')); Sfx.wrong(); } return; }
     if (first && grabWait <= 0) { grabWait = .3; scoopDebt = 0; swingRest = .4; takeCoins(target.x, target.z, reach(), Math.max(1, whole(grab())), target.y); return; }
@@ -817,6 +821,7 @@ function act(dt) {
   }
   if (!target && acting && has('g1') && (slide > 0 || bagged() < capacity())) { const c = coinAhead(); if (c) { target = c; pressed = false; return act(dt); } } // a held hand finds the coin beside the crosshair
   if (!first || !target) return;
+  if (target.kind === 'star') return Star.use(target.o);
   if (target.kind === 'web') return wipe(target.i);
   if (target.kind === 'bird') return shoo();
   if (target.kind === 'gate') return knock();
@@ -1002,9 +1007,9 @@ function dragonPuff() { // Morgó breathes out in his sleep, and a heap of coins
 }
 // Things that work the moment they are bought.
 function useNow(id) {
-  if (id === 'tea') S.tea += 180; else if (id === 'magnet') S.magnet += 120; else if (id === 'cheese') S.cheese += 300; else if (id === 'dust') { visionWait = summonWait = vortexWait = homeWait = slideWait = hopWait = fireWait = 0; }
+  if (id === 'tea') S.tea += 180; else if (id === 'magnet') S.magnet += 120; else if (id === 'cheese') S.cheese += 300; else if (id === 'dust') { visionWait = summonWait = vortexWait = homeWait = slideWait = hopWait = fireWait = 0; Prize.ready(); }
 }
-const recharging = () => [visionWait, summonWait, vortexWait, homeWait, slideWait, hopWait, fireWait].some(w => w > 0);
+const recharging = () => [visionWait, summonWait, vortexWait, homeWait, slideWait, hopWait, fireWait].some(w => w > 0) || Prize.waiting;
 // Once a day one of the goods that are still for sale is a quarter cheaper.
 function special() {
   if (S.deal.day !== today()) { let h = 7; for (const c of today()) h = (h * 31 + c.charCodeAt(0)) % 9973; const l = SHOP.filter(i => i.price > 0 && !i.local && i.kind !== 'use' && i.kind !== 'more' && !own(i.id) && !(i.after && !own(i.after))); S.deal = { day: today(), id: l.length ? l[h % l.length].id : '' }; }
@@ -1133,8 +1138,8 @@ function refresh() {
   [...$('bar').children].forEach((e, i) => e.style.width = S.bag[i] / cap * 100 + '%');
   put('ps', String(S.scales)); const l = level(), p = points();
   put('lv', (S.round ? t('{0}. kör', S.round + 1) + ' · ' : '') + t('{0}. szint', l) + (!p ? '' : ' · ' + (S.skills.length < ALL ? t('{0} tudáspont', p) : t('Mester: +{0}% bér', master())))); $('xp').style.width = clamp((xp() - xpFor(l)) / (xpFor(l + 1) - xpFor(l)), 0, 1) * 100 + '%';
-  $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tH').hidden = !has('v5'); $('tC').hidden = !has('g8'); $('tV').hidden = !has('v8'); label('tV', t(wasAt ? 'Vissza' : 'Ládák')); $('tG').hidden = !own('bomb'); $('tB').hidden = !has('d4'); label('tG', t('Bomba {0}', own('bomb')));
-  $('tX').hidden = !S.held.length; if (touch) $('hud').style.setProperty('--mag', Math.min(4, 1 + $('magic').querySelectorAll('button:not([hidden])').length)); // how wide the magic buttons are: the toast fits in beside them
+  $('tQ').hidden = !has('b1'); $('tR').hidden = !has('b2'); $('tF').hidden = !has('b4'); $('tH').hidden = !has('v5'); $('tC').hidden = !has('g8'); $('tV').hidden = !has('v8'); label('tV', t(wasAt ? 'Vissza' : 'Ládák')); $('tG').hidden = !own('bomb'); $('tB').hidden = !has('d4'); label('tG', t('Bomba {0}', own('bomb'))); $('tU').hidden = !Prize.has('lasso'); $('tI').hidden = !Prize.has('board');
+  $('tX').hidden = !S.held.length; if (touch) { const n = $('magic').querySelectorAll('button:not([hidden])').length; const m = Math.min(5, ($('tS').hidden ? 1 : 2) + n); $('hud').style.setProperty('--mag', m); $('hud').classList.toggle('mag5', m > 4); $('magic').classList.toggle('many', n > 8); } // how wide the magic buttons are: the toast fits in beside them
   const q = window.UI && UI.questLine(); const j = jobLine(); const some = window.Tasks && Tasks.hud($('q4'), !!(q && j)); $('quest').hidden = !q && !j && !some && !$('q3').textContent; put('q1', q || ''); put('q2', j);
 }
 function hints() {
@@ -1143,6 +1148,7 @@ function hints() {
     cls = 'on';
     if (target.kind === 'relic') { a = L.relic(target.r.data).name; b = t('Polca: {0}', t(CATS[target.r.data.cat])); }
     else if (target.kind === 'coins') { if (slide <= 0 && bagged() >= capacity()) { a = t('Tele a zsák'); cls = 'no'; } else if (S.time < 40) { a = has('g1') ? t('Tartsd nyomva, és gyűjtsd az érméket') : touch ? t('Koppints az érmékre ({0} db)', Math.round(grab())) : t('Kattints az érmék felvételéhez ({0} db)', Math.round(grab())); } }
+    else if (target.kind === 'star') { a = t(target.o.name || ''); b = t(target.o.verb || ''); }
     else if (target.kind === 'web') { a = t('Pókháló'); b = t('Söpörd le!'); }
     else if (target.kind === 'bird') { a = t('Tolvaj szarka'); b = t('Kapd el!'); }
     else if (target.kind === 'gate') { a = t(P2 ? 'Ajtó a kincstárba' : 'Ajtó az Üvegkertbe'); b = t(room.gate.isOpen ? 'Átmegyek' : 'Kinyitom'); }
@@ -1159,18 +1165,18 @@ function hints() {
   }
   $('cross').className = cls;
   const key = a + '|' + b; if (hints.last !== key) { hints.last = key; const h = $('hint'); h.textContent = a; if (b) { const s = document.createElement('small'); s.textContent = b; h.append(s); } }
-  if (touch) label('tA', t({ relic: 'Felvesz', web: 'Söpör', bird: 'Elkap', gate: room.gate && room.gate.isOpen ? 'Átmegy' : 'Nyit', balloon: 'Beszáll', source: CHORE.a, chore: CHORE.b, ride: target && target.kind === 'ride' ? HALL.rides[target.i].verb || 'Indul' : '', chest: 'Beönt', shelf: S.held.length ? 'Letesz' : 'Gyűjt', npc: target && target.who === 'tree' ? 'Megnéz' : 'Beszél' }[target && target.kind] || 'Gyűjt'));
-  if (touch) for (const [id, w, T] of [['tQ', visionWait, 14], ['tR', summonWait, 12], ['tF', vortexWait, 25], ['tH', homeWait, 25], ['tG', bombWait, 2.5], ['tC', slideWait, 90], ['tV', wasAt ? 0 : hopWait, 12], ['tB', fireWait, 40]]) { const v = w > 0 ? Math.min(100, Math.round(w / T * 100)) : 0, e = $(id); if (e.dataset.cd !== String(v)) { e.dataset.cd = v; e.style.setProperty('--cd', v + '%'); } }
-  const near = !touch && compass > 0 && nearestRelic(), w = touch ? [] : [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], has('v5') && [t('H: hazatalálás'), homeWait], has('g8') && [t('C: aranycsúszda'), slideWait], has('v8') && [t(wasAt ? 'V: vissza' : 'V: ugrás a ládákhoz'), wasAt ? 0 : hopWait], has('d4') && [t('B: sárkánytűz'), fireWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], S.held.length && [t('X: ereklye leejtése'), 0],
+  if (touch) label('tA', t({ star: target && target.kind === 'star' && target.o.verb || 'Csillag', relic: 'Felvesz', web: 'Söpör', bird: 'Elkap', gate: room.gate && room.gate.isOpen ? 'Átmegy' : 'Nyit', balloon: 'Beszáll', source: CHORE.a, chore: CHORE.b, ride: target && target.kind === 'ride' ? HALL.rides[target.i].verb || 'Indul' : '', chest: 'Beönt', shelf: S.held.length ? 'Letesz' : 'Gyűjt', npc: target && target.who === 'tree' ? 'Megnéz' : 'Beszél' }[target && target.kind] || (Star.run ? Star.word : 'Gyűjt')));
+  if (touch) for (const [id, w, T] of [['tQ', visionWait, 14], ['tR', summonWait, 12], ['tF', vortexWait, 25], ['tH', homeWait, 25], ['tG', bombWait, 2.5], ['tC', slideWait, 90], ['tV', wasAt ? 0 : hopWait, 12], ['tB', fireWait, 40], ['tU', Prize.waits.lasso, 10], ['tI', Prize.waits.board, 45]]) { const v = w > 0 ? Math.min(100, Math.round(w / T * 100)) : 0, e = $(id); if (e.dataset.cd !== String(v)) { e.dataset.cd = v; e.style.setProperty('--cd', v + '%'); } }
+  const near = !touch && compass > 0 && nearestRelic(), w = touch ? [] : [has('v1') && [t('Shift: futás'), 0], has('b1') && [t('Q: kincslátás'), visionWait], has('b2') && [t('R: érmeidézés'), summonWait], has('b4') && [t('F: örvény'), vortexWait], has('v5') && [t('H: hazatalálás'), homeWait], has('g8') && [t('C: aranycsúszda'), slideWait], has('v8') && [t(wasAt ? 'V: vissza' : 'V: ugrás a ládákhoz'), wasAt ? 0 : hopWait], has('d4') && [t('B: sárkánytűz'), fireWait], own('bomb') && [t('G: kincsbomba ({0} db)', own('bomb')), 0], Prize.has('lasso') && [t('U: csillaglasszó'), Prize.waits.lasso], Prize.has('board') && [t('I: csillagdeszka'), Prize.waits.board], Prize.has('crown') && [t('O: csillageső'), 0], S.held.length && [t('X: ereklye leejtése'), 0],
     near && [t('Iránytű: {0} m', Math.round(near.dist)) + (near.up > 0 ? ' ▲' : near.up < 0 ? ' ▼' : ''), 0], S.dream > 0 && [t('Dupla bér: {0} perc', Math.ceil(S.dream / 60)), 0], S.zest > 0 && [t('Friss varázserő: {0} perc', Math.ceil(S.zest / 60)), 0], S.tea > 0 && [t('Fürge tea: {0} perc', Math.ceil(S.tea / 60)), 0], S.magnet > 0 && [t('Csengő mágnes: {0} perc', Math.ceil(S.magnet / 60)), 0], S.cheese > 0 && [t('Sajttál: {0} perc', Math.ceil(S.cheese / 60)), 0]].filter(Boolean).map(([s, c]) => [s + (c > 0 ? ` (${Math.ceil(c)})` : ''), c > 0]);
   put('q3', touch ? [[S.dream, 'Dupla bér: {0} perc'], [S.zest, 'Friss varázserő: {0} perc'], [S.tea, 'Fürge tea: {0} perc'], [S.magnet, 'Csengő mágnes: {0} perc'], [S.cheese, 'Sajttál: {0} perc']].filter(q => q[0] > 0).map(q => t(q[1], Math.ceil(q[0] / 60))).join(' · ') : ''); if ($('q3').textContent) $('quest').hidden = false; if (touch) return;
   const sig = JSON.stringify(w); if (hints.sig !== sig) { hints.sig = sig; $('skills').replaceChildren(...w.map(([t, off]) => { const d = document.createElement('div'); d.textContent = t; if (off) d.className = 'wait'; return d; })); }
 }
 const label = (id, s) => { const e = $(id).querySelector('span') || $(id); if (e.textContent !== s) e.textContent = s; };
 const clock = s => { const m = Math.floor(s / 60); return m >= 60 ? t('{0} óra {1} perc', Math.floor(m / 60), m % 60) : t('{0} perc {1} másodperc', m, Math.floor(s % 60)); };
-const KEYS = (touch ? [['Bal hüvelykujj', 'séta'], ['Jobb hüvelykujj', 'körülnézés'], ['Koppintás', 'gyűjtés, felvétel, lerakás'], ['Nagy gomb', 'gyűjtés, felvétel, lerakás'], ['Ugrás gomb', 'ugrás'], ['Ugrás nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['Kerek gombok', 'megtanult képességek'], ['Térkép gomb', 'utazás, a szünet menüben']]
-  : [['W A S D', 'séta'], ['Egér', 'körülnézés'], ['Bal gomb vagy E', 'gyűjtés, felvétel, lerakás'], ['Szóköz', 'ugrás'], ['Szóköz nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['T', 'Tudásfa'], ['X', 'ereklye leejtése'], ['⇧ Q R F H C V B', 'megtanult képességek'], ['L', 'térkép'], ['G', 'kincsbomba'], ['P vagy Esc', 'szünet'], ['N', 'zene ki-be'], ['M', 'minden hang ki-be']]).concat([['Varázsbuborék', 'sétálj bele, és egy ideig segít']], HALL.rides ? [['Csúszdák és járművek', touch ? 'állj oda, és nyomd meg a nagy gombot' : 'állj oda, és kattints']] : []);
-const drawKeys = () => { $('keys').innerHTML = KEYS.map(k => `<li><b>${t(k[0])}</b> ${t(k[1])}</li>`).join(''); };
+const KEYS = (touch ? [['Bal hüvelykujj', 'séta'], ['Jobb hüvelykujj', 'körülnézés'], ['Koppintás', 'gyűjtés, felvétel, lerakás'], ['Nagy gomb', 'gyűjtés, felvétel, lerakás'], ['Ugrás gomb', 'ugrás'], ['Ugrás nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['Kerek gombok', 'megtanult képességek'], ['Csillag gomb', 'csillagok, sapkák és ajándékok'], ['Térkép gomb', 'utazás, a szünet menüben']]
+  : [['W A S D', 'séta'], ['Egér', 'körülnézés'], ['Bal gomb vagy E', 'gyűjtés, felvétel, lerakás'], ['Szóköz', 'ugrás'], ['Szóköz nyomva tartva', 'siklás, ha van szárnyad vagy szárnybuborékod'], ['T', 'Tudásfa'], ['X', 'ereklye leejtése'], ['⇧ Q R F H C V B', 'megtanult képességek'], ['L', 'térkép'], ['G', 'kincsbomba'], ['J', 'csillagok'], ['U I O', 'lasszó, deszka, csillageső: a csillagokért kapod', 1], ['P vagy Esc', 'szünet'], ['N', 'zene ki-be'], ['M', 'minden hang ki-be']]).concat([['Varázsbuborék', 'sétálj bele, és egy ideig segít']], HALL.rides ? [['Csúszdák és járművek', touch ? 'állj oda, és nyomd meg a nagy gombot' : 'állj oda, és kattints']] : []);
+const drawKeys = () => { $('keys').innerHTML = KEYS.filter(k => !k[2] || PART.full).map(k => `<li><b>${t(k[0])}</b> ${t(k[1])}</li>`).join(''); };
 const el2 = c => { const d = document.createElement('div'); d.className = c; return d; };
 const TALE = (window.STORY || {})[PART.n];
 const PLACES = [0, 'Itt kezdődött minden. Morgó szerint itt kellett volna abbahagyni is.', 'Száz üvegtábla, ezer növény, és egyik sem locsolta meg magát.', 'A világ teteje. Csillagok, felhők és meglepően sok porszem.', 'Pálmafák, lagúna és egy hajó, amelyik nagyon kényelmesen feneklett meg.',
@@ -1183,9 +1189,10 @@ function openPanel(win) {
   unlock();
   put('ptitle', win ? t('Rend van!') : t('Szünet'));
   put('ptext', win && TALE ? t(TALE.win) + ' ' + t('{0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}.', TOTAL, relics.length, clock(S.time)) + mouseLine() : win && P3 ? t('A Csillagtorony ragyog! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó azt mondja, innen már csak a Hold rendetlen.', TOTAL, relics.length, clock(S.time)) : win && P2 ? t('Az Üvegkert megint kert! {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Morgó meghatódott, és ezt a pollenre fogja.', TOTAL, relics.length, clock(S.time)) : win ? t('Morgó felébredt, körülnézett, és háromszáz év óta először látja a saját padlóját. {0} érme és {1} ereklye került a helyére, ennyi idő alatt: {2}. Menj oda hozzá, van mondanivalója!', TOTAL, relics.length, clock(S.time)) : N ? t('Eddigi játékidő: {0}. A játék automatikusan ment a telefonodra.', clock(S.time)) : t('Eddigi játékidő: {0}. A játék automatikusan ment ebben a böngészőben.', clock(S.time)));
-  $('again').hidden = !S.won; put('again', t('Hapci! Új kör'));
+  Prize.closing($('pstar'), win); Prize.rank($('prank')); $('again').hidden = !S.won; put('again', t('Hapci! Új kör'));
   put('resume', win ? t('Körülnézek') : t('Folytatás')); put('reset', t('Új játék'));
   if (window.Tasks) Tasks.page($('todo'), $('todon'));
+  if (window.Stars) Stars.panel($('starpage'), $('starn'));
   $('cat').replaceChildren(...CATS.map((c, i) => {
     const d = document.createElement('div'), h = document.createElement('h4'), u = document.createElement('ul'), mine = relics.filter(r => r.data.cat === i);
     h.textContent = `${t(c)} ${mine.filter(r => r.where === 'shelf').length}/6`;
@@ -1230,7 +1237,7 @@ $('tune').onchange = e => { setTune(+e.target.value); if (!vol.music) setVol('mu
 $('play').onclick = $('resume').onclick = startPlay;
 $('bP').onclick = $('tP').onclick = () => openPanel(false);
 $('fresh').onclick = $('reset').onclick = e => {
-  if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = Date.now(); e.target.textContent = t('Biztos? Minden elvész'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
+  if (!e.target.dataset.sure) { const old = e.target.textContent; e.target.dataset.sure = Date.now(); e.target.textContent = t(Prize.total() ? 'Biztos? Minden elvész, a csillagok is' : 'Biztos? Minden elvész'); setTimeout(() => { delete e.target.dataset.sure; e.target.textContent = old; }, 3500); return; }
   if (Date.now() - e.target.dataset.sure < 700) return; // a double tap is not a decision
   const none = JSON.stringify({ look: S.look }); resetting = true; if (N) N.save(none); try { localStorage.setItem(KEY, none); localStorage.removeItem(OLD); } catch (x) { }
   window.claude?.hot?.snapshot?.(() => null); location.reload();
@@ -1289,11 +1296,11 @@ window.gameBack = () => {
   if (window.Layout && Layout.close(false)) return true;
   if (mode === 'talk' || mode === 'shop' || mode === 'tree') { UI.back(); return true; }
   if (mode === 'play') { openPanel(false); return true; }
-  if (mode === 'deal') { UI.closeDeal(); return true; }
+  if (mode === 'deal') { UI.closeDeal(); return true; } if (mode === 'stars') { Stars.close(); return true; }
   if (mode === 'pause') { $('panel').hidden = true; mode = 'menu'; booted = { saved: true }; menuText(); $('menu').hidden = false; return true; }
   return false;
 };
-window.gamePause = () => { if (['talk', 'shop', 'tree', 'map', 'deal', 'fly'].includes(mode)) save(); else if (mode === 'play') openPanel(false); };
+window.gamePause = () => { if (['talk', 'shop', 'tree', 'map', 'deal', 'fly', 'stars'].includes(mode)) save(); else if (mode === 'play') openPanel(false); };
 $('arrange').hidden = !touch; $('arrange').onclick = () => { Layout.open(); Layout.done = () => openPanel(false); };
 $('mute').onchange = e => mute(e.target.checked);
 $('sens').oninput = e => { sens = +e.target.value; try { localStorage.setItem('sarkanyrend-v1-sens', sens); } catch (x) { } };
@@ -1303,12 +1310,13 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target && e.target.id === 'mvcode') return;
   if (e.code === 'KeyM' && mode !== 'menu') mute(!$('mute').checked);
   if (e.code === 'KeyN' && mode !== 'menu' && !e.repeat) { setVol('music', vol.music ? 0 : volWas.music); if (mode === 'play') toast('', t(vol.music ? 'A zene szól.' : 'A zene elhallgatott.'), 1500); }
+  if (!e.repeat && Star.key(e.code)) { e.preventDefault(); return; }
   if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { if (mode === 'play') { openPanel(false); return; } if (mode === 'pause' && e.code === 'KeyP') return startPlay(); }
   if (mode !== 'play') return;
   if (/^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
-  if (e.code === 'Space') { holdJump = true; jump(); } if (e.code === 'KeyQ') useVision(); if (e.code === 'KeyR') summon(); if (e.code === 'KeyF') vortex(); if (e.code === 'KeyG') bomb(); if (e.code === 'KeyB') dragonFire(); if (e.code === 'KeyL') openMap(); if (e.code === 'KeyH') sendHome(); if (e.code === 'KeyC') goldSlide(); if (e.code === 'KeyV') hop(); if (e.code === 'KeyX') drop(); if (e.code === 'KeyT') UI.openTree();
+  if (e.code === 'Space') { holdJump = true; jump(); } if (e.code === 'KeyQ') useVision(); if (e.code === 'KeyR') summon(); if (e.code === 'KeyF') vortex(); if (e.code === 'KeyG') bomb(); if (e.code === 'KeyB') dragonFire(); if (e.code === 'KeyL') openMap(); if (e.code === 'KeyH') sendHome(); if (e.code === 'KeyC') goldSlide(); if (e.code === 'KeyV') hop(); if (e.code === 'KeyX') drop(); if (e.code === 'KeyT') UI.openTree(); if (e.code === 'KeyU') Prize.lasso(); if (e.code === 'KeyI') Prize.board(); if (e.code === 'KeyO') Prize.shower();
   if (e.code === 'KeyE') { acting = pressed = true; }
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE') acting = false; if (e.code === 'Space') holdJump = false; if (e.key === 'Meta') for (const k in keys) keys[k] = false; }); // a Mac says nothing of keys released while ⌘ is down
@@ -1349,14 +1357,14 @@ const lift = e => {
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('c').addEventListener(n, lift);
 if (touch) {
   document.body.classList.add('istouch'); $('touch').hidden = false;
-  const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tH: ICONS.v5, tC: ICONS.g8, tV: ICONS.v8, tB: ICONS.d4, tG: ICONS.bomb, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
+  const art = { tJ: ICONS.v2, tQ: ICONS.b1, tR: ICONS.b2, tF: ICONS.b4, tH: ICONS.v5, tC: ICONS.g8, tV: ICONS.v8, tB: ICONS.d4, tG: ICONS.bomb, tU: ICONS.st_lasso, tI: ICONS.st_board, tX: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v30M18 27l14 15 14-15M14 54h36" fill="none" stroke="#ffc64a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>', tP: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 16v32M42 16v32" stroke="#fff1d2" stroke-width="9" stroke-linecap="round"/></svg>' };
   for (const id in art) { const b = $(id), sp = document.createElement('span'); if (b.dataset.t) { sp.dataset.t = b.dataset.t; delete b.dataset.t; } sp.textContent = b.textContent; b.innerHTML = art[id]; b.append(sp); }
   const st = document.querySelector('[data-t="Egér érzékenysége"]'); st.dataset.t = 'Körülnézés érzékenysége';
   const a = $('tA'); let ax = 0, ay = 0; // the big button also steers the view while it is held
   a.addEventListener('pointerdown', e => { if (mode !== 'play' || bigId !== null) return; bigId = e.pointerId; a.setPointerCapture(e.pointerId); ax = e.clientX; ay = e.clientY; acting = pressed = true; });
   a.addEventListener('pointermove', e => { if (e.pointerId === bigId) { turn(e.clientX - ax, e.clientY - ay, .0062); ax = e.clientX; ay = e.clientY; } });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) { a.addEventListener(n, e => { if (e.pointerId === bigId) { bigId = null; acting = false; } }); $('tJ').addEventListener(n, () => { holdJump = false; }); }
-  $('tJ').addEventListener('pointerdown', () => { holdJump = mode === 'play'; jump(); }); $('tB').addEventListener('pointerdown', dragonFire); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tH').addEventListener('pointerdown', sendHome); $('tC').addEventListener('pointerdown', goldSlide); $('tV').addEventListener('pointerdown', hop); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop);
+  $('tJ').addEventListener('pointerdown', () => { holdJump = mode === 'play'; jump(); }); $('tB').addEventListener('pointerdown', dragonFire); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tH').addEventListener('pointerdown', sendHome); $('tC').addEventListener('pointerdown', goldSlide); $('tV').addEventListener('pointerdown', hop); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop); $('tU').addEventListener('pointerdown', () => Prize.lasso()); $('tI').addEventListener('pointerdown', () => Prize.board());
 }
 
 let quality = 1, slow = 0, baseFov = 70;
@@ -1419,14 +1427,15 @@ function step(dt) {
     if (sum(slid) && (slideIn -= dt) < 0) { slideIn = .6; landSlide(); } if (slide > 0 && (slide -= dt) <= 0) landSlide();
     if (wasAt && (wasAt.for -= dt) < 0) { wasAt = null; hopWait = 12; refresh(); }
     if ((has('v9') || has('d2')) && !S.won && (puffIn -= dt) < 0) { puffIn = has('d2') ? 30 : 60; dragonPuff(); }
-    if (!S.won) { if (own(HERE + 'a') && (aidIn -= dt) < 0) { aidIn = 30; coinRain(60); } if (has('z5') && (sleepIn -= dt) < 0) { sleepIn = 300; S.dream += 60; Sfx.dragonSnore(); toast(t('Sárkányálom'), t('Egy percig dupla bért kapsz.'), 2600); } }
+    if (!S.won) { if (own(HERE + 'a') && (aidIn -= dt) < 0) { aidIn = 30; coinRain(60); } if (has('z5') && (sleepIn -= dt) < 0) { sleepIn = 300; S.dream += 60; Sfx.dragonSnore(); toast(L.t('Sárkányálom'), L.t('Egy percig dupla bért kapsz.'), 2600); } }
     runStreak(dt); runPowers(dt); runPet(dt); bombWait -= dt; S.dream = Math.max(0, S.dream - dt); S.zest = Math.max(0, S.zest - dt); offer(dt); grabWait -= dt; compass -= dt;
-    if (!S.job.kind && given() > 40 && !S.won && (jobIn -= dt) < 0) { jobIn = 10; newJob(); }
-    if (winIn > 0 && (winIn -= dt) <= 0) return openPanel(true);
+    if (!S.job.kind && given() > 40 && !S.won && !Star.run && (jobIn -= dt) < 0) { jobIn = 10; newJob(); }
+    Star.step(dt, clockT); if (mode !== 'play') return;
+    if (!Star.run && winIn > 0 && (winIn -= dt) <= 0) return openPanel(true);
     if (ride) runRide(dt); else { movePlayer(dt); if (air > 0) dropFrom = Math.max(dropFrom, LV ? feet : player.y + air); } camera.updateMatrixWorld(); if (tapped) { look(...tapped); tapped = null; pressed = true; act(dt); if (mode !== 'play') return; } look(); if (acting || pressed) act(dt); else { scoopDebt = 0; streakFull = 0; }
     if ((swingRest -= dt) <= 0) swing = 0;
-    if (S.magnet > 0 && (slide > 0 || bagged() < capacity()) && nearCoinAt(player.x, player.z)) takeCoins(player.x, player.z, 2.2, Math.random() < dt * 9 ? 1 : 0);
-    if (has('g5') && bagged() < capacity() && nearCoinAt(player.x, player.z)) takeCoins(player.x, player.z, 1.2, Math.random() < dt * 3 ? 1 : 0);
+    if (!Star.run && S.magnet > 0 && (slide > 0 || bagged() < capacity()) && nearCoinAt(player.x, player.z)) takeCoins(player.x, player.z, 2.2, Math.random() < dt * 9 ? 1 : 0);
+    if (!Star.run && has('g5') && bagged() < capacity() && nearCoinAt(player.x, player.z)) takeCoins(player.x, player.z, 1.2, Math.random() < dt * 3 ? 1 : 0);
     hints(); if ((saveIn -= dt) < 0) { saveIn = 8; save(); }
     if ((snore -= dt) < 0) { snore = 14 + Math.random() * 10; if (!S.won) Sfx.dragonSnore(); }
   }
@@ -1449,7 +1458,7 @@ function step(dt) {
   }
   if (dirty.size) { redrawChunks(); shadeDirty = true; }
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
-    lodIn = .25; if (mode === 'play' && window.Tasks) Tasks.auto(), Tasks.hud($('q4'), !!($('q1').textContent && $('q2').textContent)); const c = camera.position, sharp = touch ? 6 : 11;
+    lodIn = .25; if (mode === 'play' && window.Tasks && !Star.run) Tasks.auto(), Tasks.hud($('q4'), !!($('q1').textContent && $('q2').textContent)); const c = camera.position, sharp = touch ? 6 : 11;
     for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on && !touch ? liteCoins[d < 8 ? 2 : d < 14 ? 1 : LV && d > 15 ? 4 : 0] : Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : TOTAL > 30000 ? 6 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > (TOTAL > 30000 ? 10.5 : 15) ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
     if (shadeDirty && (shadeWait -= .25) <= 0) { shadeDirty = false; shadeWait = touch ? PAINTED ? .5 : 1 : .25; redrawShade(); }
     if (Lite.on && (liteIn -= .25) < 0) { liteIn = 1; Lite.apply(); }
@@ -1457,7 +1466,7 @@ function step(dt) {
   }
   webs.update(dt); if (bubbles) bubbles.update(dt, t); if (pet) pet.update(dt, t); if (chores) chores.update(dt, t); decor.update(dt, t);
   { const news = bird.update(dt, t); if (news === 'landed') Sfx.squeak(); }
-  if (mode === 'play' && !bird.busy && given() > 200 && (birdIn -= dt) < 0) {
+  if (mode === 'play' && !Star.run && !bird.busy && given() > 200 && (birdIn -= dt) < 0) {
     birdIn = 170 + Math.random() * 130;
     for (let k = 0; k < 30; k++) { const a = yaw + (Math.random() - .5) * 1.3, d = 2.6 + Math.random() * 2.2, x = player.x - Math.sin(a) * d, z = player.z - Math.cos(a) * d;
       const h = LV ? HALL.ground(x, z, player.y) : 0; if (Math.abs(x) < HALF_X - 2 && Math.abs(z) < HALF_Z - 1.6 && (LV ? h !== null && Math.abs(h - player.y) < 1 && !blocked(x, z, .4, h) : !kept(x, z) && !blocked(x, z, .4))) { bird.come(x, h + smoothHeight(x, z, LV ? h : undefined), z); toast(L.t('Egy szarka surrant be!'), L.t('Kapd el, mielőtt elviszi a zsákmányt!'), 3500); break; } }
@@ -1471,7 +1480,7 @@ function frame(now) {
   if (raw < .5) fps += (1 / Math.max(raw, .004) - fps) * .02;
   if (mode !== 'pause' && mode !== 'fly') { // the balloon draws its own departure
     try { step(dt); } catch (e) { setTimeout(() => { throw e; }); } // one bad moment must not stop the picture for good
-    if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map' || mode === 'looks')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
+    if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map' || mode === 'looks' || mode === 'stars')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
     Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(dt);
     if (raw > .0215 && raw < .5) { if (++slow > 45) { slow = 0; if (gfx > 0 && !gfxByHand) setGfx(gfx - 1); else if (quality > .65) { quality -= .12; resize(); } } } else slow += slow > 0 ? -1 : slow < 0 ? 1 : 0;
   }
@@ -1480,8 +1489,8 @@ function frame(now) {
 let booted = null, arrived = false; try { arrived = !!sessionStorage.getItem('sarkanyrend-door'); sessionStorage.removeItem('sarkanyrend-door'); } catch (e) { }
 function menuText() {
   const s = booted; if (!s) return;
-  { const l = ALLHALLS.filter(hallOpen); const b = (ic, s, f) => { const e = document.createElement('button'); e.className = 'q'; e.innerHTML = window.ICONS && ICONS[ic] || ''; e.append(t(s)); e.onclick = () => { Sfx.init(); f(); }; return e; };
-    $('halls').hidden = false; $('halls').replaceChildren(...(l.length > 1 ? [b('map', 'Hová utazzunk?', openMap)] : []), b('look', 'Kinézet', UI.openLooks)); }
+  Prize.rank($('mrank')); { const l = ALLHALLS.filter(hallOpen); const b = (ic, s, f, more) => { const e = document.createElement('button'); e.className = 'q'; e.innerHTML = window.ICONS && ICONS[ic] || ''; e.append(t(s)); if (more) { const q = document.createElement('span'); q.className = 'hst'; q.textContent = more; e.append(q); } e.onclick = () => { Sfx.init(); f(); }; return e; };
+    $('halls').hidden = false; $('halls').replaceChildren(...(l.length > 1 ? [b('map', 'Hová utazzunk?', openMap, Prize.total() ? Prize.sumLine() : '')] : []), b('look', 'Kinézet', UI.openLooks)); }
   $('mtitle').textContent = t(P1 ? 'Sárkányrend' : HALL.name); $('mtext').textContent = t(P4 ? TALE ? TALE.menu : PLACES[PART.n] : P3 ? 'A felhők fölött, a világ tetején áll Morgó csillagvizsgálója. Háromszáz éve minden csillagnak nevet akart adni, aztán elaludt az elsőnél. Azóta a csillagok is alszanak.' : P2 ? 'Morgó ajtaja mögött háromszáz éve süt a nap, és senki nem söpört. Pálmák, szökőkút, és amerre nézel, kincs. Ez a terem kétszer akkora, mint az előző. A söprű is.' : $('mtext').dataset.t);
   if (arrived) { put('play', t('Belépek')); $('fresh').hidden = true; put('load', t('{0} érme és {1} ereklye van a helyén.', $('pc').textContent, $('pr').textContent)); return; }
   put('play', t(s.saved ? 'Folytatom' : 'Kezdjük a rendrakást')); $('fresh').hidden = !s.saved;
@@ -1514,5 +1523,10 @@ window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL,
   PART: PART.n, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo' && PLACE) return { x: HALL.stall[0], y: HALL.stall[1] + 1.7, z: HALL.stall[2] }; if (who === 'bogyo') return { x: HALL.stallX, y: 1.7, z: HALF_Z - 1.1 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },
   look, setLook, setFeet(v) { feet = floorHere = v; vy = air = 0; }, bubbles, pet, nearestRelic, CATS, TREE, TREE2, TREE3, skyOpen, goldOpen, SKILL, power, catchBubble, coinRain, dragonFire, openMap, CHORE, SHOP, ACH, drop, rate, grab, xp, chores, decor, DECOR, tended, refill, tend, board, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, goldSlide, hop, dragonPuff, useNow, recharging, special, effect, hands, pace, setTune, setVol, vol, get tune() { return tune; }, get slide() { return slide; }, get ride() { return ride; }, startRide, base, blocked, get feet() { return feet; }, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
   get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };
+const inner = { heap: (x, z, g) => smoothHeight(x, z, LV ? g : undefined), blocked: (x, z, r, y) => blocked(x, z, r, y), pace, vel, touch, get air() { return air; },
+  launch(y) { vy = y; air = Math.max(air, .02); if (LV) feet = player.y + air; second = 0; },
+  warp(x, y, z, a) { if (ride) ride = null; vel.set(0, 0, 0); vy = air = 0; second = 0; if (LV) { const h = HALL.ground(x, z, y + .3); floorHere = h === null ? y : h; feet = floorHere + smoothHeight(x, z, floorHere); player.set(x, feet, z); } else player.set(x, room.stepAt(x, z) + smoothHeight(x, z), z); if (a !== undefined) { yaw = a; pitch = -.08; } movePlayer(.001); },
+  quiet(on) { if (on) { $('offer').hidden = true; if (bird.here) bird.leave(false); wasAt = null; slide = Math.min(slide, .01); heat = 0; } refresh(); }, room: () => capacity() - bagged() };
+Star.init(window.Game, inner); Prize.init(window.Game, inner);
 window.Game.boot = () => { if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data); };
 })();

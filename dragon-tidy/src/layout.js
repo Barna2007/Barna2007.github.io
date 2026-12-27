@@ -1,10 +1,10 @@
 // Sárkányrend – the touch buttons can be dragged anywhere and resized; upright and sideways each keep their own arrangement.
 (() => {
 'use strict';
-const $ = id => document.getElementById(id), t = L.t, KEY = 'sarkanyrend-v1-buttons', IDS = ['tA', 'tJ', 'tX', 'tQ', 'tR', 'tF', 'tH', 'tG', 'tC', 'tV', 'tB', 'tP'], MIN = .6, MAX = 1.8;
+const $ = id => document.getElementById(id), t = L.t, KEY = 'sarkanyrend-v1-buttons', IDS = ['tA', 'tJ', 'tX', 'tQ', 'tR', 'tF', 'tH', 'tG', 'tC', 'tV', 'tB', 'tU', 'tI', 'tP'], MIN = .6, MAX = 1.8;
 let all = {}; try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { } if (typeof all !== 'object') all = {};
 const way = () => innerWidth > innerHeight ? 'wide' : 'tall', lim = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
-const NAME = { tJ: 'Ugrás', tX: 'Leejt', tQ: 'Látás', tR: 'Idézés', tF: 'Örvény', tH: 'Hazatalálás', tG: 'Kincsbomba', tC: 'Aranycsúszda', tV: 'Ugrópont', tB: 'Sárkánytűz', tP: 'Szünet', tA: 'Gyűjt' };
+const NAME = { tJ: 'Ugrás', tX: 'Leejt', tQ: 'Látás', tR: 'Idézés', tF: 'Örvény', tH: 'Hazatalálás', tG: 'Kincsbomba', tC: 'Aranycsúszda', tV: 'Ugrópont', tB: 'Sárkánytűz', tU: 'Csillaglasszó', tI: 'Csillagdeszka', tP: 'Szünet', tA: 'Gyűjt' };
 let edit = null; // { way, map: id -> {x, y, s, d}, sel, drag, changed }
 
 function place(map) { // x and y: the centre as a share of the screen, s: size, d: the usual width in pixels

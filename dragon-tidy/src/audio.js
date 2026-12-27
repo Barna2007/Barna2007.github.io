@@ -803,6 +803,10 @@
         tone('sine', 330, 660, t + 0.76, 0.004, 0.12, 0.15);   // pop
       },
 
+      note: function (f, d, v, type) { // a plain note of f hertz
+        var t = ctx.currentTime; d = d || 0.3; tone(type || 'triangle', f, f, t, 0.008, d, v || 0.3); tone('sine', f * 2, f * 2, t, 0.004, d * 0.6, (v || 0.3) * 0.25);
+      },
+
       uiTap: function () {
         var t = ctx.currentTime;
         tone('sine', 880, 620, t, 0.002, 0.04, 0.12);
@@ -1278,12 +1282,12 @@
 
   ['coin', 'pour', 'pickup', 'place', 'wrong', 'shelfDone', 'ability', 'step', 'jump', 'dragonSnore', 'win',
     'voice', 'dragonLaugh', 'buy', 'skill', 'levelUp', 'squeak', 'bomb', 'uiTap',
-    'boing', 'whoosh', 'cannon', 'pop', 'glide', 'map', 'combo', 'rain']
+    'boing', 'whoosh', 'cannon', 'pop', 'glide', 'map', 'combo', 'rain', 'note']
     .forEach(function (name) {
-      Sfx[name] = function (a, b) {
+      Sfx[name] = function (a, b, c, d) {
         // Nothing is queued on a stopped clock, or it would all burst out on resume.
         if (!audible() || !volume.sfx || ctx.state !== 'running') return;
-        try { engine[name](a, b); } catch (e) { /* a missing sound must never stop the game */ }
+        try { engine[name](a, b, c, d); } catch (e) { /* a missing sound must never stop the game */ }
       };
     });
 

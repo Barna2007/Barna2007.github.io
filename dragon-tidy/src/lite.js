@@ -161,5 +161,6 @@ function coin(sides) {
   for (let k = 0; k < sides; k++) { const o = P.length / 3; for (const j of [k, k + 1]) { const a = j / sides * Math.PI * 2; edge(put, Math.sin(a), Math.cos(a), R, j, k); } I.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
-window.Lite = { coin, set, apply, update, merge, get on() { return on; } };
+const forget = l => { for (const m of l) { const q = twins.get(m); if (!q) continue; twins.delete(m); const i = glowing.findIndex(g => g[0] === m); if (i >= 0) glowing.splice(i, 1); q.dispose(); } }; // of things that are gone for good
+window.Lite = { forget, coin, set, apply, update, merge, get on() { return on; } };
 })();

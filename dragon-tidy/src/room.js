@@ -848,7 +848,8 @@
     };
     var hatMetal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide, envMapIntensity: 0.9 });
     function setHat(n) {
-      if (n !== 'nightcap' && !HATS[n]) n = 'nightcap';
+      var won = window.StarPrize && StarPrize.hats || {}; if (n !== 'nightcap' && !HATS[n] && !won[n]) n = 'nightcap';
+      if (!hats[n] && won[n]) { hats[n] = won[n]({ Batch: Batch, mat4: mat4, ball: ball, lathe: lathe, tube: tube, torus: torus, cyl: cyl, plain: plain, metal: hatMetal }); cap.add(hats[n]); plain.envMapIntensity = 0.3; } // the hats for the stars are made in starprize.js
       if (!hats[n]) { var b = new Batch('keep'); HATS[n](b); hats[n] = mesh(b.geo(), n === 'crown' || n === 'stars' ? hatMetal : plain, cap); hats[n].material.envMapIntensity = n === 'crown' || n === 'stars' ? 0.9 : 0.3; if (n === 'party') { hats[n].position.set(0.05, 0.06, 0.04); } if (n === 'crown') hats[n].position.set(0.05, 0.03, 0.02); }
       for (var k in hats) hats[k].visible = k === n; hatName = n;
     }
@@ -861,7 +862,7 @@
 
     /* ---- animation (all scratch objects are reused) */
     var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(), W = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), nose = new THREE.Vector3();
-    var target = 0, eyeTarget = 0, awake = 0, eyes = 0, push = 0, talkOn = false, talkAmt = 0, k;
+    var also = null, target = 0, eyeTarget = 0, awake = 0, eyes = 0, push = 0, talkOn = false, talkAmt = 0, k;
     var MODES = { sleep: [0, 0], drowsy: [0.45, 0.52], awake: [1, 1] };
     function place(inst, n, x, y, z, s) { S.set(s, s, s); V.set(x, y, z); M.compose(V, Q, S); inst.setMatrixAt(n, M); }
     function along(tb, ring) { W.set(tb.up[ring * 3], tb.up[ring * 3 + 1], tb.up[ring * 3 + 2]); Q.setFromUnitVectors(UP, W); }
@@ -882,7 +883,7 @@
       // head
       head.position.set(0.7 - 0.12 * a + 0.03 * a * Math.sin(t * 0.8), 0.42 + 0.018 * br * (1 - a) + a * (0.93 + 0.02 * br) + over - nod * 0.35 + chat * 0.02, 0.4 + 0.02 * a);
       head.rotation.set(0.05 * (1 - a) + a * (0.1 + 0.03 * Math.sin(t * 0.9)) - over * 2.5 + nod - chat * 0.05, -0.13 * (1 - a) + a * (-0.1 + 0.08 * Math.sin(t * 0.55)), 0.09 * (1 - a) + a * 0.05 * Math.sin(t * 0.7));
-      cap.rotation.z = 0.2 + 0.02 * br + over * 1.6;
+      cap.rotation.z = 0.2 + 0.02 * br + over * 1.6; if (hats[hatName].userData.tick) hats[hatName].userData.tick(t); if (also) also(t);
       // neck follows
       head.updateMatrix(); V.set(0, -0.03, -0.12).applyMatrix4(head.matrix); W.set(0, 0.04 - 0.35 * a, -0.42).applyMatrix4(head.matrix);
       neck.set(0, 0.55, 0.62, -0.62); neck.set(1, 0.72, 0.84 + 0.12 * a, -0.55 + 0.04 * a); neck.set(2, (0.74 + W.x) / 2, (0.88 + W.y) / 2 + 0.03 + 0.04 * a, (-0.5 + W.z) / 2 - 0.05); neck.set(3, W.x, W.y, W.z); neck.set(4, V.x, V.y, V.z); neck.pose();
@@ -914,7 +915,7 @@
       }
     }
     update(0, 0);
-    return { group: root, update: update, setMode: function (m) { var q = MODES[m] || MODES.sleep; target = q[0]; eyeTarget = q[1]; }, talk: function (on) { talkOn = !!on; }, setHat: setHat, hat: function () { return hatName; } };
+    return { group: root, update: update, setMode: function (m) { var q = MODES[m] || MODES.sleep; target = q[0]; eyeTarget = q[1]; }, talk: function (on) { talkOn = !!on; }, setHat: setHat, hat: function () { return hatName; }, parts: { body: bm, head: head, neck: neckMesh, tail: tailMesh, cap: cap, skins: [skin, headM] }, also: function (f) { also = f; } };
   }
 
   /* ===================================================================== ROOM */
@@ -2271,7 +2272,7 @@
       setShelfDone: function (i, on) { if (sst[i]) sst[i].on = on !== false; },
       dragon: {
         group: dragon.group, wake: function () { dragon.setMode('awake'); shadowAt = 1.5; }, sleep: function () { dragon.setMode('sleep'); shadowAt = 2.1; },
-        setMode: function (m) { dragon.setMode(m); shadowAt = 2.1; }, talk: dragon.talk, setHat: function (n) { dragon.setHat(n); shadowAt = 0.05; }
+        setMode: function (m) { dragon.setMode(m); shadowAt = 2.1; }, talk: dragon.talk, setHat: function (n) { dragon.setHat(n); shadowAt = 0.05; }, hat: dragon.hat, parts: dragon.parts, also: dragon.also
       },
       gate: gate, stepAt: stepAt, aside: aside, balloon: balloon, sourceBox: sourceBox, lampSpots: lampSpots, waterMat: waterM, waterLook: waterM ? waterLook : null, catSpot: catSpot, skyR: 42,
       merchant: { group: merchant.group, talk: merchant.talk }, tree: { group: tree.group, setGrowth: tree.setGrowth }, setCarpet: setCarpet, setBanners: setBanners,
