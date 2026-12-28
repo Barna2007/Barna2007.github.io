@@ -1567,7 +1567,7 @@
         ' float s = 0.72 + 0.2 * sin(u.x * 21.0 + w.z * 3.0 + t * 0.21) + 0.16 * sin(u.x * 47.0 - t * 0.33 + w.x) + 0.1 * sin(u.y * 9.0 + u.x * 13.0 - t * 0.5); a *= s * smoothstep(0.0, 0.35, abs(dot(normalize(n), normalize(v)))) * smoothstep(0.4, 2.5, length(v)); gl_FragColor = vec4(c * a * power, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
     });
     if (GO) { mShaft.uniforms.power.value = 0.2; mShaft.fragmentShader = 'uniform float t; uniform float power; varying vec2 u; varying vec3 c; varying vec3 n; varying vec3 v; varying vec3 w; void main(){ float e = u.x * (1.0 - u.x) * 4.0; e *= e; float s = 0.8 + 0.2 * sin(u.x * 17.0 + w.z * 2.0 + t * 0.2) + 0.12 * sin(u.x * 41.0 - t * 0.3); gl_FragColor = vec4(vec3(1.0, 0.77, 0.4) * e * s * power * smoothstep(0.0, 0.2, u.y) * (0.62 + 0.38 * u.y) * smoothstep(0.1, 0.6, abs(dot(normalize(n), normalize(v)))) * smoothstep(0.8, 5.0, length(v)), 1.0); }'; }
-    var shaftM = add(new THREE.Mesh(shaft.geo(), mShaft)); shaftM.renderOrder = 5; shaftM.userData.heavy = !GO;
+    var shaftM = add(new THREE.Mesh(shaft.geo(), mShaft)); shaftM.renderOrder = 5; shaftM.userData.heavy = !GO; shaftM.userData.sheet = !GO;
     if (AQ) { add(AQ.beams(THREE)); add(AQ.sheet(THREE)); }
     if (PT) (function () { // the light of the sunset, two soft sheets for each west window
       var p = [], c = [], ix = [], X = [4.9, 5.5, 6.15, 6.8, 7.4], A = [0, 0.8, 1, 0.8, 0], n = 5, hot = new THREE.Color(0xff9a48), v = new THREE.Vector3();
@@ -1851,8 +1851,9 @@
     /* Bogyó, a plump fruit bat. Modelled standing up, then hung from the beam by the feet. */
     function buildBat(stall) {
       var FUR = new THREE.Color(0x8a4a26), DARK = new THREE.Color(0x4a2618), GOLDEN = new THREE.Color(0xf09a35), PALE = new THREE.Color(0xf8d6a0), VEST = new THREE.Color(0x2c8a63), SKIN = 0x5a3040, PINK = new THREE.Color(0xe88a80);
-      var hang = new THREE.Group(); hang.position.set(0, 2.96, 0.05); stall.add(hang);
-      function mesh(b, mat, parent) { var o = new THREE.Mesh(b.geo ? b.geo() : b, mat); o.castShadow = o.receiveShadow = true; parent.add(o); return o; }
+      var hang = new THREE.Group(); hang.position.set(0, 2.96, 0.05); hang.name = 'bat'; stall.add(hang);
+      var bodyM = softM.clone(); bodyM.userData = Object.assign({}, softM.userData, { figure: true }); // he sits in the shade of his stall all day: the lanterns keep his face bright
+      function mesh(b, mat, parent) { var o = new THREE.Mesh(b.geo ? b.geo() : b, mat === softM ? bodyM : mat); o.castShadow = true; o.receiveShadow = false; parent.add(o); return o; }
       /* body in a waistcoat */
       var belly = new THREE.Group(); belly.position.y = 0.55; hang.add(belly);
       var bs = sdfOf([prim(0, 0, 0, 0.355, 0.37, 0.315, 0.1), prim(0, 0.27, -0.01, 0.275, 0.2, 0.235, 0.12), prim(-0.13, -0.32, 0.03, 0.12, 0.13, 0.12, 0.08), prim(0.13, -0.32, 0.03, 0.12, 0.13, 0.12, 0.08)]);
@@ -2079,7 +2080,17 @@
       add(HB.mesh(AQ.hullMat(THREE), false));
     }
     /* ---- emit the merged room meshes */
-    [[stone, mStone, 1], [arch, mStone], [wall, mWall], [wood, mWood, 1], [beams, mWood], [metal, mMetal], [cloth, mCloth]].concat(G2 ? [[leafy, mLeaf]] : []).forEach(function (b) { var m = b[0].mesh(b[1], b[2]); bake(m.geometry); add(m); });
+    (function () {
+      var L = [[stone, mStone, 1], [arch, mStone], [wall, mWall], [wood, mWood, 1], [beams, mWood], [metal, mMetal], [cloth, mCloth]].concat(G2 ? [[leafy, mLeaf]] : []).map(function (b) { return [b[0].mesh(b[1], b[2]), b]; });
+      var A = window.AO && !HID, I4 = new THREE.Matrix4(), hue = A && AO.hue(AQ ? [1, 0.82, 0.66] : P3 ? [0.62, 0.52, 0.9] : P2 ? [0.7, 0.72, 0.6] : [0.6, 0.6, 0.8]), G;
+      if (A) { // how open every corner lies (ao.js); long edges are cut where the shade changes
+        G = AO.grid([-HX - 3, -0.6, -HZ - 3], [HX + 3, HY + 3, HZ + 3]); L.forEach(function (q) { if (q[1][0] !== leafy) G.mesh(q[0].geometry); }); G.box([0, -0.02, 0], HX * 2 + 1, 0.02, HZ * 2 + 1);
+        shelves.forEach(function (g) { G.box([g.position.x, 0, g.position.z, g.rotation.y], 3.4, 3.1, 0.8); }); chests.forEach(function (c) { G.box([c.group.position.x, 0, c.group.position.z], 1.8, 1, 1.1); }); G.done();
+        var list = L.filter(function (q) { return q[1][0] !== leafy; }).map(function (q) { return [q[0].geometry, I4, q[0]]; }), n = list.reduce(function (s, q) { return s + q[0].index.count / 3; }, 0); AO.cut(G, list, Math.round(n * (FINE ? 0.12 : 0.08)), FINE ? 0.5 : 0.9, 5); list.forEach(function (q) { q[2].geometry = q[0]; });
+      }
+      L.forEach(function (q) { var g = q[0].geometry; bake(g); if (A) AO.paint(G, g, I4, hue, LK ? 0.5 : P2 ? 0.85 : 0.55, q[1][1].map ? 0.6 : 0); add(q[0]); });
+    })();
+    if (window.AO) { chests.forEach(function (c) { c._s.lid.rotation.x = -1.63; AO.furnish(c.group, [0.9, 0.78, 0.86], 0.5, 0.11, function (o) { return o === c._s.heap; }); }); AO.furnish(merchant.group, [0.86, 0.78, 0.95], 0.5, 0.12, function (o) { return o.name === 'bat'; }); }
     add(new THREE.Mesh(lampB.geo(), new THREE.MeshBasicMaterial({ vertexColors: true, color: lampC })));
     fieldMeshes.forEach(function (m) { bake(m.geometry); });
 
@@ -2109,7 +2120,7 @@
     /* ================================================================= LIGHTS */
     scene.fog = new THREE.FogExp2(0xffffff, TONE.fog[1]); if (TONE.fog[0].length) scene.fog.color.fromArray(TONE.fog[0]); else scene.fog.color.set(TONE.fog[0]); scene.background = new THREE.Color(TONE.back);
     var hemi = new THREE.HemisphereLight(TONE.hemi[0], TONE.hemi[1], TONE.hemi[2] || (low ? 1.25 : 1.05)); scene.add(hemi);
-    var sun = new THREE.DirectionalLight(TONE.sun[0], TONE.sun[1]); if (P3) sun.position.set(8, 16.5, 4.5); else sun.position.set(-5.5, 16, 9.5); sun.target.position.set(0, 0, -0.5); scene.add(sun, sun.target); // cool key light that models everything and casts the shadows
+    var sun = new THREE.DirectionalLight(TONE.sun[0], TONE.sun[1]); if (P3) sun.position.set(8, 16.5, 4.5); else if (P2 || !(GO || AQ || PT)) sun.position.set(-5.5, 16, 9.5); else sun.position.set(-13, 15, PT ? 5 : AQ ? 3 : 4); sun.target.position.set(0, 0, -0.5); /* in the painted treasury the sun comes through the western windows, as on its floor */ scene.add(sun, sun.target); // cool key light that models everything and casts the shadows
     sun.castShadow = true; sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); var sc = sun.shadow.camera; sc.left = -HX - 1; sc.right = HX + 1; sc.top = HZ + 1; sc.bottom = -HZ - 1; sc.near = 2; sc.far = 40; if (P3) { sc.left = sc.bottom = -24; sc.right = sc.top = 24; sc.far = 48; } sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
     sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true; // room is static: one render, refreshed only on wake
     var pts = (P2 ? [] : low ? [[-10.6, 4.2, 0, 74], [10.6, 4.2, 0, 74]] : [[-10.8, 4.2, -4.5, 54], [10.8, 4.2, -4.5, 54], [-9.5, 4.2, 6.2, 52], [9.5, 4.2, 6.2, 52]]).map(function (p) { var l = new THREE.PointLight(0xff9d4c, p[3], 24, 1.7); l.position.set(p[0], p[1], p[2]); l.userData.base = p[3]; scene.add(l); return l; });

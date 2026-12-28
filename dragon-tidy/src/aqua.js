@@ -151,7 +151,7 @@ function sheet(THREE) {
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, uniforms: { map: window.Aqua.paperTex(), size },
     vertexShader: 'uniform vec2 size; varying vec2 v; void main(){ v = position.xy * (1. - position.z * 44. / size); gl_Position = vec4(v, 0., 1.); }',
     fragmentShader: 'uniform sampler2D map; uniform vec2 size; varying vec2 v; void main(){ vec2 q = texture2D(map, v * size / 590.).rg; vec2 e = (1. - abs(v)) * size / 300.; float d = min(e.x, e.y) - .035 * smoothstep(.35, 0., length(e)) - (q.g - .5) * .035 - (.93 - q.r) * .13; float a = smoothstep(.034, .022, d), l = smoothstep(.070, .032, d) * .22; gl_FragColor = vec4(mix(vec3(.42, .25, .16), vec3(.968, .935, .855) * (q.r * .35 + .67), a), max(a, l)); }' }));
-  m.onBeforeRender = r => r.getSize(size.value); m.renderOrder = 20; m.frustumCulled = false; return m;
+  m.userData.over = true; m.onBeforeRender = r => r.getSize(size.value); m.renderOrder = 20; m.frustumCulled = false; return m;
 }
 // a small soft wash under every single coin and relic on the floor, drawn out away from the sun: one draw call
 function blobs(THREE, n) {

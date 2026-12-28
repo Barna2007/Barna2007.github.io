@@ -83,7 +83,7 @@ function finer(K, g, mw) {
   const p = g.attributes.position, ix = g.index, W = []; for (let i = 0; i < p.count; i++) W.push(V().fromBufferAttribute(p, i).applyMatrix4(mw));
   const names = Object.keys(g.attributes), out = {}, idx = [], mid = new Map(); for (const n of names) out[n] = Array.from(g.attributes[n].array.slice(0, p.count * g.attributes[n].itemSize));
   const long = (a, b) => { const A = W[a], B = W[b], e = A.distanceTo(B); if (e < least) return 0; const x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, z = (A.z + B.z) / 2; for (const l of L) { const d = Math.max(0, Math.hypot(l[0] - x, l[1] - y, l[2] - z) - e / 2); if (d < l[4] * .9 && e > Math.max(least, (K.low ? .8 : .42) * d)) return e; } return 0; };
-  const half = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let m = mid.get(k); if (m !== undefined) return m; m = W.length; W.push(V().addVectors(W[a], W[b]).multiplyScalar(.5)); for (const n of names) { const s = g.attributes[n].itemSize; for (let e = 0; e < s; e++) out[n].push((out[n][a * s + e] + out[n][b * s + e]) / 2); } mid.set(k, m); return m; };
+  const half = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let m = mid.get(k); if (m !== undefined) return m; m = W.length; W.push(V().addVectors(W[a], W[b]).multiplyScalar(.5)); for (const n of names) { const s = g.attributes[n].itemSize; for (let e = 0; e < s; e++) out[n].push(n === 'grain' && !e ? out[n][a * s] : (out[n][a * s + e] + out[n][b * s + e]) / 2); } mid.set(k, m); return m; };
   const cut = (a, b, c, deep) => { const x = long(a, b), y = long(b, c), z = long(c, a), m = Math.max(x, y, z); if (!m || deep > 14) { idx.push(a, b, c); return; } if (m === x) { const h = half(a, b); cut(a, h, c, deep + 1); cut(h, b, c, deep + 1); } else if (m === y) { const h = half(b, c); cut(b, h, a, deep + 1); cut(h, c, a, deep + 1); } else { const h = half(c, a); cut(c, h, b, deep + 1); cut(h, a, b, deep + 1); } };
   const n = ix ? ix.count : p.count, at = i => ix ? ix.getX(i) : i; for (let i = 0; i < n; i += 3) cut(at(i), at(i + 1), at(i + 2), 0);
   if (idx.length === n) return g; const r = new THREE.BufferGeometry(); for (const e of names) r.setAttribute(e, new THREE.Float32BufferAttribute(out[e], g.attributes[e].itemSize)); r.setIndex(idx); return r;
@@ -92,43 +92,51 @@ function finer(K, g, mw) {
 function wickCode(K) { const u = { value: K.wicks }, h = { value: K.wickHue }; return sh => { sh.uniforms.uWick = u; sh.uniforms.uWickHue = h; sh.vertexShader = 'attribute vec2 wick; uniform float uWick[32]; uniform vec3 uWickHue[32];\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nfloat lk = uWick[int(wick.x + .5)] * wick.y; ' + (K.warm ? 'lk = 1.5 * (1. - exp(-1.6 * lk)); ' : '') + 'vColor.rgb *= 1. + lk * uWickHue[int(wick.x + .5)];' + (K.warm ? ' vColor.rgb *= mix(vec3(1.), vec3(1.06, .8, .3), min(1., lk * ' + K.warm.toFixed(2) + '));' : '')); }; } // K.warm: in a bright hall sand has no room left to get brighter, there the light is stronger and takes some blue away
 
 // Everything under k.root is melted together: by kind of surface, and by 12-metre blocks so that what is out of sight costs nothing.
-function bake(K, into, boxes = []) {
+function bake(K, into, boxes = [], stands = []) {
   const kinds = new Map(), c = new THREE.Color(), c2 = new THREE.Color(), v = V(), n = V(), nm = new THREE.Matrix3(), b = new THREE.Box3(), ctr = V(), BLOCK = 12;
   K.root.updateMatrixWorld(true);
   const im = new THREE.Matrix4(), M = new THREE.Matrix4(), jobs = [];
   K.root.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); let tint = null; if (o.instanceColor) { tint = new THREE.Color(); o.getColorAt(i, tint); } jobs.push([o, new THREE.Matrix4().multiplyMatrices(o.matrixWorld, im), tint]); } else jobs.push([o, o.matrixWorld, null]); });
   const light = shade(K, jobs, boxes), hasWicks = K.lamps.some(l => l.length > 6), code = hasWicks && wickCode(K);
-  let nth = 0; const swell = V(), hs = V();
+  // How open every place lies (ao.js): everything solid goes into a grid, long edges are cut where the shade changes along them.
+  const shiny = m => m.emissiveIntensity > 0 && m.emissive && m.emissive.getHex() > 0, dull = m => m.isMeshStandardMaterial && !m.transparent && !(shiny(m) && !m.emissiveMap), reach = b => K.lamps.filter(l => b.distanceToPoint(V(l[0], l[1], l[2])) < l[4]);
+  const work = jobs.map(([o, mw]) => { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); return [!shiny(o.material) && reach(b.copy(g.boundingBox).applyMatrix4(mw)).length ? finer(K, g, mw) : g, mw]; });
+  let air = null; const tint3 = [1, 1, 1], hue = window.AO ? AO.hue((H.lite || {}).low || [.46, .4, .42]) : null;
+  if (window.AO) { const t0 = performance.now(); air = into.userData.air = AO.grid([-H.hx - 4, -7, -H.hz - 4], [H.hx + 4, 13, H.hz + 4], .25, K.low); jobs.forEach(([o, mw]) => { if (dull(o.material)) { b.copy(o.geometry.boundingBox).applyMatrix4(mw); if (!air.crumb(b, b.getCenter(ctr))) air.mesh(o.geometry, mw); } }); stands.forEach(a => air.box(...a)); air.done(); const t1 = performance.now();
+    let all = 0; for (const [g] of work) all += (g.index ? g.index.count : g.attributes.position.count) / 3; const l = work.filter((w, i) => dull(jobs[i][0].material)); AO.info.before = all; AO.cut(air, l, Math.round(all * (K.low ? .11 : .12)), K.low ? 1.3 : .7, K.low ? 3 : 4); AO.info.grid = t1 - t0; AO.info.cut = performance.now() - t1; AO.info.cutPoints = AO.info.points; }
+  let nth = 0; const swell = V(), hs = V(); let job = 0;
   for (const [o, mw, tint] of jobs) {
-    const m = o.material; let g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(mw).getCenter(ctr); const near = K.lamps.filter(l => b.distanceToPoint(V(l[0], l[1], l[2])) < l[4]); // only the lamps within reach
-    if (near.length && !(m.emissiveIntensity > 0 && m.emissive && m.emissive.getHex() > 0)) g = finer(K, g, mw);
+    const m = o.material; let g = work[job++][0]; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(mw).getCenter(ctr); const near = reach(b), shut = air && dull(m), tiny = K.low && b.max.x - b.min.x + b.max.y - b.min.y + b.max.z - b.min.z < .7; // tiny: one place stands for the whole piece · near: only the lamps within reach
     if (m.flatShading && g.index) { g = g.toNonIndexed(); g.computeVertexNormals(); }
     const lit = m.isMeshStandardMaterial, shines = lit && m.emissiveIntensity > 0 && m.emissive.getHex() > 0 && !m.emissiveMap, own = m.map || m.transparent || !lit, kind = own ? m.uuid : shines ? 'glow' : (m.metalness > .3 ? 'metal' : 'solid') + (m.side === THREE.DoubleSide ? '2' : '');
     const span = b.max.x - b.min.x > 26 || b.max.z - b.min.z > 26, zone = K.zone && K.zone(o, ctr, kind), key = kind + (zone ? zone : span ? 'all' : Math.floor(ctr.x / BLOCK) + '|' + Math.floor(ctr.z / BLOCK));
-    let k = kinds.get(key); if (!k) kinds.set(key, k = { kind, m, own, flat: !!zone && zone[0] === '-', P: [], N: [], C: [], U: [], I: [], W: null });
+    let k = kinds.get(key); if (!k) kinds.set(key, k = { kind, m, own, flat: !!zone && zone[0] === '-', P: [], N: [], C: [], U: [], I: [], W: null, A: null });
     // No two pieces end in the very same plane (they would flicker): each grows by its own hair's breadth, what was added later mostly a little more. Whole floors stay as they are.
     const hair = o.userData.exact || Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 14 ? 0 : .001 * (1 + nth++ % 7); b.getSize(hs).multiplyScalar(.5); swell.set(hs.x > .02 ? hair / hs.x : 0, hs.y > .02 ? hair / hs.y : 0, hs.z > .02 ? hair / hs.z : 0); const slab = hair && (hs.x < .02 || hs.y < .02 || hs.z < .02);
-    const p = g.attributes.position, na = g.attributes.normal, u = g.attributes.uv, vc = g.attributes.color, from = k.P.length / 3; nm.getNormalMatrix(mw);
+    const p = g.attributes.position, na = g.attributes.normal, u = g.attributes.uv, vc = g.attributes.color, from = k.P.length / 3; nm.getNormalMatrix(mw); const grain = window.Grain && !own && kind !== 'glow' ? Grain.piece(o, g, mw, tint, b) : null; if (grain && !k.G) k.G = []; // what it is made of
     c.copy(m.color); if (tint) c.multiply(tint); if (kind === 'glow') { c2.copy(m.emissive).multiplyScalar(Math.min(2.4, m.emissiveIntensity)); c.multiplyScalar(.35).add(c2); }
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(mw); if (na) n.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); else n.set(0, 1, 0);
       if (hair) { v.x += (v.x - ctr.x) * swell.x; v.y += (v.y - ctr.y) * swell.y; v.z += (v.z - ctr.z) * swell.z; if (slab) { if (hs.x < .02) v.x += n.x * hair; if (hs.y < .02) v.y += n.y * hair; if (hs.z < .02) v.z += n.z * hair; } }
       k.P.push(v.x, v.y, v.z); k.N.push(n.x, n.y, n.z);
       let r = own ? 1 : c.r, e = own ? 1 : c.g, a = own ? 1 : c.b; if (vc && (m.vertexColors || !own)) { r *= vc.getX(i); e *= vc.getY(i); a *= vc.getZ(i); }
+      if (shut) { AO.tone(tint3, tiny ? air.shut(ctr.x, ctr.y, ctr.z, n.x, n.y, n.z) : air.shut(v.x, v.y, v.z, n.x, n.y, n.z), own ? .5 : r, own ? .5 : e, own ? .5 : a, hue); r *= tint3[0]; e *= tint3[1]; a *= tint3[2]; }
       if (kind !== 'glow' && near.length) {
         let sr = 0, sg = 0, sb = 0, wi = 0, wv = 0; for (const l of near) { const f = light(l, v.x, v.y, v.z, n.x, n.y, n.z); if (!f) continue; if (l.length > 6) { if (f > wv) { wv = f; wi = l[6]; } } else { sr += l[3].r * f; sg += l[3].g * f; sb += l[3].b * f; } }
         const G = 1.15 * (1 - .5 * Math.min(1, own ? .55 : r * .35 + e * .5 + a * .15)); // pale things shine back enough as it is
         if (wv > .004) { if (!k.W) k.W = []; while (k.W.length < k.P.length / 3 * 2 - 2) k.W.push(0); k.W.push(wi, G * (1 - Math.exp(-1.7 * wv))); }
-        r *= 1 + G * (1 - Math.exp(-1.7 * sr)); e *= 1 + G * (1 - Math.exp(-1.7 * sg)); a *= 1 + G * (1 - Math.exp(-1.7 * sb));
+        const a0 = G * (1 - Math.exp(-1.7 * sr)), a1 = G * (1 - Math.exp(-1.7 * sg)), a2 = G * (1 - Math.exp(-1.7 * sb)); r *= 1 + a0; e *= 1 + a1; a *= 1 + a2;
+        if (sr + sg + sb > .004) { const A = k.A || (k.A = []), j = k.P.length / 3 * 4 - 4; while (A.length < j) A.push(0); A[j] = a0 * 212; A[j + 1] = a1 * 212; A[j + 2] = a2 * 212; A[j + 3] = 0; } // for the shade of the sun (lite.js): this part of the colour is lamplight
       }
-      k.C.push(r, e, a); if (own) k.U.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0);
+      k.C.push(r, e, a); if (grain) grain(k.G, i, v, n); if (own) k.U.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0);
     }
     const flip = mw.determinant() < 0, ix = g.index, cnt = ix ? ix.count : p.count; for (let i = 0; i < cnt; i += 3) { const A = ix ? ix.getX(i) : i, B = ix ? ix.getX(i + 1) : i + 1, C = ix ? ix.getX(i + 2) : i + 2; flip ? k.I.push(from + A, from + C, from + B) : k.I.push(from + A, from + B, from + C); }
   }
   const std = { solid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), solid2: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .75 }), metal2: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .75, side: THREE.DoubleSide }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+  if (window.Grain) for (const n in std) if (n !== 'glow') { std[n].userData.grain = 1; Grain.film(std[n], K.low); }
   const wicked = new Map(); let tris = 0; for (const k of kinds.values()) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(k.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.C, 3)); if (k.own) g.setAttribute('uv', new THREE.Float32BufferAttribute(k.U, 2)); if (k.W) { while (k.W.length < k.P.length / 3 * 2) k.W.push(0); g.setAttribute('wick', new THREE.Float32BufferAttribute(k.W, 2)); } g.setIndex(k.I); tris += k.I.length / 3;
-    let m = k.own ? k.m : std[k.kind]; if (k.W) { m = wicked.get(m) || wicked.set(m, m.clone()).get(m); if (!m.userData.wick) { m.userData = { ...m.userData, wick: code }; m.onBeforeCompile = code; m.customProgramCacheKey = () => 'wick'; } } if (k.own) { m.vertexColors = true; m.needsUpdate = true; } const o = new THREE.Mesh(g, m); o.castShadow = k.kind !== 'glow' && !m.transparent && !k.flat; o.receiveShadow = true; into.add(o);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(k.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.C, 3)); if (k.own) g.setAttribute('uv', new THREE.Float32BufferAttribute(k.U, 2)); if (k.W) { while (k.W.length < k.P.length / 3 * 2) k.W.push(0); g.setAttribute('wick', new THREE.Float32BufferAttribute(k.W, 2)); } if (k.G) g.setAttribute('grain', Grain.attr(k.G)); g.setIndex(k.I); { const A = new Uint8Array(k.P.length / 3 * 4); if (k.A) A.set(k.A.map(v => Math.min(255, v))); g.setAttribute('lamp', new THREE.BufferAttribute(A, 4, true)); } tris += k.I.length / 3;
+    let m = k.own ? k.m : std[k.kind]; if (k.W) { m = wicked.get(m) || wicked.set(m, m.clone()).get(m); if (!m.userData.wick) { m.userData = { ...m.userData, wick: code }; if (k.G) Grain.film(m, K.low, code); else { m.onBeforeCompile = code; m.customProgramCacheKey = () => 'wick'; } } } m.userData.lamps = true; if (k.own) { m.vertexColors = true; m.needsUpdate = true; } const o = new THREE.Mesh(g, m); o.castShadow = k.kind !== 'glow' && !m.transparent && !k.flat; o.receiveShadow = true; o.userData.nocast = k.flat; into.add(o);
   }
   K.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); K.root.clear(); return { tris, meshes: kinds.size };
 }
@@ -151,7 +159,7 @@ const buildRoom = Room.build;
 Room.build = function (scene, opts) {
   const low = !!(opts && opts.lowPower), attic = new THREE.Scene(), old = buildRoom(attic, opts), hall = new THREE.Group(), K = kit(low); scene.add(hall); // the furniture is made as for the tower, then carried here
   if (H.balloon) balloonPad(K, H.balloon, H.balloonPad);
-  const made = H.build(K, low) || {}, stats = bake(K, hall, [...H.shelves.map(p => spinBox(p, 3.2, 3.4, .8)), ...H.chests.map(p => spinBox(p, 1.8, 1.1, 1)), spinBox(H.stall, 3.6, 1.1, 1.3)]); hall.add(K.live); K.live.updateMatrixWorld(true);
+  const made = H.build(K, low) || {}, stats = bake(K, hall, [...H.shelves.map(p => spinBox(p, 3.2, 3.4, .8)), ...H.chests.map(p => spinBox(p, 1.8, 1.1, 1)), spinBox(H.stall, 3.6, 1.1, 1.3)], [...H.shelves.map(p => [p, 3.2, 3.1, .75]), ...H.chests.map(p => [p, 1.8, 1.05, 1.1]), [H.stall, 3.6, 1.1, 1.2], [H.tree, 1, .9, 1], [H.dragon, 4.6, .5, 2.9], ...(H.balloon ? [[H.balloon, 1.3, 1.1, 1.3]] : [])]); hall.add(K.live); K.live.updateMatrixWorld(true);
   const take = (g, [x, y, z, ry = 0]) => { attic.updateMatrixWorld(true); hall.add(g); g.position.set(x, y, z); g.rotation.set(0, ry, 0); g.scale.setScalar(1); g.updateMatrixWorld(true); return g; };
   // the tower's night blue becomes the colour of this hall
   const done = new Set(), paint = g => { if (!H.paint) return; const to = new THREE.Color(H.paint).getHSL({}), c = new THREE.Color(), q = {}; g.traverse(o => { const a = o.geometry && o.geometry.attributes.color; if (!a || done.has(a)) return; done.add(a); for (let i = 0; i < a.count; i++) { c.setRGB(a.getX(i), a.getY(i), a.getZ(i)).getHSL(q); if (q.h > .55 && q.h < .8 && q.s > .12) { c.setHSL(to.h, Math.min(1, q.s * (to.s / .55)), Math.min(.95, q.l * (to.l / .35))); a.setXYZ(i, c.r, c.g, c.b); } } a.needsUpdate = true; }); };

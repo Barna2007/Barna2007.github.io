@@ -210,7 +210,8 @@ const camera = new THREE.PerspectiveCamera(72, 1, .05, 80);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-function makeEnvironment() { // a small candlelit box, so that metal has something to reflect
+function makeEnvironment() { // what metal has to reflect: the hall's own sky, sun and ground (sky.js), in the first three halls a small candlelit box
+  const own = window.Sky && Sky.env(renderer, PART.n); if (own) return own;
   const s = new THREE.Scene();
   s.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: 0x24403c, side: THREE.BackSide })));
   const glow = (x, y, z, w, h, d, c, k) => {
@@ -222,8 +223,9 @@ function makeEnvironment() { // a small candlelit box, so that metal has somethi
   const g = new THREE.PMREMGenerator(renderer);
   const t = g.fromScene(s, .03).texture; g.dispose(); return t;
 }
-scene.environment = makeEnvironment();
+if (window.Sky) Sky.init(renderer, touch ? 384 : 640);
 const room = Room.build(scene, { lowPower: touch });
+const shadows = () => { room.refreshShadows(); if (window.Light) Light.refresh(); };
 const doneLamp = new Array(CATS.length).fill(false);
 
 // ---------- coins: one stack per floor cell, always taken from the top ----------
@@ -334,10 +336,14 @@ const chunkOf = (i, j) => Math.floor(j / CH) * CW + Math.floor(i / CH);
 function touchCell(c) { const i = c % NX, j = (c - i) / NX; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (i + a >= 0 && i + a < NX && j + b >= 0 && j + b < NZ) dirty.add(chunkOf(i + a, j + b)); }
 const len = c => stacks[c] ? stacks[c].length : 0;
 // What lies under other coins or beside a higher heap sinks into a coloured shade: C[o…] is the colour of coin q in a stack of h in cell c.
+const ROUND = [-1, 1, -NX, NX, -NX - 1, -NX + 1, NX - 1, NX + 1];
 function sink(C, o, c, h, q) {
   const nb = (len(c - 1) + len(c + 1) + len(c - NX) + len(c + NX)) / 4; let r, g, b;
   if (GO) { const k = 1 / (1 + .2 * (h - 1 - q) + .26 * Math.max(0, nb - q - 1)) * (nb > 1 ? .8 + .2 * Math.min(1, q / 7) : 1); r = k ** .5; g = k ** .85; b = k ** 1.15; }
   else if (AQ) { const deep = (h * 2 + nb * 4 + len(c - NX - 1) + len(c - NX + 1) + len(c + NX - 1) + len(c + NX + 1)) / 10, k = Math.min(1, Math.max(0, deep - q - 1) / 6); r = 1 - .38 * k; g = 1 - .56 * k; b = 1 - .5 * k; }
+  else if (!PT) { // as they always were: deeper means darker, in a warm brown; every higher heap among the eight around takes some light (less on computers, which have the screen's own shade on top)
+    let up = 0; for (const e of ROUND) { const d = len(c + e) - q - 1; if (d > 0) up += d < 8 ? d : 8; }
+    const k = Math.min(1, up / 22 + (h - 1 - q) * .07), f = 1 - (touch ? .27 : .24) * k * (1.6 - .6 * k); r = f ** .8; g = f; b = f ** 1.1; }
   else { const f = 1 / (1 + .3 * (Math.max(0, h - 1 - q) * .9 + Math.max(0, nb - q - .5) * .55)); r = f ** .8; g = f ** 1.25; b = f ** .95; }
   C[o] *= r; C[o + 1] *= g; C[o + 2] *= b;
 }
@@ -347,7 +353,7 @@ function redrawChunks() {
     for (const c of cells) {
       const s = stacks[c]; if (!s.length) continue;
       const from = Math.max(0, Math.min(s.length - 2, Math.min(len(c - 1), len(c + 1), len(c - NX), len(c + NX)) - 1));
-      for (let q = from; q < s.length; q++, n++) { const id = s[q]; for (let e = 0; e < 16; e++) M[n * 16 + e] = mats[id * 16 + e]; C[n * 3] = cols[id * 3]; C[n * 3 + 1] = cols[id * 3 + 1]; C[n * 3 + 2] = cols[id * 3 + 2]; if (PAINTED) sink(C, n * 3, c, s.length, q); }
+      for (let q = from; q < s.length; q++, n++) { const id = s[q]; for (let e = 0; e < 16; e++) M[n * 16 + e] = mats[id * 16 + e]; C[n * 3] = cols[id * 3]; C[n * 3 + 1] = cols[id * 3 + 1]; C[n * 3 + 2] = cols[id * 3 + 2]; sink(C, n * 3, c, s.length, q); }
     }
     m.count = n; m.visible = n > 0; for (const [a, w] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, n) * w); a.needsUpdate = true; } // send only what is in use
   }
@@ -363,21 +369,21 @@ shadeTex.magFilter = shadeTex.minFilter = THREE.LinearFilter;
   m.position.y = PT ? .016 : .014; m.renderOrder = 1; if (!LV) scene.add(m);
 }
 // Painted looks: besides the wide soft shade a small dark one right under each loose coin, the rim of a pile and every relic on the ground. One draw call.
-const SPOTS = 1800, spots = PAINTED ? AQ ? AQ.blobs(THREE, SPOTS) : (() => {
+const SPOTS = 1800, spots = PAINTED || LV ? AQ ? AQ.blobs(THREE, SPOTS) : (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = GO ? g.createRadialGradient(32, 32, 0, 32, 32, 32) : g.createRadialGradient(32, 32, 4, 32, 32, 31);
   (GO ? [[0, .66], [.42, .5], [.72, .17], [1, 0]] : [[0, .92], [.52, .74], [1, 0]]).forEach(q => r.addColorStop(q[0], `rgba(255,255,255,${q[1]})`)); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: !PT, polygonOffset: !!GO, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), SPOTS);
-  if (GO) { m.material.color.setRGB(.022, .03, .01); m.material.opacity = P1 ? 1 : .85; } else { m.material.color.set(P1 ? 0x1c0e44 : 0x3a2a63); m.material.opacity = P1 ? 1 : .62; } m.frustumCulled = false; m.renderOrder = GO ? 1.5 : 4; return m;
+  if (GO) { m.material.color.setRGB(.022, .03, .01); m.material.opacity = P1 ? 1 : .85; } else if (!PT) { m.material.color.setRGB(...(HALL.lite ? HALL.lite.low : [.5, .4, .5]).map(v => v * v * v * .3)); m.material.opacity = .5; } else { m.material.color.set(P1 ? 0x1c0e44 : 0x3a2a63); m.material.opacity = P1 ? 1 : .62; } m.frustumCulled = false; m.renderOrder = GO ? 1.5 : 4; return m;
 })() : null;
 if (spots) { spots.count = 0; scene.add(spots); }
 function redrawSpots() {
   const M = spots.instanceMatrix.array, side = c => Math.min(len(c - 1), len(c + 1), len(c - NX), len(c + NX)); let n = 0;
   const put = (x, y, z, a, b) => { if (n >= SPOTS) return; M.fill(0, n * 16, n * 16 + 16); M[n * 16] = a; M[n * 16 + 5] = 1; M[n * 16 + 10] = b; M[n * 16 + 12] = x; M[n * 16 + 13] = y + .018; M[n * 16 + 14] = z; M[n * 16 + 15] = 1; n++; };
-  for (const q of relics) if (q.where === 'floor' && q.pos.y - (LV ? q.base || 0 : 0) < .25) { const y = LV ? q.base || 0 : 0; GO ? put(q.pos.x + .1, y, q.pos.z - .02, 1.05, .8) : AQ ? put(q.pos.x + .1, y, q.pos.z + .03, 1.15, .95) : put(q.pos.x + .11, y, q.pos.z - .05, 1.12, .95); }
+  for (const q of relics) if (q.where === 'floor' && q.pos.y - (LV ? q.base || 0 : 0) < .25) { const y = LV ? q.base || 0 : 0; GO ? put(q.pos.x + .1, y, q.pos.z - .02, 1.05, .8) : AQ ? put(q.pos.x + .1, y, q.pos.z + .03, 1.15, .95) : PT ? put(q.pos.x + .11, y, q.pos.z - .05, 1.12, .95) : put(q.pos.x, y, q.pos.z, 1.05, .95); }
   for (let c = NX; c < stacks.length - NX; c++) { const l = stacks[c].length; if (!l) continue; const q = coins[stacks[c][0]], y = LV ? base[c] : 0;
     if (GO) { if (side(c) < 1) put(q.x + .05, y, q.z - .01, .56, .46); }
     else if (AQ) { if (l < 3 || side(c) === 0) { const h = Math.min(l, 5) * .035; put(q.x + .05 + h, y, q.z + .02 + h * .3, .52 + h * 2, .48); } }
-    else if (l < 4 && len(c - 1) + len(c + 1) + len(c - NX) + len(c + NX) < 12) put(q.x + .07, y, q.z - .03, .73, .62); }
+    else if (l < 4 && len(c - 1) + len(c + 1) + len(c - NX) + len(c + NX) < 12) PT ? put(q.x + .07, y, q.z - .03, .73, .62) : put(q.x, y, q.z, .54, .52); }
   spots.count = n; spots.instanceMatrix.clearUpdateRanges(); spots.instanceMatrix.addUpdateRange(0, Math.max(1, n) * 16); spots.instanceMatrix.needsUpdate = true;
 }
 function redrawShade() {
@@ -527,7 +533,7 @@ function setup(d) {
   growTree(); syncMice(); lastLevel = level();
   if (S.won) { S.flags.ajto = 1; if (P1) { room.aside(true, true); npcAside(); }}
   if (P2 && !P3 && PART.tower && room.balloon && S.flags.torony) room.balloon.show(true, true); // it has landed before
-  fillChests(); if (LV) { player.set(HALL.start[0], HALL.start[2], HALL.start[1]); yaw = HALL.start[3] || 0; pitch = HALL.startPitch || -.08; } else { player.set(0, room.stepAt(0, START_Z), START_Z); yaw = 0; pitch = HALL.startPitch; } room.refreshShadows(); refresh();
+  fillChests(); if (LV) { player.set(HALL.start[0], HALL.start[2], HALL.start[1]); yaw = HALL.start[3] || 0; pitch = HALL.startPitch || -.08; } else { player.set(0, room.stepAt(0, START_Z), START_Z); yaw = 0; pitch = HALL.startPitch; } shadows(); refresh();
   return !!(d && d.old);
 }
 const shelfFull = i => relics.every(r => r.data.cat !== i || r.where === 'shelf');
@@ -1372,20 +1378,24 @@ if (touch) {
   $('tJ').addEventListener('pointerdown', () => { holdJump = mode === 'play'; jump(); }); $('tB').addEventListener('pointerdown', dragonFire); $('tQ').addEventListener('pointerdown', useVision); $('tR').addEventListener('pointerdown', summon); $('tF').addEventListener('pointerdown', vortex); $('tH').addEventListener('pointerdown', sendHome); $('tC').addEventListener('pointerdown', goldSlide); $('tV').addEventListener('pointerdown', hop); $('tG').addEventListener('pointerdown', bomb); $('tX').addEventListener('pointerdown', drop); $('tU').addEventListener('pointerdown', () => Prize.lasso()); $('tI').addEventListener('pointerdown', () => Prize.board());
 }
 
-let quality = 1, slow = 0, baseFov = 70;
+let quality = 1, slow = 0, trim = 0, baseFov = 70;
 // Graphics: 2 = glow and soft shading, 1 = glow, 0 = plain. Chosen by hand in the menu, or lowered by itself on a slow machine.
+if (window.Light) Light.init(renderer, scene, room.lights.key); if (window.Shafts && window.Light) Shafts.init(scene);
 FX.init(renderer, scene, camera, { touch });
-let gfxByHand = false;
+let gfxByHand = false; if (window.Light) Light.heaps({ NX, NZ, CELL, STEP, X0, Z0, stacks, base, relics });
 // On phones 0 and 1 use the light materials (lite.js); on a computer only 0 does.
 let gfx = -1; const liteAt = q => PAINTED || (touch ? q < 2 : q < 1); // the painted looks are made for the light rendering, everywhere
 function setGfx(q, byHand) {
-  const lite = liteAt(q); if (!lite && !touch) q = Math.max(1, FX.setQuality(q)); FX.setQuality(lite ? 0 : touch ? 1 : q);
+  const lite = liteAt(q), post = lite ? PAINTED && q > (touch ? 1 : 0) : true; if (!lite && !touch) q = Math.max(1, FX.setQuality(q)); FX.setQuality(!post ? 0 : touch ? 1 : q, lite && post); // the painted looks keep their colours: light in the air and a little glow is all that is added
+  if (!lite && !scene.environment) scene.environment = makeEnvironment(); // the light materials need none
   if (gfx < 0 || lite !== Lite.on) {
     if (lite) for (const r of relics) if (r.lite === undefined) r.lite = Lite.merge(r.model);
-    Lite.set(lite, scene, room.lights.key); if (!lite) room.refreshShadows();
+    Lite.set(lite, scene, room.lights.key); shadows();
     for (const r of relics) if (r.lite) { r.lite.mesh.visible = lite; r.lite.parts.forEach(o => o.visible = !lite); }
   }
-  gfx = q; quality = 1; slow = -120; $('gfx').value = q; resize();
+  if (window.Light) { Light.set(lite ? q && (touch ? 1 : 1 + q) : touch ? 1 : 1 + q); Lite.detail(lite && q && Light.on ? touch ? 4 : q > 1 ? 40 : 13 : 0, lite && q > 0); }
+  if (window.Shafts) Shafts.set(FX.quality ? 2 : q && touch ? 1 : 0); // sunbeams: real ones, sheets of light, none
+  if (spots && !PAINTED) spots.visible = q > 0; gfx = q; quality = 1; trim = 0; slow = -120; $('gfx').value = q; resize();
   if (byHand) { gfxByHand = true; try { localStorage.setItem('sarkanyrend-gfx2', q); } catch (e) { } }
 }
 // The look of the world is woven into every picture and shader, so choosing another one opens the game anew, at the same place.
@@ -1407,7 +1417,7 @@ $('c').addEventListener('webglcontextlost', () => {
   if (!resetting && S.time > 1) save(); clearInterval(lostFor);
   let n = 0; lostFor = setInterval(() => { if (document.hidden || resetting || ++n < 6) return; clearInterval(lostFor); if (S.time > 1) save(); location.reload(); }, 1000);
 });
-$('c').addEventListener('webglcontextrestored', () => { clearInterval(lostFor); scene.environment = makeEnvironment(); room.refreshShadows(); });
+$('c').addEventListener('webglcontextrestored', () => { clearInterval(lostFor); if (window.Sky) Sky.again(); if (scene.environment) scene.environment = makeEnvironment(); shadows(); if (window.Light) Light.refresh(true); });
 addEventListener('pagehide', () => { if (!resetting && S.time > 1) save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') openPanel(false); });
 
@@ -1430,7 +1440,7 @@ function step(dt) {
   if (mode !== 'menu') runMice(dt, t);
   UI.tick(dt); if (mode !== 'play' && window.Guide) Guide.rest();
   if (mode === 'play') {
-    S.time += S.won ? 0 : dt; vision -= dt; if (shadeIn > 0 && (shadeIn -= dt) <= 0) room.refreshShadows(); { const q = dt * charm(); visionWait -= q; summonWait -= q; vortexWait -= q; homeWait -= q; slideWait -= dt; hopWait -= q * (has('w4') ? 3 : 1); fireWait -= q; }
+    S.time += S.won ? 0 : dt; vision -= dt; if (shadeIn > 0 && (shadeIn -= dt) <= 0) shadows(); { const q = dt * charm(); visionWait -= q; summonWait -= q; vortexWait -= q; homeWait -= q; slideWait -= dt; hopWait -= q * (has('w4') ? 3 : 1); fireWait -= q; }
     for (const k of ['tea', 'magnet', 'cheese']) S[k] = Math.max(0, S[k] - dt);
     if (sum(slid) && (slideIn -= dt) < 0) { slideIn = .6; landSlide(); } if (slide > 0 && (slide -= dt) <= 0) landSlide();
     if (wasAt && (wasAt.for -= dt) < 0) { wasAt = null; hopWait = 12; refresh(); }
@@ -1464,7 +1474,7 @@ function step(dt) {
       if (k === 1) r.move = null;
     } else if (r.where === 'floor' && r.outer.position.y > r.pos.y) r.outer.position.y = Math.max(r.pos.y, r.outer.position.y - dt * 4.5);
   }
-  if (dirty.size) { redrawChunks(); shadeDirty = true; }
+  if (dirty.size) { redrawChunks(); shadeDirty = true; if (window.Light) Light.touched(); }
   if ((lodIn -= dt) < 0) { // simpler coins in the distance, and no relics too far away to make out
     lodIn = .25; if (mode === 'play' && window.Tasks && !Star.run) guided() || Tasks.auto(), Tasks.hud($('q4'), !!($('q1').textContent && $('q2').textContent)); const c = camera.position, sharp = touch ? 6 : 11;
     for (const k of chunks) { const b = k.m.boundingSphere.center, d = Math.hypot(b.x - c.x, b.z - c.z); k.m.geometry = Lite.on && !touch ? liteCoins[d < 8 ? 2 : d < 14 ? 1 : LV && d > 15 ? 4 : 0] : Lite.on ? liteCoins[d < (P1 ? 5 : 4.4) ? (gfx ? 3 : 2) : d < (P1 ? 8 : TOTAL > 30000 ? 6 : 7) ? (gfx && P1 ? 2 : 1) : LV && d > (TOTAL > 30000 ? 10.5 : 15) ? 4 : 0] : d < sharp * .55 ? coinGeo : d < sharp * 1.2 ? coinMid : coinFar; }
@@ -1489,8 +1499,8 @@ function frame(now) {
   if (mode !== 'pause' && mode !== 'fly') { // the balloon draws its own departure
     try { step(dt); } catch (e) { setTimeout(() => { throw e; }); } // one bad moment must not stop the picture for good
     if (touch && (mode === 'shop' || mode === 'tree' || mode === 'map' || mode === 'looks' || mode === 'stars')) { requestAnimationFrame(frame); return; } // hidden behind the panel: spare the battery
-    Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(dt);
-    if (raw > .0215 && raw < .5) { if (++slow > 45) { slow = 0; if (gfx > 0 && !gfxByHand) setGfx(gfx - 1); else if (quality > .65) { quality -= .12; resize(); } } } else slow += slow > 0 ? -1 : slow < 0 ? 1 : 0;
+    if (window.Light) Light.update(); Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(dt);
+    if (raw > .0215 && raw < .5) { if (++slow > 45) { slow = 0; if (touch && gfx === 1 && trim < 2) { slow = -90; if (!trim++) Lite.detail(Light.on ? 1 : 0, false); else { quality = .8; resize(); } } /* first a harder shadow and bare surfaces, then fewer pixels, then no shadows at all */ else if (gfx > 0 && !gfxByHand) setGfx(gfx - 1); else if (quality > .65) { quality -= .12; resize(); } } } else slow += slow > 0 ? -1 : slow < 0 ? 1 : 0;
   }
   requestAnimationFrame(frame);
 }
@@ -1530,7 +1540,7 @@ window.Game = { S, relics, stacks, room, renderer, scene, camera, player, TOTAL,
   get mode() { return mode; }, set mode(m) { mode = m; if (m !== 'play') { letGo(); unlock(); } },
   PART: PART.n, travel, knock, get deal() { return shopNews; }, focusOn: who => { if (who === 'bogyo' && PLACE) return { x: HALL.stall[0], y: HALL.stall[1] + 1.7, z: HALL.stall[2] }; if (who === 'bogyo') return { x: HALL.stallX, y: 1.7, z: HALF_Z - 1.1 }; const g = room.dragon.group; g.updateWorldMatrix(true, false); return V(.96, S.won ? 1.41 : .65, .18).applyMatrix4(g.matrixWorld); },
   look, setLook, setFeet(v) { feet = floorHere = v; vy = air = 0; }, bubbles, pet, nearestRelic, CATS, TREE, TREE2, TREE3, skyOpen, goldOpen, SKILL, power, catchBubble, coinRain, dragonFire, openMap, CHORE, SHOP, ACH, drop, rate, grab, xp, chores, decor, DECOR, tended, refill, tend, board, webs, bird, fullStacks, askGift, giftsLeft, GIFTS, setGfx, get gfx() { return gfx; }, get news() { return shopNews; }, TOUCH: touch, has, own, points, level, capacity, placedCount, shelfCount, given, shelfFull, earn, refresh, save, toast, lock, startPlay, syncMice, growTree, progress, vortex, bomb, sendHome, goldSlide, hop, dragonPuff, useNow, recharging, special, effect, hands, pace, setTune, setVol, vol, get tune() { return tune; }, get slide() { return slide; }, get ride() { return ride; }, startRide, base, blocked, get feet() { return feet; }, lean, get waits() { return { homeWait, bombWait, vortexWait, summonWait, visionWait }; }, mice, startCompass() { compass = Math.max(0, compass) + 120; }, get lost() { return relics.some(r => r.where === 'floor'); },
-  get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };
+  get target() { return target; }, face(y, p) { yaw = y; pitch = p; }, press(v) { acting = v; pressed = v; }, draw() { if (window.Light) Light.update(); Lite.update(camera); FX.setFocus(mode === 'talk' ? .5 : mode === 'shop' || mode === 'tree' ? 1 : 0); FX.render(); } };
 const inner = { heap: (x, z, g) => smoothHeight(x, z, LV ? g : undefined), blocked: (x, z, r, y) => blocked(x, z, r, y), pace, vel, touch, get air() { return air; },
   launch(y) { vy = y; air = Math.max(air, .02); if (LV) feet = player.y + air; second = 0; },
   warp(x, y, z, a) { if (ride) ride = null; vel.set(0, 0, 0); vy = air = 0; second = 0; if (LV) { const h = HALL.ground(x, z, y + .3); floorHere = h === null ? y : h; feet = floorHere + smoothHeight(x, z, floorHere); player.set(x, feet, z); } else player.set(x, room.stepAt(x, z) + smoothHeight(x, z), z); if (a !== undefined) { yaw = a; pitch = -.08; } movePlayer(.001); },

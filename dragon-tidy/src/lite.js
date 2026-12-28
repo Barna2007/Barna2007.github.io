@@ -6,6 +6,7 @@ const cam = { value: new THREE.Vector3() }, flickOne = { value: Math.PI }, twins
 let on = false, sun = null, scene = null;
 
 const P3 = PART.n >= 3, F = HALL.floors ? HALL.lite || {} : null, vec = (a, d) => { a = a || d; return `vec3(${a.map(v => (+v).toFixed(3)).join(', ')})`; }, P2 = PART.n === 2 || P3, W = HALL.hx * 2, D = HALL.hz * 2; // the garden is lit by the afternoon sun, the tower by a bright moon and golden lamps
+const MIRROR = F && window.Sky ? '  ' + Sky.mirrorGLSL(PART.n) + '\n' : ''; // from the hall's own sky (sky.js)
 const HEAD = `
 uniform vec3 uCam; uniform float uFlick; uniform float uMetal;
 varying vec3 vLit; varying vec3 vGlow;
@@ -17,6 +18,15 @@ varying vec2 vFl;
 #endif
 #ifdef LITE_MERGED
 attribute vec4 extra;
+#endif
+#ifdef SUN_TAPS
+uniform mat4 uSunMat; uniform vec3 uSunDir; varying highp vec3 vSunQ; varying vec4 vShade;
+#endif
+#ifdef LITE_LAMP
+attribute vec3 lamp;
+#endif
+#ifdef NOISY
+${window.Grain ? Grain.VERT : ''}
 #endif
 vec3 torch(vec3 p, vec3 n, vec3 at) { vec3 d = at - p; float q = dot(d, d); return vec3(1., .34, .073) * 74. * max(dot(n, d) / sqrt(q), 0.) / (q + 1.); }
 `;
@@ -34,6 +44,40 @@ metal = extra.w; glow = extra.xyz;
 #endif
 `, TAIL = `
 vGlow = glow;
+#ifdef SUN_TAPS
+{ // what is left of a colour in the shade, and how far this point turns towards the sun
+  float nd = dot(ln, uSunDir);
+#ifdef L_SHADE
+  vec3 k = mix(vec3(1.), L_SHADE, smoothstep(-.1, .62, nd)); // a painter's shade: one colour, thinner where the light was thin
+#else
+  vec3 amb = mix(L_LOW, L_HIGH, ln.y * .5 + .5) * 1.4
+#ifdef LITE_BAKE
+  + bake * uFlick;
+#else
+  + L_ADD;
+#endif
+  vec3 so = L_SUN * 1.8 * max(nd, .25); // faces turned away are dark already
+  vec3 k = amb / (amb + so) * mix(vec3(1.), L_DIM, smoothstep(.2, .7, ln.y));
+#endif
+#ifdef LITE_LAMP
+  k = (k + lamp * 1.2) / (1. + lamp * 1.2); // the light of lanterns, painted into the colours, stays
+#endif
+  float w = smoothstep(.0, .3, nd);
+#ifdef LITE_COIN
+  w = .5;
+#endif
+#ifdef LITE_FIGURE
+  w *= .35;
+#endif
+  vShade = vec4(k, w * L_DEEP); vSunQ = (uSunMat * vec4(lp + ln * (.03 + .07 * sqrt(max(0., 1. - nd * nd))) + uSunDir * .03, 1.)).xyz;
+}
+#endif
+#ifdef NOISY
+grainPut(position, normal); // baked scenery stands still: its own space is the hall's
+#ifdef NOISY_GLOSS
+if (vGb.w < -.1) { vec3 r = reflect(-lv, ln); float f = 1. - max(dot(lv, ln), 0.); vLit += -vGb.w * (vec3(.62, .60, .58) * pow(max(dot(r, L_DIR), 0.), 14.) + (.10 + .10 * r.y) * f * f); } // the soft gloss of sweets and toys
+#endif
+#endif
 #ifdef LITE_FLOOR
 vFl = vec2(position.x / ${W}. + .5, .5 - position.z / ${D}.);
 #endif
@@ -54,11 +98,11 @@ lit += bake * uFlick;
 lit += ${F ? vec(F.add, [.42, .34, .28]) : P3 ? 'vec3(.62, .46, .32)' : P2 ? 'vec3(.34, .32, .24)' : 'vec3(.55, .36, .20)'};
 #endif
 lit *= .3183;
-if (metal > .25) { // what a polished face would mirror: warm lamps above, dark floor below, bright windows
+if (metal > .25) { // what a polished face would mirror: its own sky and sun; in the first three halls warm lamps above, dark floor below, bright windows
   vec3 r = reflect(-lv, ln);
-  vec3 sky = mix(vec3(.10, .065, .04), vec3(.50, .40, .29), smoothstep(-.35, .8, r.y));
+${MIRROR || `  vec3 sky = mix(vec3(.10, .065, .04), vec3(.50, .40, .29), smoothstep(-.35, .8, r.y));
   sky += vec3(1.9, 1.4, .85) * smoothstep(.72, 1., r.y) + vec3(1.5, .75, .28) * smoothstep(.7, .99, abs(r.x)) + vec3(.5, .62, .85) * smoothstep(.82, .99, -r.z);
-${P3 ? '  sky = sky * 1.05 + mix(vec3(.10, .07, .12), vec3(.20, .19, .34), smoothstep(-.2, .7, r.y));\n' : P2 ? '  sky = sky * .8 + mix(vec3(.10, .10, .06), vec3(.34, .46, .56), smoothstep(-.2, .7, r.y));\n' : ''}  lit = mix(lit, sky + lit * .22, metal);
+${P3 ? '  sky = sky * 1.05 + mix(vec3(.10, .07, .12), vec3(.20, .19, .34), smoothstep(-.2, .7, r.y));\n' : P2 ? '  sky = sky * .8 + mix(vec3(.10, .10, .06), vec3(.34, .46, .56), smoothstep(-.2, .7, r.y));\n' : ''}`}  lit = mix(lit, sky + lit * .22, metal);
 }
 vLit = lit;
 #ifdef LITE_FLOOR
@@ -92,23 +136,41 @@ pm = pm * instanceMatrix;
 vec3 q = position * vec3(length(pm[0].xyz), length(pm[1].xyz), length(pm[2].xyz)); vPap = vec2(q.x + .6 * q.y, q.z + .9 * q.y) * ${k}; }` }; // where a small tile of paper or brushwork lies on a thing: in its own space, so that it never swims, and on no wall or floor stretched to lines // hue: the same colour with m as its largest part
 const LOOK = window.GOUACHE || window.Aqua || window.Paint || null, STYLE = LOOK ? LOOK.style(LOOK.light(LIGHT, U), U) : OLD;
 
+const dim = U.mix([1, 1, 1], U.hue(LIGHT.high, 1), .8).map(v => v * .8); if (STYLE.key) STYLE.shade = U.mix({ a: [.47, .45, .37], b: [.58, .46, .60], c: [.42, .34, .64] }[STYLE.key] || [.5, .5, .5], U.hue(LIGHT.high, .55), .15); // the shade of each look: umber, a plum wash, indigo
+const SHADE = `#define L_DIR normalize(${U.vec(LIGHT.dir)})\n#define L_LOW ${U.vec(LIGHT.low)}\n#define L_HIGH ${U.vec(LIGHT.high)}\n#define L_ADD ${U.vec(LIGHT.add)}\n#define L_SUN ${U.vec(LIGHT.sun)}\n#define L_DEEP ${LIGHT.n === 1 ? '.7' : '1.'}\n#define L_DIM ${U.vec(dim)}\n${STYLE.key ? `#define L_SHADE ${U.vec(STYLE.shade)}\n` : ''}`;
+const FRAG = `#ifdef SUN_TAPS
+varying highp vec3 vSunQ; varying vec4 vShade;
+${window.Light ? Light.GLSL : ''}
+#endif
+#ifdef NOISY
+uniform vec3 uCam;
+${window.Grain ? Grain.FRAG : ''}
+#endif
+`, GRAIN = `#ifdef NOISY
+outgoingLight *= grainOf(uCam);
+#endif
+`, SUNNY = `#ifdef SUN_TAPS
+{ float s = sunVis(vSunQ); s = mix(1., s, vShade.w * (1. - min(1., dot(vGlow + uEmit, vec3(.6))))); outgoingLight *= mix(vShade.rgb, vec3(1.), s); }
+#endif
+`;
+let taps = 0, noisy = false; // set by the graphics level
 function twin(m, merged) {
   if (twins.has(m)) return twins.get(m);
   const t = new THREE.MeshBasicMaterial({ toneMapped: STYLE.tone, color: m.color, map: m.map, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.userData.solid ? THREE.FrontSide : m.side, alphaTest: m.alphaTest, depthWrite: m.depthWrite, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits });
   t.color = m.color; // the same object: later changes show at once
   const floor = m.userData.floor, baked = !!m.userData.flick, emit = { value: new THREE.Color(0, 0, 0) }, two = m.side === THREE.DoubleSide && !m.userData.solid && !m.userData.leaf;
-  const o = { floor: !!floor, baked, merged: !!merged, emap: !!m.emissiveMap, coin: !!m.userData.coin, wall: !!m.userData.wall, map: !!m.map };
+  const o = { floor: !!floor, baked, merged: !!merged, emap: !!m.emissiveMap, coin: !!m.userData.coin, wall: !!m.userData.wall, map: !!m.map, lamp: !!m.userData.lamps, figure: !!m.userData.figure };
   t.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uCam: cam, uFlick: m.userData.flick || flickOne, uMetal: { value: m.metalness > .3 ? m.metalness : 0 }, uEmit: emit }, STYLE.uniforms(o));
+    Object.assign(sh.uniforms, window.Light ? Light.U : null, window.Grain ? Grain.U : null, { uCam: cam, uFlick: m.userData.flick || flickOne, uMetal: { value: m.metalness > .3 ? m.metalness : 0 }, uEmit: emit }, STYLE.uniforms(o));
     if (floor) sh.uniforms.floorMap = floor;
-    const def = '#define LITE_TWO ' + (two ? 'true' : 'false') + '\n' + ['baked:BAKE', 'floor:FLOOR', 'merged:MERGED', 'coin:COIN', 'wall:WALL'].map(q => q.split(':')).filter(q => o[q[0]]).map(q => '#define LITE_' + q[1] + '\n').join('') + STYLE.defs(o);
+    const def = '#define LITE_TWO ' + (two ? 'true' : 'false') + '\n' + ['baked:BAKE', 'floor:FLOOR', 'merged:MERGED', 'coin:COIN', 'wall:WALL', 'lamp:LAMP', 'figure:FIGURE'].map(q => q.split(':')).filter(q => o[q[0]]).map(q => '#define LITE_' + q[1] + '\n').join('') + STYLE.defs(o) + SHADE + (t.userData.taps ? `#define SUN_TAPS ${t.userData.taps}\n` : '') + (t.userData.noisy && m.userData.grain && window.Grain ? `#define NOISY\n#define GRAIN_TAPS ${LOOK ? 1 : t.userData.taps > 4 ? 4 : 2}\n` + (LOOK ? '' : '#define NOISY_GLOSS\n') : '');
     sh.vertexShader = def + HEAD + STYLE.head + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + PLACE + STYLE.body + TAIL);
-    sh.fragmentShader = def + 'uniform vec3 uEmit; varying vec3 vLit; varying vec3 vGlow;\n' + (floor ? 'uniform sampler2D floorMap; varying vec2 vFl;\n' : '') + STYLE.vary + sh.fragmentShader.replace('#include <opaque_fragment>', STYLE.paint(o) + '#include <opaque_fragment>');
+    sh.fragmentShader = def + 'uniform vec3 uEmit; varying vec3 vLit; varying vec3 vGlow;\n' + (floor ? 'uniform sampler2D floorMap; varying vec2 vFl;\n' : '') + FRAG + STYLE.vary + sh.fragmentShader.replace('#include <opaque_fragment>', GRAIN + STYLE.paint(o) + SUNNY + '#include <opaque_fragment>');
     if (m.userData.wick) m.userData.wick(sh); // lanterns lit during play (world.js)
     if (STYLE.map && o.coin) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', STYLE.map);
   };
-  t.customProgramCacheKey = () => 'lite' + STYLE.key + [two, ...Object.values(o)].map(Number).join('') + (m.userData.wick ? 'w' : '');
-  t.userData.of = m; if (m.emissive) glowing.push([m, emit]);
+  t.customProgramCacheKey = () => 'lite' + STYLE.key + [two, ...Object.values(o)].map(Number).join('') + (m.userData.wick ? 'w' : '') + '|' + t.userData.taps + (t.userData.noisy && m.userData.grain ? 'g' : '') + (m.map ? 'm' : '');
+  t.userData.of = m; t.userData.taps = taps; t.userData.noisy = noisy; if (m.emissive) glowing.push([m, emit]);
   twins.set(m, t); return t;
 }
 const usable = m => m && m.isMeshStandardMaterial;
@@ -120,7 +182,10 @@ function apply() { // also called now and then, because hats and mice may appear
     if (o.userData.heavy) o.visible = !on;
   });
 }
-function set(v, theScene, sunLight) { scene = theScene; sun = sunLight; on = v; if (sun) sun.castShadow = !v; apply(); }
+function detail(sunTaps, grain) { // 0, 1, 4 or 13 looks at the shadow map · noise on bare surfaces
+  if (sunTaps === taps && grain === noisy) return; taps = sunTaps; noisy = grain; for (const t of twins.values()) { t.userData.taps = taps; t.userData.noisy = noisy; t.needsUpdate = true; }
+}
+function set(v, theScene, sunLight) { scene = theScene; sun = sunLight; on = v; if (sun) sun.castShadow = !v && !(window.Light && Light.ready); apply(); } // three draws its own shadows only where light.js cannot
 function update(camera) {
   if (!on) return; cam.value.setFromMatrixPosition(camera.matrixWorld);
   for (const [m, e] of glowing) e.value.copy(m.emissive).multiplyScalar(m.emissiveIntensity);
@@ -151,7 +216,7 @@ function merge(group) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('extra', new THREE.Float32BufferAttribute(E, 4));
   mergedMat = mergedMat || twin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
-  const mesh = new THREE.Mesh(g, mergedMat); mesh.userData.lite = true; group.add(mesh); return { mesh, parts };
+  const mesh = new THREE.Mesh(g, mergedMat); mesh.userData.lite = mesh.castShadow = true; group.add(mesh); return { mesh, parts };
 }
 // Coins for the light mode: a disc and its edge, nothing underneath. 6 sides are 16 triangles instead of 42.
 function coin(sides) {
@@ -162,5 +227,5 @@ function coin(sides) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
 }
 const forget = l => { for (const m of l) { const q = twins.get(m); if (!q) continue; twins.delete(m); const i = glowing.findIndex(g => g[0] === m); if (i >= 0) glowing.splice(i, 1); q.dispose(); } }; // of things that are gone for good
-window.Lite = { forget, coin, set, apply, update, merge, get on() { return on; } };
+window.Lite = { detail, forget, coin, set, apply, update, merge, get on() { return on; } };
 })();
